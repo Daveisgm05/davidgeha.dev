@@ -46,3 +46,18 @@ jobs:
           done
           echo "$DOMAIN serves '$serving', not $ADDRESS READY"
           exit 1
+      - name: Delete old deployments (keep the live one)
+        # The Hobby team's deploy storage (10 GB) is shared by every site on it; old deploys fill it. Runs only once the
+        # domain is confirmed on the new deploy, and never fails the run (the engine reads this run's result).
+        continue-on-error: true
+        run: |
+          api=https://api.vercel.com; auth="Authorization: Bearer $VERCEL_TOKEN"
+          tid=$(curl -sf -H "$auth" "$api/v2/teams/$SCOPE" | jq -r .id)
+          live=$(curl -sf -H "$auth" "$api/v4/aliases?teamId=$tid&limit=100" | jq -r '.aliases[].deploymentId')
+          [ -n "$live" ] || { echo "no aliases read; deleting nothing"; exit 0; }
+          curl -sf -H "$auth" "$api/v6/deployments?teamId=$tid&app=$PROJECT&limit=100" \
+            | jq -r '.deployments[] | select(.state=="READY" or .state=="ERROR" or .state=="CANCELED") | .uid' \
+            | while read -r id; do
+                echo "$live" | grep -qx "$id" && { echo "keep $id"; continue; }
+                curl -sf -X DELETE -H "$auth" "$api/v13/deployments/$id?teamId=$tid" >/dev/null && echo "deleted $id"
+              done
