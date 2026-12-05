@@ -35,7 +35,7 @@ const HeroPortrait = ({
         return mountPortrait(canvasRef.current, { diffuse: srcSet ? pickSrc(srcSet) : diffuse, depth, onFail: () => setFailed(true) });
     }, [diffuse, srcSet, depth]);
 
-    if (failed) return <img className={className} src={diffuse} srcSet={srcSet} sizes={sizes} fetchPriority="high" alt={alt} />;
+    if (failed) return <img className={className} src={diffuse} srcSet={srcSet} sizes={sizes} width="900" height="1200" fetchPriority="high" decoding="async" alt={alt} />;
     return <canvas ref={canvasRef} className={className} role="img" aria-label={alt} />;
 };
 
