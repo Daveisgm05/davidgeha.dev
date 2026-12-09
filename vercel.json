@@ -26,6 +26,36 @@
       "source": "/blog/ai-consulting-lebanon-guide/",
       "destination": "/blog/ai-consulting-in-lebanon-guide/",
       "permanent": true
+    },
+    {
+      "source": "/work/ai-outreach-system-results",
+      "destination": "/work/",
+      "permanent": true
+    },
+    {
+      "source": "/work/ai-outreach-system-results/",
+      "destination": "/work/",
+      "permanent": true
+    },
+    {
+      "source": "/work/custom-ai-crm",
+      "destination": "/work/",
+      "permanent": true
+    },
+    {
+      "source": "/work/custom-ai-crm/",
+      "destination": "/work/",
+      "permanent": true
+    },
+    {
+      "source": "/work/hotel-ai-receptionist-pilot",
+      "destination": "/work/",
+      "permanent": true
+    },
+    {
+      "source": "/work/hotel-ai-receptionist-pilot/",
+      "destination": "/work/",
+      "permanent": true
     }
   ],
   "headers": [

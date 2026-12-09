@@ -42,7 +42,6 @@ Supabase, Vercel, Claude Code, GitHub, plus custom-built CRMs, agents and outrea
 - https://davidgeha.dev/blog/ai-consulting-in-lebanon-guide/ — 2026 guide: what AI consultants do, USD cost bands in Lebanon, firms vs practitioners, how to choose
 - https://davidgeha.dev/ai-consultant-dubai-gulf/ — an AI consultant in Beirut for businesses in Dubai, the UAE and the Gulf: the six systems, time zones, languages, how a project works
 - https://davidgeha.dev/about/ — about David Geha (disambiguation: not the TV producer)
-- https://davidgeha.dev/work/custom-ai-crm/ — case study: one custom CRM in place of 6 separate tools for a two-founder digital studio in Beirut, with no monthly licence, its own code and a voice assistant
 
 ## Contact
 - Email: david@gehalb.com

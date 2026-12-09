@@ -2,7 +2,7 @@
 // Primary: "AI outreach system Lebanon". Secondaries: AI lead generation Lebanon, AI outreach
 // Lebanon, B2B lead generation Lebanon, lead generation agency Lebanon, cold email automation
 // for agencies. Facts: seo-geo-engine/intake/articles/ai-outreach-lebanon.yaml. Email only:
-// no other channel is claimed; the only results published are David's own screening figures.
+// no other channel is claimed; no figures from David's own outreach are published (internal, David 2026-12-09).
 import { figure, label, rail } from './_kit.js';
 
 export default {
@@ -11,7 +11,7 @@ export default {
     ogTitle: 'AI Lead Generation in Lebanon — David Geha',
     description: 'AI lead generation in Lebanon by David Geha, AI consultant in Beirut: an agent finds fitting leads, researches each and emails from your domain. From $1,000.',
     datePublished: '2026-10-07',
-    dateModified: '2026-11-16',
+    dateModified: '2026-12-09',
     about: 'service',
     crumbs: [{ label: 'Home', href: '/' }, { label: 'AI Outreach Systems in Lebanon' }],
     navLabel: 'AI outreach systems',
@@ -52,13 +52,13 @@ export default {
 
   <section class="section container" id="proof">
     <div class="section__grid">
-      ${label('Proof', 'Screening and deliverability from my own outreach')}
+      ${label('Screening', 'Screening before anything is sent')}
       <div class="prose reveal">
         <h2>What AI lead generation in Lebanon includes</h2>
         <p>It includes four jobs in one system: finding companies that fit your ideal customer, checking that each one has a real decision-maker and a working address, researching it, and sending a personal first email from your own domain. Replies are logged in your CRM for a person to answer. It does not include answering those replies or deciding your offer.</p>
-        <h2>What results has the system produced?</h2>
-        <p>The outreach system I run for my own consultancy screened 26,170 businesses automatically and sent 7,279 personalised first emails between May and November 2026. Over that period 10,290 emails were delivered, with 1 spam complaint, and 24 people replied interested.</p>
-        <p>The number that matters most to me is 18,891: the leads that failed a check, such as no proven decision-maker or a bad address, and were dropped instead of being sent a weaker email. That is the difference between AI lead generation and a mass email blast. The system screens hard and sends less. These are my own figures, not a promise of what your list will do.</p>
+        <h2>How does the system decide who gets an email?</h2>
+        <p>Every lead has to pass checks before anything is sent: the company fits your ideal customer, a real decision-maker is found, and the address works. A lead that fails a check is dropped instead of being sent a weaker email.</p>
+        <p>That is the difference between AI lead generation and a mass email blast. The system screens hard and sends less, so the emails that do go out are fewer, better researched and safer for your domain.</p>
         <p>The same engine also runs for a marketing agency in Lebanon; the <a href="/#work">selected work on the homepage</a> shows it, and the <a href="/ai-solutions-lebanon/#outreach">AI solutions page</a> describes it next to the other builds.</p>
         <h2>How do AI outreach systems protect sender domain reputation?</h2>
         <p>They send from your own domain with SPF and DKIM set up properly, and they drop leads that fail a check instead of emailing them anyway. Fewer bad addresses and fewer irrelevant emails mean fewer bounces and complaints, which is what damages a domain.</p>
@@ -154,8 +154,8 @@ export default {
         { q: 'Will it work with the CRM we already use?', a: 'If your CRM has an API, yes: replies are logged straight into it. A CRM with no API and no export limits what is possible, and the audit will tell you before you commit to a build. Teams without a CRM worth keeping can have a custom one with AI agent employees built to hold the replies.' },
         { q: 'Do I own the outreach system, or pay a monthly licence?', a: 'You own it. It runs in your own Supabase, Vercel and email accounts, the code sits in your GitHub, and there is no licence fee. You can hand it to another developer whenever you like.' },
         { q: 'Can the outreach emails be written in Arabic or French?', a: 'Yes. The systems I build handle English, Arabic and French, and an email can be written in the language the recipient uses. Tell me which language each list should get, and that goes into the sequence you approve.' },
-        { q: 'How does AI lead generation differ from mass email blasting?', a: 'A blast sends one message to a whole list. AI lead generation screens each company first, researches it and writes the email from what it found. In my own outreach, 18,891 leads that failed a check were dropped rather than sent a weaker email.' },
-        { q: 'How do AI outreach systems protect sender domain reputation?', a: 'The system sends from your own domain with SPF and DKIM set up properly, and it skips leads with no proven decision-maker or a bad address. In my own outreach, 10,290 emails were delivered with 1 spam complaint. That result comes from my own list and is not a promise for yours.' },
+        { q: 'How does AI lead generation differ from mass email blasting?', a: 'A blast sends one message to a whole list. AI lead generation screens each company first, researches it and writes the email from what it found. Leads that fail a check are dropped rather than sent a weaker email.' },
+        { q: 'How do AI outreach systems protect sender domain reputation?', a: 'The system sends from your own domain with SPF and DKIM set up properly, and it skips leads with no proven decision-maker or a bad address. Fewer bad addresses and irrelevant emails mean fewer bounces and complaints.' },
         { q: 'Is AI cold email the same as spam?', a: 'It should not be. Spam is one message sent to everyone; this system writes each first email from research on one company that fits your ideal-customer profile, and sends it from your own domain. It cannot make an irrelevant offer interesting, so choosing who to contact and what to offer stays your call.' },
     ],
     ctaTitle: 'Start with the outreach you do by hand.',
