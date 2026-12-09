@@ -14,6 +14,10 @@ export const siteLinks = {
     ],
     "pages": [
         {
+            "href": "/agentic-ai-automation-lebanon/",
+            "label": "Agentic AI automation consultant"
+        },
+        {
             "href": "/ai-agents-lebanon/",
             "label": "AI agents"
         },

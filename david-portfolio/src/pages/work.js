@@ -2,9 +2,9 @@
 export default {
   "path": "/work/",
   "title": "AI Automation Case Studies in Lebanon | David Geha",
-  "description": "Measured results from agentic AI systems built for hotels, marketing agencies and founders in Lebanon: what was built, what it replaced, and the numbers.",
+  "description": "Case studies of agentic AI systems built for businesses in Lebanon: what the team did before, what was built, and the measured result.",
   "datePublished": "2026-11-17",
-  "dateModified": "2026-11-23",
+  "dateModified": "2026-12-09",
   "schemaType": "CollectionPage",
   "about": "service",
   "crumbs": [
@@ -18,7 +18,7 @@ export default {
   ],
   "h1": "Case studies",
   "lead": "Each page shows what the work looked like before, what was built, and the measured result. Numbers come from the client's own systems.",
-  "body": "\n  <section class=\"section container\" id=\"studies\"><div class=\"cards cards--2\"><article class=\"card\"><span class=\"num\">01</span><h2><a href=\"/work/ai-outreach-system-results/\">24 interested replies for a consultancy using an AI outreach system</a></h2><p><strong>26,170</strong> businesses screened automatically</p><p class=\"meta\">one-person AI consultancy (my own) · Supabase, Claude, Google Maps and Overture data</p></article><article class=\"card\"><span class=\"num\">02</span><h2><a href=\"/work/custom-ai-crm/\">6 tools in 1 app for a digital studio using a custom CRM</a></h2><p><strong>$0</strong> monthly software licence</p><p class=\"meta\">two-founder digital studio · Supabase, React, TypeScript</p></article><article class=\"card\"><span class=\"num\">03</span><h2><a href=\"/work/marketing-agency-ai-agent/\">5 roles in one AI agent for a 360° marketing agency using Claude</a></h2><p><strong>5</strong> roles one agent covers</p><p class=\"meta\">boutique 360° marketing agency · Claude, Railway, Gmail and Microsoft mail</p></article><article class=\"card\"><span class=\"num\">04</span><h2><a href=\"/work/hotel-ai-receptionist-pilot/\">3-language phone booking for a city hotel using an AI receptionist</a></h2><p><strong>3</strong> languages answered on one phone line</p><p class=\"meta\">city hotel (pilot) · Vapi, Deepgram, Vercel</p></article></div></section>",
+  "body": "\n  <section class=\"section container\" id=\"studies\"><div class=\"cards cards--2\"><article class=\"card\"><span class=\"num\">01</span><h2><a href=\"/work/marketing-agency-ai-agent/\">5 roles in one AI agent for a 360° marketing agency using Claude</a></h2><p><strong>5</strong> roles one agent covers</p><p class=\"meta\">boutique 360° marketing agency · Claude, Railway, Gmail and Microsoft mail</p></article></div></section>",
   "faq": [],
   "extraSchema": [
     {
@@ -28,26 +28,8 @@ export default {
         {
           "@type": "ListItem",
           "position": 1,
-          "url": "https://davidgeha.dev/work/ai-outreach-system-results/",
-          "name": "24 interested replies for a consultancy using an AI outreach system"
-        },
-        {
-          "@type": "ListItem",
-          "position": 2,
-          "url": "https://davidgeha.dev/work/custom-ai-crm/",
-          "name": "6 tools in 1 app for a digital studio using a custom CRM"
-        },
-        {
-          "@type": "ListItem",
-          "position": 3,
           "url": "https://davidgeha.dev/work/marketing-agency-ai-agent/",
           "name": "5 roles in one AI agent for a 360° marketing agency using Claude"
-        },
-        {
-          "@type": "ListItem",
-          "position": 4,
-          "url": "https://davidgeha.dev/work/hotel-ai-receptionist-pilot/",
-          "name": "3-language phone booking for a city hotel using an AI receptionist"
         }
       ]
     }
