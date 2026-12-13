@@ -59,8 +59,9 @@ button are pointer-only.
   log types with clip/opacity, the counters are CSS counters).
 - Decorative additions carry no words: `aria-hidden`, pseudo-element `content`, or canvas pixels.
 - Keep the DOM order of copy (the build log keeps date → tags → title; the grid places them).
-- Check before merging a design change: build, then snapshot every page's head, headings, text, links and image alts
-  with JS on and off, and diff against the previous build. The redesign passed with zero differences.
+- Check before merging a design change: `npm run seo:check` (raw HTML) and the `seo-parity` workflow on a
+  `redesign/…` PR (raw, JS-rendered and mobile speed). Full rules: `docs/redesign-rules.md`. The October redesign
+  passed the same comparison with zero differences.
 
 ## Feel knobs
 `src/motion/tokens.js` → `knobs`: `lenisLerp` 0.1 · `marqueeSpeed` 40 s · `marqueeBoost` 5 · `stackScale` 0.9 ·

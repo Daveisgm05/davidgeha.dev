@@ -1,0 +1,60 @@
+name: seo-parity
+# Before a UI/UX redesign launches: builds main and the PR, then compares everything Google, AI crawlers and the
+# seo-geo-engine read (titles, metas, canonicals, JSON-LD, headings, copy, links, image alts, <noscript>, sitemap,
+# robots, llms.txt, redirects), as raw HTML and as the JS-rendered mobile page, plus mobile Lighthouse speed.
+# Any difference fails. Runs on PRs from redesign/*, ui/* and seo-parity* branches (not the engine's content PRs),
+# and by hand with any two sources. Rules: david-portfolio/docs/redesign-rules.md
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      before:
+        description: "Before: ref:<git ref>, or a URL (e.g. https://davidgeha.dev)"
+        default: "ref:origin/main"
+      after:
+        description: "After: build:. (this branch), a git ref as ref:<ref>, or a URL"
+        default: "build:."
+      speed:
+        description: "Compare mobile speed (Lighthouse)"
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  parity:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      startsWith(github.head_ref, 'redesign/') || startsWith(github.head_ref, 'ui/') || startsWith(github.head_ref, 'seo-parity')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the site
+        run: npm --prefix david-portfolio ci --no-audit --no-fund
+      - name: Install the browser tools (outside the site, nothing saved)
+        run: npm install --prefix /tmp/seo-tools --no-audit --no-fund --no-save playwright-core@1 lighthouse@13
+      - name: Compare
+        env:
+          SEO_PARITY_TOOLS: /tmp/seo-tools
+          CHROME_PATH: /usr/bin/google-chrome
+          BEFORE: ${{ github.event.inputs.before || 'ref:origin/main' }}
+          AFTER: ${{ github.event.inputs.after || 'build:.' }}
+          SPEED: ${{ github.event_name == 'pull_request' || github.event.inputs.speed == 'true' }}
+        run: |
+          [ "$AFTER" = "build:." ] && AFTER="build:$GITHUB_WORKSPACE"
+          EXTRA=""
+          [ "$SPEED" = "true" ] && EXTRA="--speed"
+          node david-portfolio/scripts/seo-parity/index.mjs --before "$BEFORE" --after "$AFTER" --rendered $EXTRA --json seo-parity-report.json
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seo-parity-report
+          path: seo-parity-report.json
+          if-no-files-found: ignore
