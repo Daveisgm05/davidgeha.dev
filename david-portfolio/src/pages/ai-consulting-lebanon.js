@@ -69,7 +69,6 @@ export default {
     <div class="section__head reveal"><span class="eyebrow">Offers</span><h2>Three ways to work together</h2></div>
     <div class="cards reveal-stagger">
       <article class="card">
-        <span class="num">01</span>
         <h3>48-hour AI audit</h3>
         <p class="price">Fixed fee · 2 working days</p>
         <p>A structured look at how your team spends its week. I sit with the people doing the work, map every repeated task, and score each one for automation potential, risk and payback.</p>
@@ -81,7 +80,6 @@ export default {
         <a class="more" href="#audit"><span>What happens in the audit</span> →</a>
       </article>
       <article class="card">
-        <span class="num">02</span>
         <h3>2-week build sprint</h3>
         <p class="price">Fixed price · scoped in the audit</p>
         <p>One system, built and put into production: an email agent, a custom CRM with AI agent employees, an outreach system, an SEO and GEO pipeline, an AI receptionist or a website. Your team is using it by the end of week two.</p>
@@ -93,7 +91,6 @@ export default {
         <a class="more" href="/ai-solutions-lebanon/"><span>See the systems I build</span> →</a>
       </article>
       <article class="card">
-        <span class="num">03</span>
         <h3>Monthly retainer</h3>
         <p class="price">Optional · month to month</p>
         <p>For teams that want the systems to keep improving. A fixed number of hours each month for new automations, tuning, and being the person your team messages when they think "could this be automated?"</p>

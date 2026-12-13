@@ -1,23 +1,25 @@
 import React from 'react';
 import { siteLinks } from '../content/site-links';
+import { WhatsAppIcon } from './SiteHeader';
 
 /**
- * Footer CTA: C70 adapted (DESIGN.md). The call line at impact size streams in, a signal
- * circle leans toward the pointer (V16 + magnetic), and everything practical sits in one
- * inset notched slab below it. Behind the call, a dot-matrix globe turns to Beirut (globe.js).
+ * Footer: the call line large and light, the two ways to reach David right under it
+ * (WhatsApp first, then email), and everything practical in a quiet block below.
  */
 const Contact = () => (
-    <footer className="contact" id="contact" data-globe-scope>
-        <div className="contact__globe" data-globe aria-hidden="true"></div>
+    <footer className="contact" id="contact">
         <div className="container contact__content">
             <div className="contact__call">
-                <h2 className="contact__title" data-anim="tokens">
+                <h2 className="contact__title" data-anim="lines">
                     Let's automate the work <br />
                     you shouldn't be doing.
                 </h2>
 
                 <div className="contact__actions">
-                    <a href="mailto:david@gehalb.com" className="contact__button contact__button--circle" data-magnetic>
+                    <a href="https://wa.me/96176412978" className="contact__button" target="_blank" rel="noopener noreferrer">
+                        <WhatsAppIcon /> WhatsApp David
+                    </a>
+                    <a href="mailto:david@gehalb.com" className="contact__button contact__button--ghost">
                         Start a project
                     </a>
                 </div>

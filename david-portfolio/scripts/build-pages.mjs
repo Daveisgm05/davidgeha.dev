@@ -44,13 +44,14 @@ let FOOTER_EXTRA = [];
 const STACK = ['Supabase', 'Vercel', 'Claude Code', 'GitHub', 'AI Email Agents', 'AI CRMs', 'Outreach Systems', 'SEO & GEO', 'AI Receptionists', 'AI Web Design'];
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const WA_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 004.74 1.21c5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm0 18.15a8.2 8.2 0 01-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.23 8.23 0 01-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24 4.54 0 8.23 3.7 8.23 8.24 0 4.54-3.7 8.24-8.23 8.24zm4.52-6.16c-.25-.12-1.47-.72-1.7-.81-.23-.08-.39-.12-.56.13-.16.24-.64.8-.78.97-.14.16-.29.18-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.15.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.87.85-.87 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.08.15-1.18-.06-.11-.22-.17-.47-.29z"/></svg>';
+const MAIL_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.5"/><path d="M4 7l8 6 8-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ARROW = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 12L12 4M12 4H5M12 4V11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 function nav(current) {
     const links = NAV.map((n) => `<li><a href="${n.href}"${n.href === current ? ' aria-current="page"' : ''}>${n.label}</a></li>`).join('');
     return `<div class="site-header" data-header>
     <nav class="nav" aria-label="Primary">
-      <a class="nav__status" href="/#contact"><span class="nav__dot" aria-hidden="true"></span><span class="nav__status-label">Available for new projects</span></a>
       <ul class="nav__links">${links}</ul>
       <div class="nav__actions">
         <a class="nav__cta" href="mailto:${NAP.email}">Let's talk ${ARROW}</a>
@@ -61,8 +62,15 @@ function nav(current) {
         </details>
       </div>
     </nav>
-    <span class="site-header__progress" aria-hidden="true"></span>
   </div>`;
+}
+
+// The two ways to reach David, one tap away on every page (the same dock as the homepage's ContactDock).
+function dock() {
+    return `<div class="dock" aria-label="Contact David">
+  <a class="dock__link dock__link--wa" href="${NAP.whatsapp}" target="_blank" rel="noopener">${WA_ICON} WhatsApp</a>
+  <a class="dock__link" href="mailto:${NAP.email}">${MAIL_ICON} Email</a>
+</div>`;
 }
 
 function crumbs(list) {
@@ -107,7 +115,7 @@ function heroPreload(page) {
 function marquee(items) {
     const list = [...items, ...items];
     return `<section class="marquee" aria-label="Tools and stack" data-marquee>
-  <div class="marquee__track">${list.map((t, i) => `<span class="marquee__item"${i >= items.length ? ' aria-hidden="true"' : ''}>${esc(t)}<span class="marquee__sep" aria-hidden="true">✦</span></span>`).join('')}</div>
+  <div class="marquee__track">${list.map((t, i) => `<span class="marquee__item"${i >= items.length ? ' aria-hidden="true"' : ''}>${esc(t)}</span>`).join('')}</div>
 </section>`;
 }
 
@@ -122,16 +130,15 @@ function faqBlock(faq) {
 }
 
 function footer(page) {
-    return `<footer class="contact container" id="contact" data-globe-scope>
-  <div class="contact__globe" data-globe aria-hidden="true"></div>
+    return `<footer class="contact container" id="contact">
   <div class="contact__content">
     <div class="contact__call">
       <div>
-        <h2 class="contact__title" data-anim="tokens">${page.ctaTitle || "Let's automate the work you shouldn't be doing."}</h2>
+        <h2 class="contact__title" data-anim="lines">${page.ctaTitle || "Let's automate the work you shouldn't be doing."}</h2>
         <p class="contact__text" data-anim="fade">${page.ctaText || 'Send one or two sentences about the work your team repeats most. You get a scoped plan and a fixed price before anything is built.'}</p>
       </div>
       <div class="contact__actions">
-        <a href="${NAP.whatsapp}" class="contact__button contact__button--circle" target="_blank" rel="noopener" data-magnetic>WhatsApp David</a>
+        <a href="${NAP.whatsapp}" class="contact__button" target="_blank" rel="noopener">${WA_ICON} WhatsApp David</a>
         <a href="mailto:${NAP.email}" class="contact__button contact__button--ghost">Start a project by email</a>
       </div>
     </div>
@@ -166,8 +173,8 @@ const textOf = (html) => String(html || '').replace(/<[^>]+>/g, '').trim();
 
 // The /blog/ index, generated once two or more articles exist: every article linked, newest first.
 function blogHub(articles) {
-    const cards = articles.map((a, i) => `
-      <article class="card"><span class="num">${String(i + 1).padStart(2, '0')}</span><h3><a href="${a.path}">${esc(a.ogTitle || a.title)}</a></h3>
+    const cards = articles.map((a) => `
+      <article class="card"><h3><a href="${a.path}">${esc(a.ogTitle || a.title)}</a></h3>
         <p>${esc(a.description)}</p></article>`).join('');
     return {
         path: '/blog/',
@@ -295,7 +302,6 @@ function render(page) {
   <script type="application/ld+json">
   ${schemaFor(page).replace(/\n/g, '\n  ')}
   </script>
-  <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-tight-var.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-400.woff2" crossorigin>
   ${heroPreload(page)}
   <link rel="stylesheet" href="/src/pages.css">
@@ -307,7 +313,7 @@ ${nav(page.path)}
 <div class="hero-frame">
   <div class="panel${page.hero?.portrait ? ' panel--portrait' : ''}" id="top" data-drift-scope>
     <header class="hero container">
-      ${page.word ? `<span class="hero__mark" aria-hidden="true" style="--chars:${page.word.length}" data-drift="-18">${esc(page.word)}</span>` : ''}
+      ${page.word ? `<span class="hero__mark" aria-hidden="true" style="--chars:${page.word.length}">${esc(page.word)}</span>` : ''}
       <div class="hero__grid">
         <div class="hero__copy">
           ${crumbs(page.crumbs).replace('<ol class="crumbs">', '<ol class="crumbs" data-hero-hide="fade">')}
@@ -337,6 +343,7 @@ ${page.faq?.length ? `
   </section>` : ''}
 </main>
 ${footer(page)}
+${dock()}
 <script type="module" src="/src/pages.js"></script>
 </body>
 </html>

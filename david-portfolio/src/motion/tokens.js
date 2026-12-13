@@ -26,13 +26,8 @@ export const stagger = { char: 0.02, word: 0.03, token: 0.045, row: 0.06, item: 
 
 // Knobs for the inspired pieces (DESIGN.md "Feel knobs").
 export const knobs = {
-    lenisLerp: 0.1,           // smooth-scroll feel; 0.12 is less laggy after a trackpad flick
-    marqueeSpeed: 40,         // seconds per loop at rest (P14 base speed)
-    marqueeBoost: 5,          // max velocity multiplier
-    stackScale: 0.9,          // how far a covered card shrinks (P31 variation)
-    followerLag: 0.45,        // P12 follower quickTo duration
-    magnet: 0.3,              // circle button pull, fraction of pointer offset
-    logChar: 0.007,           // seconds per character in the build log typewriter
+    lenisLerp: 0.1,           // smooth-scroll feel (Blu Edge's value); 0.12 is less laggy after a trackpad flick
+    marqueeSpeed: 60,         // seconds per loop: slow enough to read
 };
 
 export const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;

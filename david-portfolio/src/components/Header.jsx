@@ -1,8 +1,7 @@
 import React, { useLayoutEffect, useRef } from 'react';
-import { gsap, splitWords, tokenTimeline } from '../motion/engine';
+import { gsap } from '../motion/engine';
 import { dur, ease, stagger } from '../motion/tokens';
 import HeroPortrait from './HeroPortrait';
-import HeroField from './HeroField';
 import { ArrowUpRight } from './SiteHeader';
 import { prefersReducedMotion } from '../lib/introGate';
 
@@ -33,104 +32,84 @@ const socials = [
 ];
 
 /**
- * Home hero (inspired: C4's "one picture filling exactly one viewport, melting into the
- * black page", built from P51's depth portrait, V25's field and a mixed-face lockup).
- * The name sits behind the depth portrait. index.html carries the same hero as static markup,
- * so the intro (the page's largest paint) shows before any script; when React takes over, the
- * hero beat plays (the name rises out of its masks, the portrait settles, the role types in —
- * the intro and the nav stay where they are, never faded in), and on the
- * way out the two halves of the name drift apart while the portrait recedes (one scrub).
+ * Home hero: quiet paper, the name large and light on the left, the 3D portrait on the right.
+ * index.html carries the same hero as static markup, so the intro (the page's largest paint)
+ * shows before any script. When React takes over, the name's words rise out of their masks
+ * (Blu Edge P6 without the oval), the portrait settles from a slight zoom, and while the page
+ * scrolls away the portrait drifts a little slower than the page (P17 parallax).
  */
 const Header = () => {
     const heroRef = useRef(null);
     const stageRef = useRef(null);
-    const roleRef = useRef(null);
 
     // before the first paint of the React hero, so it starts exactly where index.html's copy stood
     useLayoutEffect(() => {
         if (prefersReducedMotion()) return; // CSS shows the final state
         const hero = heroRef.current;
-        let split;
 
         const ctx = gsap.context(() => {
             const nameWords = hero.querySelectorAll('.hero__word-inner');
-            split = splitWords(roleRef.current, { caret: true });
-            const role = tokenTimeline(split.words);
+            gsap.set(nameWords, { yPercent: 110 });
+            gsap.set(stageRef.current, { scale: 1.04 });
+            gsap.timeline({ defaults: { ease: ease.char } })
+                .to(nameWords, { yPercent: 0, duration: dur.xl, stagger: stagger.line }, 0.05)
+                .to(stageRef.current, { scale: 1, duration: dur.hero, ease: ease.out }, 0.1);
 
-            gsap.set(nameWords, { yPercent: 112 });
-            gsap.set(stageRef.current, { scale: 1.06 });
-            gsap.set(roleRef.current, { opacity: 1 });
-
-            const play = () => {
-                gsap.timeline({ defaults: { ease: ease.land } })
-                    .to(nameWords, { yPercent: 0, duration: dur.hero, stagger: stagger.line }, 0.05)
-                    .to(stageRef.current, { scale: 1, duration: dur.hero * 1.2, ease: ease.out }, 0.15)
-                    .add(role.play(), 0.75);
-            };
-
-            // the way out: one scrubbed move for the whole hero
-            const exit = { trigger: hero, start: 'top top', end: 'bottom top', scrub: true };
-            gsap.to(stageRef.current, { yPercent: 10, scale: 0.86, opacity: 0.25, ease: 'none', scrollTrigger: exit });
-            gsap.to(hero.querySelector('.hero__foot'), { yPercent: -40, opacity: 0, ease: 'none', scrollTrigger: { ...exit, end: '60% top' } });
-
-            play();
+            // the way out: the portrait lags the page a little
+            gsap.to(stageRef.current, {
+                yPercent: 12, ease: 'none',
+                scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true },
+            });
         }, hero);
 
-        return () => {
-            ctx.revert();
-            split?.revert();
-        };
+        return () => ctx.revert();
     }, []);
 
     return (
-        <header className="hero" id="top" ref={heroRef} data-drift-scope>
-            <HeroField />
+        <header className="hero" id="top" ref={heroRef}>
+            <div className="hero__inner container">
+                {/* The visible H1 is the name; the sr-only tail gives search engines and
+                    screen readers the full "who + what + where" in the top heading. The {' '}
+                    keeps "David Geha" two words in the page's text (each word is a block). */}
+                <h1 className="hero__name">
+                    <span className="hero__word"><span className="hero__word-inner">David</span></span>{' '}
+                    <span className="hero__word"><span className="hero__word-inner">Geha</span></span>
+                    <span className="sr-only"> — AI Consultant in Lebanon</span>
+                </h1>
 
-            {/* The visible H1 is the name; the sr-only tail gives search engines and
-                screen readers the full "who + what + where" in the top heading. The {' '}
-                keeps "David Geha" two words in the page's text (each word is a block). */}
-            <h1 className="hero__name">
-                <span className="hero__word hero__word--serif" data-drift="-16"><span className="hero__word-inner">David</span></span>{' '}
-                <span className="hero__word hero__word--outline" data-drift="16"><span className="hero__word-inner">Geha</span></span>
-                <span className="sr-only"> — AI Consultant in Lebanon</span>
-            </h1>
-
-            <div className="hero__stage" ref={stageRef}>
-                <HeroPortrait className="hero__portrait" alt="David Geha" />
-                <span className="hero__frame" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-            </div>
-
-            <div className="hero__foot container">
-                {/* Bottom-left: role + intro */}
-                <div className="hero__intro">
-                    <span className="hero__eyebrow eyebrow" data-hero-hide="fade">AI Automation · Lebanon</span>
-                    <h2 className="hero__role" ref={roleRef} data-hero-hide="role">AI consultant in Lebanon</h2>
-                    <p className="hero__subtitle" data-hero-hide="fade">
-                        I find the repetitive work in your business and <br />
-                        build agentic AI systems that run it for you — <br />
-                        AI consulting and custom AI solutions for teams in Beirut and across Lebanon.
-                    </p>
-                    <a href="mailto:david@gehalb.com" className="hero__btn" data-hero-hide="fade">
-                        Let's collaborate <ArrowUpRight />
-                    </a>
+                <div className="hero__stage" ref={stageRef}>
+                    <HeroPortrait className="hero__portrait" alt="David Geha" />
                 </div>
 
-                {/* Bottom-right: social pills */}
-                <div className="hero__socials">
-                    {socials.map(({ name, href, Icon }) => (
-                        <a
-                            key={name}
-                            href={href}
-                            className="hero__social"
-                            aria-label={name}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            data-hero-hide="fade"
-                        >
-                            <span className="hero__social-icon"><Icon /></span>
-                            {name}
+                <div className="hero__foot">
+                    <div className="hero__intro">
+                        <span className="hero__eyebrow eyebrow">AI Automation · Lebanon</span>
+                        <h2 className="hero__role">AI consultant in Lebanon</h2>
+                        <p className="hero__subtitle">
+                            I find the repetitive work in your business and <br />
+                            build agentic AI systems that run it for you — <br />
+                            AI consulting and custom AI solutions for teams in Beirut and across Lebanon.
+                        </p>
+                        <a href="mailto:david@gehalb.com" className="hero__btn">
+                            Let's collaborate <ArrowUpRight />
                         </a>
-                    ))}
+                    </div>
+
+                    <div className="hero__socials">
+                        {socials.map((link) => { const { name, href, Icon } = link; return (
+                            <a
+                                key={name}
+                                href={href}
+                                className="hero__social"
+                                aria-label={name}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                <span className="hero__social-icon"><Icon /></span>
+                                {name}
+                            </a>
+                        )})}
+                    </div>
                 </div>
             </div>
         </header>

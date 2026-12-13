@@ -411,10 +411,7 @@
   }
   </script>
 
-  <!-- Fonts are self-hosted (src/fonts.css → /fonts/*.woff2). Preload only the
-       two files that paint above the fold: the serif hero name and body sans. -->
-  <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-tight-var.woff2" crossorigin>
-  <link rel="preload" as="font" type="font/woff2" href="/fonts/instrument-serif-400-italic.woff2" crossorigin>
+  <!-- One font, self-hosted (src/styles/site.css → /fonts/inter-400.woff2, a variable file for every weight). -->
   <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-400.woff2" crossorigin>
   <!-- the hero portrait (the 3D's texture, or the photo without a GPU): same srcset/sizes as HeroPortrait.jsx -->
   <link rel="preload" as="image" fetchpriority="high" href="/david_transparent.webp" imagesrcset="/david_transparent-520.webp 520w, /david_transparent-780.webp 780w, /david_transparent.webp 1049w" imagesizes="(max-width: 760px) 100vw, 768px">
@@ -424,26 +421,28 @@
 
 <body>
   <!-- The home hero as static markup (keep in step with src/components/Header.jsx): the intro, the page's largest
-       paint, shows before any script; React replaces it with the same hero, and the hero beat plays from there. -->
+       paint, shows before any script; React replaces it with the same hero, and the name rises from there. -->
   <div id="root"><div class="app"><main><header class="hero" id="top">
+    <div class="hero__inner container">
     <h1 class="hero__name">
-      <span class="hero__word hero__word--serif"><span class="hero__word-inner" style="transform:translateY(112%)">David</span></span>
-      <span class="hero__word hero__word--outline"><span class="hero__word-inner" style="transform:translateY(112%)">Geha</span></span>
+      <span class="hero__word"><span class="hero__word-inner">David</span></span>
+      <span class="hero__word"><span class="hero__word-inner">Geha</span></span>
       <span class="sr-only"> — AI Consultant in Lebanon</span>
     </h1>
-    <div class="hero__stage" style="transform:scale(1.06)"></div>
-    <div class="hero__foot container">
+    <div class="hero__stage"></div>
+    <div class="hero__foot">
       <div class="hero__intro">
-        <span class="hero__eyebrow eyebrow" data-hero-hide="fade">AI Automation · Lebanon</span>
-        <h2 class="hero__role" data-hero-hide="role">AI consultant in Lebanon</h2>
-        <p class="hero__subtitle" data-hero-hide="fade">I find the repetitive work in your business and <br>build agentic AI systems that run it for you — <br>AI consulting and custom AI solutions for teams in Beirut and across Lebanon.</p>
-        <a href="mailto:david@gehalb.com" class="hero__btn" data-hero-hide="fade">Let's collaborate <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 12L12 4M12 4H5M12 4V11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <span class="hero__eyebrow eyebrow">AI Automation · Lebanon</span>
+        <h2 class="hero__role">AI consultant in Lebanon</h2>
+        <p class="hero__subtitle">I find the repetitive work in your business and <br>build agentic AI systems that run it for you — <br>AI consulting and custom AI solutions for teams in Beirut and across Lebanon.</p>
+        <a href="mailto:david@gehalb.com" class="hero__btn">Let's collaborate <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 12L12 4M12 4H5M12 4V11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       </div>
       <div class="hero__socials">
-        <a href="https://www.instagram.com/dave.automates/" class="hero__social" aria-label="Instagram" target="_blank" rel="noopener noreferrer" data-hero-hide="fade"><span class="hero__social-icon"></span>Instagram</a>
-        <a href="https://www.linkedin.com/in/david-geha/" class="hero__social" aria-label="LinkedIn" target="_blank" rel="noopener noreferrer" data-hero-hide="fade"><span class="hero__social-icon"></span>LinkedIn</a>
-        <a href="https://github.com/Daveisgm05" class="hero__social" aria-label="GitHub" target="_blank" rel="noopener noreferrer" data-hero-hide="fade"><span class="hero__social-icon"></span>GitHub</a>
+        <a href="https://www.instagram.com/dave.automates/" class="hero__social" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><span class="hero__social-icon"></span>Instagram</a>
+        <a href="https://www.linkedin.com/in/david-geha/" class="hero__social" aria-label="LinkedIn" target="_blank" rel="noopener noreferrer"><span class="hero__social-icon"></span>LinkedIn</a>
+        <a href="https://github.com/Daveisgm05" class="hero__social" aria-label="GitHub" target="_blank" rel="noopener noreferrer"><span class="hero__social-icon"></span>GitHub</a>
       </div>
+    </div>
     </div>
   </header></main></div></div>
   <!-- Crawlable fallback for engines that don't execute JavaScript (incl. some AI crawlers) -->
@@ -480,12 +479,12 @@
 
     <h2>Recent work</h2>
     <ul>
-      <li>AI agent that lives in a company's email, reviews incoming reports, generates its reports and prepares its invoices (AI AGENT, EMAIL, INVOICES)</li>
-      <li>Custom CRM with AI agent employees working inside it: keeping records current, following up on deals and preparing tasks (CRM, AI AGENTS, SUPABASE)</li>
-      <li>Outreach engine that sources leads, researches each one, and sends personalized cold emails on its own (AGENTIC, OUTREACH)</li>
-      <li>SEO and GEO pipeline that tracks how a brand ranks on Google and shows up in AI answers, delivered as a monthly brief (SEO, GEO, AI VISIBILITY)</li>
-      <li>AI receptionist that answers phone calls for hotels and responds to guests (VOICE AGENT, HOTELS)</li>
-      <li>Custom AI that builds high-end websites, used to build this portfolio (WEB, 3D, MOTION)</li>
+      <li>AI agent that lives in a company's email, reviews incoming reports, generates its reports and prepares its invoices (AI agent, Email, Invoices)</li>
+      <li>Custom CRM with AI agent employees working inside it: keeping records current, following up on deals and preparing tasks (CRM, AI agents, Supabase)</li>
+      <li>Outreach engine that sources leads, researches each one, and sends personalized cold emails on its own (Agentic, Outreach)</li>
+      <li>SEO and GEO pipeline that tracks how a brand ranks on Google and shows up in AI answers, delivered as a monthly brief (SEO, GEO, AI visibility)</li>
+      <li>AI receptionist that answers phone calls for hotels and responds to guests (Voice agent, Hotels)</li>
+      <li>Custom AI that builds high-end websites, used to build this portfolio (Web, 3D, Motion)</li>
     </ul>
 
     <h2>An engineer's approach to AI automation.</h2>

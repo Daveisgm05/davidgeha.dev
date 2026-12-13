@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { initMotion } from './motion/engine';
-import SiteHeader from './components/SiteHeader';
+import SiteHeader, { ContactDock } from './components/SiteHeader';
 import Header from './components/Header';
 import Marquee from './components/Marquee';
 import SelectedWork from './components/SelectedWork';
@@ -31,6 +31,7 @@ function App() {
         <Faq />
         <Contact />
       </main>
+      <ContactDock />
     </div>
   );
 }
