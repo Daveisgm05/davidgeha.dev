@@ -1,7 +1,8 @@
 // The hero's moving line (after Blu Edge's HeroGL "edge", P29): one full-screen quad in raw WebGL,
-// no three.js. Three strands of light flow across the dark field, noise-bent, coloured like the rim
-// light in David's photo (red on the left, the amber of the lenses where they cross, blue on the
-// right). The pointer bends them where it passes; scrolling the hero away lifts them.
+// no three.js. Three strands of light flow across the room, noise-bent, coloured like the light in
+// David's photo (the lamp's coral on the left, the amber of his lenses, his skin's rose fading out
+// on the right; no blue). The canvas is transparent, so the SVG room behind it (heroBackdrop.js)
+// shows through. The pointer bends the strands where it passes; scrolling the hero away lifts them.
 //
 // Cost: ~3 KB, started only after the page has loaded and the browser is idle, never on a
 // software-drawn browser (no GPU), on reduced motion or on data saver. Rendered at reduced
@@ -28,11 +29,10 @@ vec3 g;g.x=a0.x*x0.x+h.x*x0.y;g.yz=a0.yz*x12.xz+h.yz*x12.yw;return 130.*dot(m,g)
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 void main(){
   vec2 uv=gl_FragCoord.xy/uRes;float asp=uRes.x/uRes.y;float t=uTime*.06;
-  vec3 red=vec3(.89,.2,.17),amber=vec3(.96,.62,.16),blue=vec3(.27,.45,1.);
-  vec3 tint=mix(red,amber,smoothstep(.05,.5,uv.x));tint=mix(tint,blue,smoothstep(.5,.95,uv.x));
-  vec3 col=vec3(.043,.043,.055);
-  col+=red*.16*smoothstep(.6,0.,uv.x)*(.4+.6*uv.y);
-  col+=blue*.15*smoothstep(.4,1.,uv.x)*(.4+.6*uv.y);
+  // the strands' light, left to right like the photo: lamp coral, the lens amber, his skin's rose
+  vec3 coral=vec3(.945,.294,.306),amber=vec3(.847,.518,.247),rose=vec3(.894,.733,.678);
+  vec3 tint=mix(coral,amber,smoothstep(.2,.65,uv.x));tint=mix(tint,rose,smoothstep(.65,1.,uv.x));
+  float fade=1.-.85*smoothstep(.55,1.,uv.x);
   float bend=exp(-pow((uv.x-uMouse.x)*asp*2.2,2.))*(uMouse.y-.5)*.12;
   float light=0.;
   for(int i=0;i<3;i++){float fi=float(i);
@@ -41,9 +41,10 @@ void main(){
       +.035*snoise(vec2(uv.x*asp*1.9-t*1.3,fi*9.1));
     float d=abs(uv.y-y);float w=i==0?1.:.38;
     light+=w*(.0022/(d+.0022)*.55+smoothstep(.0035,0.,d)*.9);}
-  col+=tint*light*uIn;
-  col+=(hash(gl_FragCoord.xy+fract(uTime))-.5)*.035;
-  gl_FragColor=vec4(col,1.);}`;
+  float a=clamp(light*fade*uIn,0.,1.);
+  a+=(hash(gl_FragCoord.xy+fract(uTime))-.5)*.02*a;
+  // drawn over the SVG room (transparent canvas, premultiplied)
+  gl_FragColor=vec4(tint*a,a);}`;
 
 export function mountEdge(canvas, { onReady } = {}) {
     if (!canvas || reduced() || lowTier() || noGPU()) return () => {};
@@ -51,7 +52,7 @@ export function mountEdge(canvas, { onReady } = {}) {
 
     const start = () => {
         if (dead) return;
-        const gl = canvas.getContext('webgl', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power' });
+        const gl = canvas.getContext('webgl', { antialias: false, alpha: true, premultipliedAlpha: true, depth: false, powerPreference: 'low-power' });
         if (!gl) return;
         const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
         const prog = gl.createProgram();
@@ -103,6 +104,7 @@ export function mountEdge(canvas, { onReady } = {}) {
             gl.uniform2f(uMouse, m.x, m.y);
             gl.uniform1f(uScroll, scroll);
             gl.uniform1f(uIn, inAmt * inAmt * (3 - 2 * inAmt));
+            gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
             gl.drawArrays(gl.TRIANGLES, 0, 3);
             raf = requestAnimationFrame(frame);
         };

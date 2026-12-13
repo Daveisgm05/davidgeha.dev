@@ -6,8 +6,9 @@ import { siteLinks } from '../content/site-links';
 const live = new Set(siteLinks.pages.map((p) => p.href));
 
 /**
- * Services: the head on the left, then one row per service with plenty of air: the name, what
- * it does, and where to read more. Rows fade up as they arrive; every word stays visible.
+ * Services: the head holds still on the left while the rows pass on the right; the row in the
+ * middle of the screen is lit (the others wait in low light, every word still readable), and
+ * each name opens under a bar of the photo's light (P5).
  */
 const Services = () => (
     <section className="services section-pad" id="services">
@@ -25,7 +26,7 @@ const Services = () => (
                 </p>
             </div>
 
-            <div className="services__rows">
+            <div className="services__rows" data-spot>
                 {services.map(({ num, title, text, href, page, cta }) => (
                     <article className="service" key={num}>
                         <h3 className="service__title" data-anim="bar">{title}</h3>

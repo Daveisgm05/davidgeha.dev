@@ -2,18 +2,20 @@ import React from 'react';
 import { projects } from '../content/work.js';
 
 /**
- * Selected Work: a two-column grid whose second column arrives later (Blu Edge P18). Each picture opens from the top as it arrives
+ * Selected Work: on desktop the section holds still while the projects slide past sideways as
+ * the page scrolls (Blu Edge P15), each picture drifting inside its frame, a line of light
+ * filling underneath. On phones, a plain column. Each picture opens from the top as it arrives
  * (Blu Edge P11) and then drifts a little slower than the page inside its frame (P17 parallax).
  * The title and the kind of work sit under the picture.
  */
 const SelectedWork = () => (
-    <section className="work section-pad" id="work">
-        <div className="container">
+    <section className="work" id="work" data-htrack>
+        <div className="work__pin container" data-htrack-pin>
             <div className="work__head">
                 <h2 className="work__title" data-anim="lines">Selected Work</h2>
             </div>
 
-            <div className="work__grid" data-columns="7">
+            <div className="work__grid" data-htrack-track>
                 {projects.map((project) => (
                     <article key={project.id} className="work-card">
                         <div className="work-card__bar">
@@ -36,6 +38,7 @@ const SelectedWork = () => (
                     </article>
                 ))}
             </div>
+            <div className="work__progress" aria-hidden="true"><span data-htrack-bar /></div>
         </div>
     </section>
 );

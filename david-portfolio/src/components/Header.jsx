@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { gsap } from '../motion/engine';
 import { dur, ease, stagger } from '../motion/tokens';
 import HeroPortrait from './HeroPortrait';
-import HeroLines from './HeroLines';
+import { HERO_BACKDROP } from './heroBackdrop';
 import { mountEdge } from '../motion/edge';
 
 // The red glasses 3D head: set both once the files are in public/3d/ (GLB with meshopt
@@ -39,9 +39,10 @@ const socials = [
 ];
 
 /**
- * Home hero: Rim light. A dark stage lit like David's photo, red from the left and blue from the
- * right, with strands of light flowing across it (Blu Edge's moving edge line, raw WebGL; SVG
- * strands stand in until it starts and wherever it can't). The name runs huge across the bottom,
+ * Home hero: the red room. The backdrop is David's photo's light: a red lamp at the left fading
+ * smoothly into the warm dark (one SVG gradient), with strands of light flowing across it (Blu
+ * Edge's moving edge line, raw WebGL over the SVG; still SVG strands until it starts and wherever
+ * it can't). The name runs huge across the bottom,
  * over the portrait; the intro and the two ways to reach David sit top left.
  * index.html carries the same hero as static markup, so the intro (the page's largest paint)
  * shows before any script. When React takes over, the name's words rise out of their masks,
@@ -83,7 +84,7 @@ const Header = () => {
     return (
         <header className="hero" id="top" ref={heroRef}>
             <div className="hero__bg" aria-hidden="true">
-                <HeroLines />
+                <div className="hero__backdrop-wrap" dangerouslySetInnerHTML={{ __html: HERO_BACKDROP }} />
                 <canvas className="hero__edge" ref={edgeRef} />
             </div>
             <div className="hero__inner container">
@@ -110,10 +111,10 @@ const Header = () => {
                             AI consulting and custom AI solutions for teams in Beirut and across Lebanon.
                         </p>
                         <div className="hero__actions">
-                            <a href="https://wa.me/96176412978" className="hero__btn hero__btn--wa" target="_blank" rel="noopener noreferrer">
+                            <a href="https://wa.me/96176412978" className="hero__btn hero__btn--wa" target="_blank" rel="noopener noreferrer" data-magnetic>
                                 <WhatsAppIcon /> WhatsApp David
                             </a>
-                            <a href="mailto:david@gehalb.com" className="hero__btn">
+                            <a href="mailto:david@gehalb.com" className="hero__btn" data-magnetic>
                                 Let's collaborate <ArrowUpRight />
                             </a>
                         </div>

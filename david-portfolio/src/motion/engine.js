@@ -21,10 +21,16 @@
 //   data-anim="bar"        P5 the line opens while a red plate sweeps off it
 //   data-draw              P21 an SVG line drawn as its section passes (scrubbed)
 //   data-columns="n"       P18 the second column arrives later (scrubbed)
+//   data-htrack            P15 pinned horizontal track (+ -pin, -track, -bar children), desktop
+//   data-fill              a line that fills as its block passes
+//   data-spot              the row in the middle of the screen is lit
+//   data-spotlight         a soft light follows the pointer across tiles
+//   data-magnetic          a button leans toward the pointer
+//   data-bg-to="#hex"      P20 the page colour warms as the section arrives
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { dur, ease, stagger, knobs, reduced, lowTier } from './tokens.js';
+import { dur, ease, stagger, knobs, reduced, lowTier, finePointer } from './tokens.js';
 import { portrait } from './portrait.js';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -145,6 +151,101 @@ hook('[data-columns]', (el) => {
     return () => { t.scrollTrigger?.kill(); t.kill(); gsap.set(items, { clearProps: 'transform' }); };
 });
 
+// P15/P16 pinned horizontal track: the section holds still while its row of cards slides past
+// as the page scrolls down; each picture drifts the other way inside its frame. Desktop only:
+// phones get the plain column (and the usual reveals) below.
+hook('[data-htrack]', (el) => {
+    if (!desktop()) return;
+    const pin = el.querySelector('[data-htrack-pin]');
+    const track = el.querySelector('[data-htrack-track]');
+    const bar = el.querySelector('[data-htrack-bar]');
+    if (!pin || !track) return;
+    el.classList.add('is-tracking');
+    const dist = () => Math.max(0, track.scrollWidth - track.clientWidth);
+    const t = gsap.to(track, {
+        x: () => -dist(), ease: 'none',
+        scrollTrigger: {
+            trigger: el, start: 'top top', end: () => `+=${dist()}`, scrub: true, invalidateOnRefresh: true,
+            onRefreshInit: () => { el.style.height = `${pin.offsetHeight + dist()}px`; },
+            onUpdate: (self) => bar && gsap.set(bar, { scaleX: self.progress }),
+        },
+    });
+    const drifts = [...track.querySelectorAll('img')].map((img) => gsap.fromTo(img, { xPercent: -6, scale: 1.15 }, {
+        xPercent: 6, scale: 1.15, ease: 'none',
+        scrollTrigger: { trigger: img.parentElement, containerAnimation: t, start: 'left right', end: 'right left', scrub: true },
+    }));
+    return () => {
+        drifts.forEach((d) => { d.scrollTrigger?.kill(); d.kill(); });
+        t.scrollTrigger?.kill(); t.kill();
+        gsap.set([track, ...track.querySelectorAll('img')], { clearProps: 'transform' });
+        if (bar) gsap.set(bar, { clearProps: 'transform' });
+        el.style.height = ''; el.classList.remove('is-tracking');
+    };
+});
+
+// a line that fills as its block passes (the process rail)
+hook('[data-fill]', (el) => {
+    const box = el.parentElement.getBoundingClientRect();
+    const axis = box.height > box.width ? 'scaleY' : 'scaleX'; // the rail stands upright on phones
+    const t = gsap.fromTo(el, { [axis]: 0 }, {
+        [axis]: 1, ease: 'none',
+        scrollTrigger: { trigger: el.parentElement.parentElement, start: 'top 75%', end: 'bottom 55%', scrub: true },
+    });
+    return () => { t.scrollTrigger?.kill(); t.kill(); gsap.set(el, { clearProps: 'transform' }); };
+});
+
+// the row in the middle of the screen is lit (the services list); the others wait in low light
+hook('[data-spot]', (el) => {
+    const sts = [...el.children].map((row) => ScrollTrigger.create({
+        trigger: row, start: 'top 62%', end: 'bottom 38%', toggleClass: 'is-on',
+    }));
+    el.classList.add('is-spot');
+    return () => { sts.forEach((t) => t.kill()); el.classList.remove('is-spot'); [...el.children].forEach((r) => r.classList.remove('is-on')); };
+});
+
+// a soft light follows the pointer across a set of tiles (CSS reads --x / --y on each tile)
+hook('[data-spotlight]', (el) => {
+    if (!finePointer()) return;
+    const onMove = (e) => {
+        let tile = e.target;
+        while (tile && tile.parentElement !== el) tile = tile.parentElement;
+        if (!tile) return;
+        const r = tile.getBoundingClientRect();
+        tile.style.setProperty('--x', `${e.clientX - r.left}px`);
+        tile.style.setProperty('--y', `${e.clientY - r.top}px`);
+    };
+    el.addEventListener('pointermove', onMove, { passive: true });
+    return () => el.removeEventListener('pointermove', onMove);
+});
+
+// a button leans toward the pointer and settles back (desktop)
+hook('[data-magnetic]', (el) => {
+    if (!finePointer()) return;
+    const x = gsap.quickTo(el, 'x', { duration: dur.md, ease: ease.out });
+    const y = gsap.quickTo(el, 'y', { duration: dur.md, ease: ease.out });
+    const onMove = (e) => {
+        const r = el.getBoundingClientRect();
+        x((e.clientX - r.left - r.width / 2) * 0.25);
+        y((e.clientY - r.top - r.height / 2) * 0.35);
+    };
+    const onLeave = () => { x(0); y(0); };
+    el.addEventListener('pointermove', onMove);
+    el.addEventListener('pointerleave', onLeave);
+    return () => { el.removeEventListener('pointermove', onMove); el.removeEventListener('pointerleave', onLeave); gsap.set(el, { clearProps: 'transform' }); };
+});
+
+// P20 the page's colour: the room warms toward the red light as this section arrives
+hook('[data-bg-to]', (el) => {
+    const from = getComputedStyle(document.body).backgroundColor;
+    const to = el.dataset.bgTo;
+    const mix = gsap.utils.interpolate(from, to);
+    const st = ScrollTrigger.create({
+        trigger: el, start: 'top bottom', end: 'top 30%', scrub: true,
+        onUpdate: (self) => { document.body.style.backgroundColor = mix(self.progress); },
+    });
+    return () => { st.kill(); document.body.style.backgroundColor = ''; };
+});
+
 hook('[data-anim="stagger"]', (el) => {
     const t = gsap.from(el.children, {
         opacity: 0, y: 20, duration: dur.lg, ease: ease.out, stagger: stagger.item * 1.5,
@@ -188,7 +289,10 @@ hook('[data-header]', (el) => {
     };
 }, { essential: true });
 
+const desktop = () => window.matchMedia('(min-width: 901px)').matches;
+
 hook('[data-parallax]', (el) => {
+    if (desktop() && el.closest('[data-htrack]')) return;
     const amt = parseFloat(el.dataset.parallax) || 8;
     // the picture is scaled up just enough that its moving edges never show inside the frame
     const scale = el.tagName === 'IMG' ? 1 + (amt * 2.5) / 100 : 1;

@@ -2,8 +2,8 @@ import React from 'react';
 import { aboutText, aboutTitle, processSteps as steps } from '../content/about.js';
 
 /**
- * About: the statement on its own, with room around it, then the way of working as three
- * quiet steps side by side. Everything fades up once as it arrives.
+ * About: the statement, its words lighting up as it passes (P8), then the way of working as
+ * three steps on a line of light that fills as you scroll.
  */
 const About = () => (
     <section className="about section-pad" id="about">
@@ -17,13 +17,16 @@ const About = () => (
                 </p>
             </div>
 
-            <ol className="steps" data-anim="stagger">
+            <div className="steps-wrap">
+                <div className="steps__line" aria-hidden="true"><span data-fill /></div>
+                <ol className="steps" data-anim="stagger">
                 {steps.map(({ num, label }) => (
                     <li className="steps__item" key={num}>
                         <h3 className="steps__label">{label}</h3>
                     </li>
                 ))}
-            </ol>
+                </ol>
+            </div>
         </div>
     </section>
 );

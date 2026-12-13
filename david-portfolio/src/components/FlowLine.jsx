@@ -16,8 +16,9 @@ const FlowLine = ({ shape = 'a' }) => {
                 <defs>
                     <linearGradient id={`fl${id}`} x1="0" x2="1" y1="0" y2="0">
                         <stop offset="0" style={{ stopColor: 'var(--red)' }} />
-                        <stop offset="0.5" style={{ stopColor: 'var(--amber)' }} />
-                        <stop offset="1" style={{ stopColor: 'var(--blue)' }} />
+                        <stop offset="0.35" style={{ stopColor: 'var(--coral)' }} />
+                        <stop offset="0.7" style={{ stopColor: 'var(--amber)' }} />
+                        <stop offset="1" style={{ stopColor: 'var(--rose)', stopOpacity: 0.3 }} />
                     </linearGradient>
                 </defs>
                 <path d={main} stroke={`url(#fl${id})`} className="flowline__main" />

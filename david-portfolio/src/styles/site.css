@@ -1,37 +1,45 @@
 /* ==========================================================================
    Site system: tokens, base, and the chrome shared by the React homepage and
    the static content pages (header, marquee, footer, contact dock, buttons).
-   Direction: Rim light (2026-12, second pass). The palette of David's profile
-   photo: a near-black stage, red light from the left, blue from the right, the
-   amber of his lenses where they meet, warm off-white like his cap and tee.
-   One font (Inter, one variable file), bold display type, strands of light.
-   No mono labels, no status dots, no index numbers.
+   Direction: Red room (2026-12, third pass). Every colour is sampled from
+   David's red glasses photo: a warm near-black room, a red light from the
+   left that fades through oxblood and maroon into the dark, the copper amber
+   of his lenses, his skin's warm rose and the cream of his cap and tee.
+   No blue. One font (Inter, one variable file). No mono labels, no status
+   dots, no index numbers.
    ========================================================================== */
 
 @font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('/fonts/inter-400.woff2') format('woff2'); }
 
 :root {
   color-scheme: dark;
-  /* the photo's light */
-  --red: #e2382f;
-  --amber: #f4a12a;
-  --blue: #4a78ff;
+  /* sampled from the photo */
+  --room: #080406;      /* the dark of the room */
+  --maroon: #1c0103;    /* the red light, far from the lamp */
+  --oxblood: #672017;   /* the red light on the wall */
+  --red: #d93134;       /* the lamp itself */
+  --coral: #f14b4e;     /* the light on his cheek and shoulder */
+  --amber: #d8843f;     /* the lenses, lit */
+  --copper: #a95e38;    /* the lenses */
+  --rose: #e4bbad;      /* his skin in the light */
+  --cream: #e3d8db;     /* the tee and the cap */
   /* surfaces */
-  --paper: #0b0b0e;   /* the stage */
-  --paper-2: #16161c;
-  --card: #111116;
+  --paper: var(--room);
+  --paper-2: #170a0b;
+  --card: #110709;
   /* text: warm off-whites, never pure white */
-  --text: #f3efe8;
-  --muted: #bcb6ac;   /* 10:1 on the stage */
-  --dim: #948e85;     /* 5.9:1 on the stage, 5.4:1 on cards */
+  --text: #f2e9e6;    /* the cream, a touch warmer for reading */
+  --muted: #c4b1ab;   /* 10:1 on the room */
+  --dim: #9c8780;     /* 6:1 on the room, 5.6:1 on cards */
   /* the accent: the red rim light */
-  --accent: #d0302a;  /* white on it 5:1 */
+  --accent: #c92b2e;  /* the lamp, a shade deeper: white on it 5.3:1 */
   --accent-ink: #ffffff;
-  --accent-text: #ff7468; /* red as text on the stage, 6.9:1 */
-  --rim: linear-gradient(90deg, var(--red), var(--amber) 50%, var(--blue));
+  --accent-text: #f7787a; /* red as text on the room, 7:1 */
+  /* the photo's light, left to right: lamp, cheek, lens, cream */
+  --rim: linear-gradient(90deg, var(--red), var(--coral) 30%, var(--amber) 65%, var(--rose));
   /* lines */
-  --line: rgba(243, 239, 232, 0.1);
-  --line-strong: rgba(243, 239, 232, 0.2);
+  --line: rgba(242, 233, 230, 0.1);
+  --line-strong: rgba(242, 233, 230, 0.2);
 
   /* older names the page modules' CSS once used, pointed at the new palette */
   --ink: var(--paper);
@@ -160,7 +168,7 @@ em { font-style: normal; }
 /* WhatsApp: the red one, lit like the left side of the photo */
 .hero__btn--wa, .contact__button:not(.contact__button--ghost) {
   background: var(--accent); color: var(--accent-ink);
-  box-shadow: 0 0 0 1px rgba(255, 120, 100, 0.25), 0 10px 40px -8px rgba(226, 56, 47, 0.65);
+  box-shadow: 0 0 0 1px rgba(255, 120, 100, 0.25), 0 10px 40px -8px rgba(217, 49, 52, 0.65);
 }
 .hero__btn--wa:hover, .contact__button:not(.contact__button--ghost):hover { background: #b9241f; color: var(--accent-ink); }
 
@@ -177,7 +185,7 @@ em { font-style: normal; }
   transition: transform var(--dur-lg) var(--ease-brand), background-color var(--dur-md) var(--ease-out), box-shadow var(--dur-md) var(--ease-out);
 }
 .site-header.is-compact {
-  background: rgba(11, 11, 14, 0.72);
+  background: rgba(8, 4, 6, 0.72);
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   box-shadow: 0 1px 0 var(--line);
 }
@@ -248,7 +256,7 @@ em { font-style: normal; }
   position: fixed; z-index: 60; right: clamp(0.75rem, 2.5vw, 2rem); bottom: clamp(0.75rem, 2.5vw, 2rem);
   display: flex; gap: 0.35rem; padding: 0.35rem;
   border-radius: 999px;
-  background: rgba(22, 22, 28, 0.78);
+  background: rgba(23, 10, 11, 0.8);
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   box-shadow: 0 0 0 1px var(--line), 0 12px 32px rgba(0, 0, 0, 0.45);
 }
@@ -261,7 +269,7 @@ em { font-style: normal; }
   transition: background-color var(--dur-md) var(--ease-brand), color var(--dur-md) var(--ease-brand);
 }
 .dock__link:hover { background: var(--paper-2); }
-.dock__link--wa { background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 24px rgba(226, 56, 47, 0.35); }
+.dock__link--wa { background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 24px rgba(217, 49, 52, 0.35); }
 .dock__link--wa:hover { background: #b9241f; }
 @media (max-width: 560px) {
   /* phones: one bar across the bottom, two equal halves */
@@ -272,34 +280,36 @@ em { font-style: normal; }
 
 /* ---------------------------------------------------------------- marquee: the tools, drifting slowly past */
 .marquee {
+  /* a band of the lamp's light laid slightly across the page */
   position: relative; overflow: hidden;
-  padding: clamp(1.5rem, 3vw, 2.5rem) 0;
-  border-block: 1px solid var(--line);
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
-  mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+  width: 106%; margin-left: -3%;
+  padding: clamp(1.1rem, 2.2vw, 1.8rem) 0;
+  transform: rotate(-2deg);
+  background: linear-gradient(90deg, #a8211f 0%, var(--red) 18%, var(--coral) 38%, #e8603f 55%, var(--amber) 74%, #e4a985 90%, var(--rose) 100%);
+  box-shadow: 0 0 60px rgba(217, 49, 52, 0.35);
 }
 .marquee__track { display: flex; width: max-content; will-change: transform; }
 .marquee__item {
   padding-right: clamp(2rem, 4vw, 4rem);
   font-size: clamp(1.75rem, 1rem + 2.6vw, 3.5rem);
   letter-spacing: -0.03em; line-height: 1; white-space: nowrap;
-  font-weight: 600;
-  color: var(--text);
+  font-weight: 700;
+  color: var(--room);
 }
-.marquee__item:nth-child(even) { color: transparent; -webkit-text-stroke: 1px rgba(243, 239, 232, 0.45); }
-.marquee__item:nth-child(3n) { background: var(--rim); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 0; }
+.marquee__item:nth-child(even) { color: transparent; -webkit-text-stroke: 1.5px rgba(8, 4, 6, 0.75); }
 html:not(.motion) .marquee__track { animation: marquee-css 60s linear infinite; }
 @keyframes marquee-css { to { transform: translateX(-50%); } }
 
 /* ---------------------------------------------------------------- footer */
 .contact { position: relative; padding-top: var(--void); padding-bottom: clamp(2rem, 4vw, 3rem); overflow: hidden; isolation: isolate; }
-/* the photo's two lights, low behind the call to talk */
+/* the photo's red lamp, one smooth glow from the left behind the call to talk */
 .contact::before {
   content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: min(52rem, 100%); pointer-events: none;
   background:
-    radial-gradient(40rem 26rem at 8% 38%, rgba(226, 56, 47, 0.26), transparent 70%),
-    radial-gradient(40rem 26rem at 92% 30%, rgba(74, 120, 255, 0.24), transparent 70%),
-    radial-gradient(22rem 14rem at 50% 62%, rgba(244, 161, 42, 0.1), transparent 70%);
+    radial-gradient(120% 85% at 0% 45%,
+      rgba(224, 57, 59, 0.34) 0%, rgba(200, 44, 44, 0.28) 14%, rgba(150, 34, 30, 0.2) 28%,
+      rgba(103, 32, 23, 0.13) 44%, rgba(60, 12, 10, 0.07) 60%, rgba(28, 1, 3, 0.03) 76%, rgba(8, 4, 6, 0) 92%),
+    radial-gradient(50% 45% at 62% 55%, rgba(216, 132, 63, 0.07), rgba(169, 94, 56, 0.03) 50%, rgba(8, 4, 6, 0) 80%);
 }
 .contact__content { position: relative; }
 .contact__title {

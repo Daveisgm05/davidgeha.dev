@@ -16,6 +16,19 @@ tag('.reveal-stagger', 'data-anim', 'stagger');
 tag('.figure__frame, .card__media', 'data-reveal', 'img');
 tag('.band__frame img, .figure__frame img, .card__media img', 'data-parallax', '6');
 tag('.hero__media--portrait', 'data-portrait', '');
+tag('.cards', 'data-spotlight', '');
+tag('.answer-box', 'data-anim', 'fade');
+// the way-of-working rail gets the homepage's filling line (decoration only, hidden from readers)
+document.querySelectorAll('.rail').forEach((rail) => {
+    if (rail.querySelector('.rail__line')) return;
+    const line = document.createElement('div');
+    line.className = 'rail__line';
+    line.setAttribute('aria-hidden', 'true');
+    const fill = document.createElement('span');
+    fill.setAttribute('data-fill', '');
+    line.append(fill);
+    rail.prepend(line);
+});
 
 initMotion();
 if (!reduced() && !lowTier()) heroBeat(document.querySelector('.hero'));
