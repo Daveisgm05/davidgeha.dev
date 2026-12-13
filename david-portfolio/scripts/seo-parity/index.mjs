@@ -11,7 +11,8 @@
 // A source is: ref:<git ref> (built in a temporary worktree), build:<dir> (a site folder built here), a dist folder,
 // an http(s) URL, or a .json snapshot saved with --snapshot.
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
+import { promisify } from 'node:util';
 import { createReadStream, existsSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync, appendFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
@@ -22,6 +23,7 @@ import { gzipSync } from 'node:zlib';
 import { extract, words } from './extract.mjs';
 import { comparePage, compareFiles, compareSpeed } from './compare.mjs';
 
+const execFileAsync = promisify(execFile);
 const SITE_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../..');   // david-portfolio
 const REPO_DIR = resolve(SITE_DIR, '..');
 const ORIGIN = 'https://davidgeha.dev';
@@ -232,15 +234,15 @@ async function rendered(base, paths, br) {
     return out;
 }
 
-function lighthouse(url, runs) {
+async function lighthouse(url, runs) {
     const bin = toolPath('lighthouse', 'cli/index.js');
     const chrome = process.env.CHROME_PATH || ['/usr/bin/google-chrome', '/usr/bin/chromium'].find(existsSync);
     if (!bin) throw new Error('--speed needs lighthouse (set SEO_PARITY_TOOLS to a folder where lighthouse is installed)');
     const results = [];
     for (let i = 0; i < runs; i++) {
         const out = join(mkdtempSync(join(tmpdir(), 'lh-')), 'r.json');
-        try {
-            execFileSync(process.execPath, [bin, url, '--quiet', '--only-categories=performance', '--output=json', `--output-path=${out}`, '--chrome-flags=--headless=new --no-sandbox --disable-dev-shm-usage'], { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', env: { ...process.env, ...(chrome ? { CHROME_PATH: chrome } : {}) } });
+        try {   // async: the static server answering Lighthouse runs in this same process
+            await execFileAsync(process.execPath, [bin, url, '--quiet', '--only-categories=performance', '--output=json', `--output-path=${out}`, '--chrome-flags=--headless=new --no-sandbox --disable-dev-shm-usage'], { encoding: 'utf8', maxBuffer: 1 << 26, env: { ...process.env, ...(chrome ? { CHROME_PATH: chrome } : {}) } });
         } catch (e) {
             throw new Error(`lighthouse failed on ${url}: ${String(e.stderr || e.stdout || e.message).slice(-1500)}`);
         }
@@ -270,7 +272,7 @@ async function snapshotOf(src, paths, o) {
         }
         if (o.speed) {
             snap.speed = {};
-            for (const p of o.speedPages) if (snap.pages[p]?.status === 200) { log(`speed ${p}`); snap.speed[p] = lighthouse(base + p, o.runs); }
+            for (const p of o.speedPages) if (snap.pages[p]?.status === 200) { log(`speed ${p}`); snap.speed[p] = await lighthouse(base + p, o.runs); }
         }
     } finally { srv?.close(); }
     return snap;
