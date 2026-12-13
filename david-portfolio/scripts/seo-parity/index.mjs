@@ -247,6 +247,9 @@ async function lighthouse(url, runs) {
             throw new Error(`lighthouse failed on ${url}: ${String(e.stderr || e.stdout || e.message).slice(-1500)}`);
         }
         const r = JSON.parse(readFileSync(out, 'utf8'));
+        // name the element that was the largest paint, so a slower page says what to look at
+        const node = r.audits['largest-contentful-paint-element']?.details?.items?.[0]?.items?.[0]?.node;
+        if (node) log(`  largest paint ${url}: ${node.selector || ''} ${String(node.snippet || '').slice(0, 120)}`);
         results.push({
             score: Math.round((r.categories.performance.score || 0) * 100),
             lcp: Math.round(r.audits['largest-contentful-paint'].numericValue),
