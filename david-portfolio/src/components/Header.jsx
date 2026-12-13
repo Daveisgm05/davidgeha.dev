@@ -2,6 +2,11 @@ import React, { useLayoutEffect, useRef } from 'react';
 import { gsap } from '../motion/engine';
 import { dur, ease, stagger } from '../motion/tokens';
 import HeroPortrait from './HeroPortrait';
+
+// The red glasses 3D head: set both once the files are in public/3d/ (GLB with meshopt
+// compression, under ~1 MB; the poster is a still of the same head). Until then the depth portrait shows.
+const HERO_MODEL = null; // '/3d/david-red-glasses.glb'
+const HERO_POSTER = null; // '/3d/david-red-glasses.webp'
 import { ArrowUpRight } from './SiteHeader';
 import { prefersReducedMotion } from '../lib/introGate';
 
@@ -78,7 +83,7 @@ const Header = () => {
                 </h1>
 
                 <div className="hero__stage" ref={stageRef}>
-                    <HeroPortrait className="hero__portrait" alt="David Geha" />
+                    <HeroPortrait className="hero__portrait" alt="David Geha" model={HERO_MODEL} poster={HERO_POSTER} />
                 </div>
 
                 <div className="hero__foot">

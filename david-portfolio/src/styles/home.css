@@ -160,3 +160,9 @@ html.js .hero__word-inner { transform: translateY(110%); animation: name-failsaf
   .faq__intro { position: static; }
   .faq__answer { padding-right: 0; }
 }
+
+/* red glasses 3D head: the still paints first, the model fades in over it once loaded */
+.hero__model { position: relative; }
+.hero__model-canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.8s var(--ease-out); }
+.hero__model.is-ready .hero__model-canvas { opacity: 1; }
+.hero__model.is-ready .hero__portrait { opacity: 0; transition: opacity 0.8s var(--ease-out); }
