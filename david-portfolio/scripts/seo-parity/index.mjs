@@ -199,7 +199,8 @@ function toolPath(name, file) {
 async function browser() {
     const p = toolPath('playwright-core') || toolPath('playwright');
     if (!p) throw new Error('--rendered needs playwright (set SEO_PARITY_TOOLS to a folder where playwright-core is installed)');
-    const { chromium } = await import(pathToFileURL(p).href);
+    const mod = await import(pathToFileURL(p).href);
+    const chromium = mod.chromium ?? mod.default?.chromium;
     const executablePath = process.env.CHROME_PATH || ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(existsSync);
     return chromium.launch({ executablePath, args: ['--no-sandbox'] });
 }
