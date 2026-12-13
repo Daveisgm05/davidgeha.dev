@@ -239,7 +239,11 @@ function lighthouse(url, runs) {
     const results = [];
     for (let i = 0; i < runs; i++) {
         const out = join(mkdtempSync(join(tmpdir(), 'lh-')), 'r.json');
-        execFileSync(process.execPath, [bin, url, '--quiet', '--only-categories=performance', '--output=json', `--output-path=${out}`, '--chrome-flags=--headless=new --no-sandbox'], { stdio: 'ignore', env: { ...process.env, ...(chrome ? { CHROME_PATH: chrome } : {}) } });
+        try {
+            execFileSync(process.execPath, [bin, url, '--quiet', '--only-categories=performance', '--output=json', `--output-path=${out}`, '--chrome-flags=--headless=new --no-sandbox --disable-dev-shm-usage'], { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', env: { ...process.env, ...(chrome ? { CHROME_PATH: chrome } : {}) } });
+        } catch (e) {
+            throw new Error(`lighthouse failed on ${url}: ${String(e.stderr || e.stdout || e.message).slice(-1500)}`);
+        }
         const r = JSON.parse(readFileSync(out, 'utf8'));
         results.push({
             score: Math.round((r.categories.performance.score || 0) * 100),
