@@ -11,7 +11,10 @@
     "prebuild": "node scripts/sync-static.mjs && node scripts/build-pages.mjs",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "seo:check": "node scripts/seo-parity/index.mjs",
+    "seo:snapshot": "node scripts/seo-parity/index.mjs --snapshot",
+    "test:seo-parity": "node --test scripts/seo-parity/seo-parity.test.mjs"
   },
   "dependencies": {
     "gsap": "^3.15.0",
