@@ -1,28 +1,37 @@
 /* ==========================================================================
    Site system: tokens, base, and the chrome shared by the React homepage and
    the static content pages (header, marquee, footer, contact dock, buttons).
-   Direction: Quiet paper (2026-12). Warm light paper, ink type, one red accent
-   (the red glasses), one light font (Inter), lots of room. No mono labels,
-   no status dots, no index numbers, no glows.
+   Direction: Rim light (2026-12, second pass). The palette of David's profile
+   photo: a near-black stage, red light from the left, blue from the right, the
+   amber of his lenses where they meet, warm off-white like his cap and tee.
+   One font (Inter, one variable file), bold display type, strands of light.
+   No mono labels, no status dots, no index numbers.
    ========================================================================== */
 
-@font-face { font-family: 'Inter'; font-style: normal; font-weight: 300 700; font-display: swap; src: url('/fonts/inter-400.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('/fonts/inter-400.woff2') format('woff2'); }
 
 :root {
+  color-scheme: dark;
+  /* the photo's light */
+  --red: #e2382f;
+  --amber: #f4a12a;
+  --blue: #4a78ff;
   /* surfaces */
-  --paper: #f4f3ef;
-  --paper-2: #ebe9e3;
-  --card: #fbfaf7;
-  /* text */
-  --text: #141414;
-  --muted: #57564f; /* 6.9:1 on paper */
-  --dim: #686760;   /* 5.3:1 on paper, 4.9:1 on paper-2 */
-  /* the one accent: the red of the glasses */
-  --accent: #c8261c; /* 5.6:1 on paper; white on it 5.9:1 */
+  --paper: #0b0b0e;   /* the stage */
+  --paper-2: #16161c;
+  --card: #111116;
+  /* text: warm off-whites, never pure white */
+  --text: #f3efe8;
+  --muted: #bcb6ac;   /* 10:1 on the stage */
+  --dim: #948e85;     /* 5.9:1 on the stage, 5.4:1 on cards */
+  /* the accent: the red rim light */
+  --accent: #d0302a;  /* white on it 5:1 */
   --accent-ink: #ffffff;
+  --accent-text: #ff7468; /* red as text on the stage, 6.9:1 */
+  --rim: linear-gradient(90deg, var(--red), var(--amber) 50%, var(--blue));
   /* lines */
-  --line: rgba(20, 20, 20, 0.1);
-  --line-strong: rgba(20, 20, 20, 0.2);
+  --line: rgba(243, 239, 232, 0.1);
+  --line-strong: rgba(243, 239, 232, 0.2);
 
   /* older names the page modules' CSS once used, pointed at the new palette */
   --ink: var(--paper);
@@ -93,7 +102,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 h1, h2, h3, h4, h5, h6 { font-weight: 400; line-height: 1.1; color: var(--text); letter-spacing: -0.02em; }
 em { font-style: normal; }
 ::selection { background: var(--accent); color: var(--accent-ink); }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; border-radius: 4px; }
 
 .container { width: 100%; max-width: var(--max); margin: 0 auto; padding: 0 var(--pad); }
 
@@ -119,7 +128,7 @@ em { font-style: normal; }
   background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
   transition: color var(--dur-xs) var(--ease-out), background-size var(--dur-md) var(--ease-brand);
 }
-.link-line:hover, .about__more:hover, .services__guide:hover, .service__link:hover { color: var(--accent); }
+.link-line:hover, .about__more:hover, .services__guide:hover, .service__link:hover { color: var(--accent-text); }
 
 /* ---------------------------------------------------------------- buttons */
 .btn, .contact__button, .nav__cta, .hero__btn {
@@ -138,6 +147,22 @@ em { font-style: normal; }
 .btn:hover, .contact__button:hover, .nav__cta:hover, .hero__btn:hover { background: var(--accent); color: var(--accent-ink); }
 .btn svg, .nav__cta svg, .hero__btn svg, .contact__button svg { flex: none; transition: transform var(--dur-md) var(--ease-brand); }
 .btn:hover svg, .nav__cta:hover svg, .hero__btn:hover svg { transform: rotate(45deg); }
+/* a band of light crosses the button on hover (transform only) */
+.btn, .contact__button, .nav__cta, .hero__btn, .dock__link { overflow: hidden; isolation: isolate; }
+.btn::after, .contact__button::after, .nav__cta::after, .hero__btn::after, .dock__link::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%);
+  transform: translateX(-110%);
+}
+.btn:hover::after, .contact__button:hover::after, .nav__cta:hover::after, .hero__btn:hover::after, .dock__link:hover::after {
+  transform: translateX(110%); transition: transform 0.9s var(--ease-brand);
+}
+/* WhatsApp: the red one, lit like the left side of the photo */
+.hero__btn--wa, .contact__button:not(.contact__button--ghost) {
+  background: var(--accent); color: var(--accent-ink);
+  box-shadow: 0 0 0 1px rgba(255, 120, 100, 0.25), 0 10px 40px -8px rgba(226, 56, 47, 0.65);
+}
+.hero__btn--wa:hover, .contact__button:not(.contact__button--ghost):hover { background: #b9241f; color: var(--accent-ink); }
 
 .btn--ghost, .contact__button--ghost {
   background: transparent;
@@ -152,7 +177,7 @@ em { font-style: normal; }
   transition: transform var(--dur-lg) var(--ease-brand), background-color var(--dur-md) var(--ease-out), box-shadow var(--dur-md) var(--ease-out);
 }
 .site-header.is-compact {
-  background: rgba(244, 243, 239, 0.86);
+  background: rgba(11, 11, 14, 0.72);
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   box-shadow: 0 1px 0 var(--line);
 }
@@ -173,7 +198,7 @@ em { font-style: normal; }
   background: var(--text); color: var(--paper);
   transition: background-color var(--dur-md) var(--ease-brand);
 }
-.nav__logo:hover { background: var(--accent); }
+.nav__logo:hover { background: var(--accent); color: var(--accent-ink); }
 .nav__links { grid-column: 2; grid-row: 1; display: flex; gap: clamp(1rem, 2.4vw, 2.25rem); }
 .nav__links a {
   display: block; padding: 0.6rem 0;
@@ -200,7 +225,7 @@ em { font-style: normal; }
   min-width: 15rem; padding: 0.5rem;
   border-radius: var(--radius);
   background: var(--card);
-  box-shadow: 0 0 0 1px var(--line), 0 24px 48px rgba(20, 20, 20, 0.12);
+  box-shadow: 0 0 0 1px var(--line), 0 24px 48px rgba(0, 0, 0, 0.5);
   animation: sheet-in var(--dur-sm) var(--ease-out);
   transform-origin: top right;
 }
@@ -223,11 +248,12 @@ em { font-style: normal; }
   position: fixed; z-index: 60; right: clamp(0.75rem, 2.5vw, 2rem); bottom: clamp(0.75rem, 2.5vw, 2rem);
   display: flex; gap: 0.35rem; padding: 0.35rem;
   border-radius: 999px;
-  background: rgba(251, 250, 247, 0.92);
+  background: rgba(22, 22, 28, 0.78);
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 0 0 1px var(--line), 0 12px 32px rgba(20, 20, 20, 0.12);
+  box-shadow: 0 0 0 1px var(--line), 0 12px 32px rgba(0, 0, 0, 0.45);
 }
 .dock__link {
+  position: relative;
   display: inline-flex; align-items: center; gap: 0.5rem;
   min-height: 2.75rem; padding: 0 1.15rem; border-radius: 999px;
   font-size: var(--text-sm); font-weight: 500; line-height: 1;
@@ -235,8 +261,8 @@ em { font-style: normal; }
   transition: background-color var(--dur-md) var(--ease-brand), color var(--dur-md) var(--ease-brand);
 }
 .dock__link:hover { background: var(--paper-2); }
-.dock__link--wa { background: var(--text); color: var(--paper); }
-.dock__link--wa:hover { background: var(--accent); color: var(--accent-ink); }
+.dock__link--wa { background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 24px rgba(226, 56, 47, 0.35); }
+.dock__link--wa:hover { background: #b9241f; }
 @media (max-width: 560px) {
   /* phones: one bar across the bottom, two equal halves */
   .dock { left: 0.75rem; right: 0.75rem; bottom: 0.75rem; }
@@ -255,19 +281,29 @@ em { font-style: normal; }
 .marquee__track { display: flex; width: max-content; will-change: transform; }
 .marquee__item {
   padding-right: clamp(2rem, 4vw, 4rem);
-  font-weight: 300;
-  font-size: clamp(1.5rem, 1rem + 2vw, 2.75rem);
+  font-size: clamp(1.75rem, 1rem + 2.6vw, 3.5rem);
   letter-spacing: -0.03em; line-height: 1; white-space: nowrap;
-  color: var(--muted);
+  font-weight: 600;
+  color: var(--text);
 }
+.marquee__item:nth-child(even) { color: transparent; -webkit-text-stroke: 1px rgba(243, 239, 232, 0.45); }
+.marquee__item:nth-child(3n) { background: var(--rim); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 0; }
 html:not(.motion) .marquee__track { animation: marquee-css 60s linear infinite; }
 @keyframes marquee-css { to { transform: translateX(-50%); } }
 
 /* ---------------------------------------------------------------- footer */
-.contact { position: relative; padding-top: var(--void); padding-bottom: clamp(2rem, 4vw, 3rem); }
+.contact { position: relative; padding-top: var(--void); padding-bottom: clamp(2rem, 4vw, 3rem); overflow: hidden; isolation: isolate; }
+/* the photo's two lights, low behind the call to talk */
+.contact::before {
+  content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: min(52rem, 100%); pointer-events: none;
+  background:
+    radial-gradient(40rem 26rem at 8% 38%, rgba(226, 56, 47, 0.26), transparent 70%),
+    radial-gradient(40rem 26rem at 92% 30%, rgba(74, 120, 255, 0.24), transparent 70%),
+    radial-gradient(22rem 14rem at 50% 62%, rgba(244, 161, 42, 0.1), transparent 70%);
+}
 .contact__content { position: relative; }
 .contact__title {
-  font-weight: 300;
+  font-weight: 650;
   font-size: clamp(2.6rem, 1.2rem + 5vw, 6.75rem); line-height: 1; letter-spacing: -0.045em;
   max-width: 18ch;
 }
@@ -287,7 +323,7 @@ html:not(.motion) .marquee__track { animation: marquee-css 60s linear infinite; 
 }
 .contact__nap span[aria-hidden] { color: var(--line-strong); }
 .contact__nap a { transition: color var(--dur-xs) var(--ease-out); }
-.contact__nap a:hover { color: var(--accent); }
+.contact__nap a:hover { color: var(--accent-text); }
 .contact__sitemap { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.15rem 2rem; }
 .contact__sitemap a {
   display: block; padding: 0.4rem 0;
@@ -303,6 +339,15 @@ html:not(.motion) .marquee__track { animation: marquee-css 60s linear infinite; 
 .social-link { padding: 0.4rem 0; font-size: var(--text-sm); color: var(--muted); transition: color var(--dur-xs) var(--ease-out); }
 .social-link:hover { color: var(--text); }
 .contact__copyright { font-size: var(--text-sm); color: var(--dim); }
+
+/* ---------------------------------------------------------------- the P5 bar's plate and the drawn flow lines */
+[data-anim="bar"] { position: relative; }
+.bar-plate { position: absolute; inset: 0; background: var(--rim); transform-origin: right; pointer-events: none; }
+.flowline { position: relative; height: clamp(6rem, 14vw, 13rem); margin-block: clamp(-3rem, -4vw, -1rem); pointer-events: none; }
+.flowline svg { width: 100%; height: 100%; overflow: visible; }
+.flowline path { fill: none; stroke-linecap: round; }
+.flowline__main { stroke-width: 1.6; }
+.flowline__echo { stroke-width: 1; opacity: 0.4; }
 
 /* ---------------------------------------------------------------- reveals: words rise out of a mask (engine: linesTimeline) */
 .tk { display: inline-block; overflow: clip; vertical-align: top; padding-bottom: 0.14em; margin-bottom: -0.14em; }

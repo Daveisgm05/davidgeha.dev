@@ -11,7 +11,7 @@ const About = () => (
             <div className="about__grid">
                 <h2 className="about__title" data-anim="lines">{aboutTitle}</h2>
 
-                <p className="about__text" data-anim="fade">
+                <p className="about__text" data-anim="brighten">
                     <span>{aboutText}</span>{' '}
                     <a className="about__more" href="/about/">More about David Geha →</a>
                 </p>

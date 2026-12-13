@@ -2,7 +2,7 @@ import React from 'react';
 import { projects } from '../content/work.js';
 
 /**
- * Selected Work: a calm two-column grid. Each picture opens from the top as it arrives
+ * Selected Work: a two-column grid whose second column arrives later (Blu Edge P18). Each picture opens from the top as it arrives
  * (Blu Edge P11) and then drifts a little slower than the page inside its frame (P17 parallax).
  * The title and the kind of work sit under the picture.
  */
@@ -13,7 +13,7 @@ const SelectedWork = () => (
                 <h2 className="work__title" data-anim="lines">Selected Work</h2>
             </div>
 
-            <div className="work__grid">
+            <div className="work__grid" data-columns="7">
                 {projects.map((project) => (
                     <article key={project.id} className="work-card">
                         <div className="work-card__bar">

@@ -16,7 +16,11 @@
 //   data-accordion         height-animated <details> (native without JS)
 //   data-portrait          the depth portrait over its <img> (portrait.js)
 //
-// Older hook names that pages may still carry (tokens, brighten) map onto the quiet ones.
+// Older hook names that pages may still carry (tokens) map onto the current ones.
+//   data-anim="brighten"   P8 words light up as the paragraph passes (scrubbed)
+//   data-anim="bar"        P5 the line opens while a red plate sweeps off it
+//   data-draw              P21 an SVG line drawn as its section passes (scrubbed)
+//   data-columns="n"       P18 the second column arrives later (scrubbed)
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
@@ -85,13 +89,60 @@ hook('[data-anim="lines"], [data-anim="tokens"]', (el) => {
     return () => { st.kill(); tl.kill(); gsap.set(s.words, { clearProps: 'all' }); s.revert(); };
 });
 
-hook('[data-anim="fade"], [data-anim="brighten"]', (el) => {
+hook('[data-anim="fade"]', (el) => {
     const t = gsap.from(el, {
         opacity: 0, y: 24, duration: dur.lg, ease: ease.out,
         delay: (parseFloat(el.dataset.animDelay) || 0) / 1000,
         scrollTrigger: { trigger: el, start: 'top 90%', once: true },
     });
     return () => { t.scrollTrigger?.kill(); t.kill(); gsap.set(el, { clearProps: 'opacity,transform' }); };
+});
+
+// P8 words light up one after another as the paragraph passes (scrubbed; letters never move)
+hook('[data-anim="brighten"]', (el) => {
+    const s = splitWords(el);
+    gsap.set(s.words, { opacity: 0.22 });
+    const t = gsap.to(s.words, {
+        opacity: 1, ease: 'none', stagger: 0.1,
+        scrollTrigger: { trigger: el, start: 'top 82%', end: 'bottom 45%', scrub: true },
+    });
+    return () => { t.scrollTrigger?.kill(); t.kill(); gsap.set(s.words, { clearProps: 'all' }); s.revert(); };
+});
+
+// P5 highlight bar: the line opens from the left while a red plate sweeps off it
+hook('[data-anim="bar"]', (el) => {
+    const plate = document.createElement('span');
+    plate.className = 'bar-plate';
+    plate.setAttribute('aria-hidden', 'true');
+    el.appendChild(plate);
+    const tl = gsap.timeline({ scrollTrigger: { trigger: el, start: 'top 88%', once: true } })
+        .fromTo(el, { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: dur.md, ease: ease.out })
+        .fromTo(plate, { scaleX: 1 }, { scaleX: 0, duration: dur.md, ease: ease.inOut }, 0.3);
+    return () => { tl.scrollTrigger?.kill(); tl.kill(); plate.remove(); gsap.set(el, { clearProps: 'clipPath' }); };
+});
+
+// P21 a drawn line, scrubbed with the scroll: the stroke grows as its section passes
+hook('[data-draw]', (el) => {
+    const paths = [...el.querySelectorAll('path')];
+    const lens = paths.map((p) => p.getTotalLength());
+    paths.forEach((p, i) => gsap.set(p, { strokeDasharray: lens[i], strokeDashoffset: lens[i] }));
+    const t = gsap.to(paths, {
+        strokeDashoffset: 0, ease: 'none', stagger: 0.08,
+        scrollTrigger: { trigger: el, start: 'top 90%', end: 'bottom 35%', scrub: true },
+    });
+    return () => { t.scrollTrigger?.kill(); t.kill(); gsap.set(paths, { clearProps: 'all' }); };
+});
+
+// P18 column parallax: the second column starts lower and catches up over the section
+hook('[data-columns]', (el) => {
+    if (window.matchMedia('(max-width: 760px)').matches) return;
+    const items = [...el.children].filter((c, i) => i % 2 === 1);
+    const amt = parseFloat(el.dataset.columns) || 6;
+    const t = gsap.fromTo(items, { yPercent: amt }, {
+        yPercent: -amt, ease: 'none',
+        scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: true, invalidateOnRefresh: true },
+    });
+    return () => { t.scrollTrigger?.kill(); t.kill(); gsap.set(items, { clearProps: 'transform' }); };
 });
 
 hook('[data-anim="stagger"]', (el) => {

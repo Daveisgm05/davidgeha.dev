@@ -1,13 +1,15 @@
-import React, { useLayoutEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { gsap } from '../motion/engine';
 import { dur, ease, stagger } from '../motion/tokens';
 import HeroPortrait from './HeroPortrait';
+import HeroLines from './HeroLines';
+import { mountEdge } from '../motion/edge';
 
 // The red glasses 3D head: set both once the files are in public/3d/ (GLB with meshopt
 // compression, under ~1 MB; the poster is a still of the same head). Until then the depth portrait shows.
 const HERO_MODEL = null; // '/3d/david-red-glasses.glb'
 const HERO_POSTER = null; // '/3d/david-red-glasses.webp'
-import { ArrowUpRight } from './SiteHeader';
+import { ArrowUpRight, WhatsAppIcon } from './SiteHeader';
 import { prefersReducedMotion } from '../lib/introGate';
 
 const InstagramIcon = () => (
@@ -37,15 +39,23 @@ const socials = [
 ];
 
 /**
- * Home hero: quiet paper, the name large and light on the left, the 3D portrait on the right.
+ * Home hero: Rim light. A dark stage lit like David's photo, red from the left and blue from the
+ * right, with strands of light flowing across it (Blu Edge's moving edge line, raw WebGL; SVG
+ * strands stand in until it starts and wherever it can't). The name runs huge across the bottom,
+ * over the portrait; the intro and the two ways to reach David sit top left.
  * index.html carries the same hero as static markup, so the intro (the page's largest paint)
- * shows before any script. When React takes over, the name's words rise out of their masks
- * (Blu Edge P6 without the oval), the portrait settles from a slight zoom, and while the page
- * scrolls away the portrait drifts a little slower than the page (P17 parallax).
+ * shows before any script. When React takes over, the name's words rise out of their masks,
+ * the portrait settles from a slight zoom and drifts slower than the page as it scrolls away (P17).
  */
 const Header = () => {
     const heroRef = useRef(null);
     const stageRef = useRef(null);
+    const edgeRef = useRef(null);
+
+    // the moving line: after load, when idle, only with a real graphics chip
+    useEffect(() => mountEdge(edgeRef.current, {
+        onReady: () => heroRef.current?.classList.add('is-lit'),
+    }), []);
 
     // before the first paint of the React hero, so it starts exactly where index.html's copy stood
     useLayoutEffect(() => {
@@ -72,6 +82,10 @@ const Header = () => {
 
     return (
         <header className="hero" id="top" ref={heroRef}>
+            <div className="hero__bg" aria-hidden="true">
+                <HeroLines />
+                <canvas className="hero__edge" ref={edgeRef} />
+            </div>
             <div className="hero__inner container">
                 {/* The visible H1 is the name; the sr-only tail gives search engines and
                     screen readers the full "who + what + where" in the top heading. The {' '}
@@ -95,9 +109,14 @@ const Header = () => {
                             build agentic AI systems that run it for you — <br />
                             AI consulting and custom AI solutions for teams in Beirut and across Lebanon.
                         </p>
-                        <a href="mailto:david@gehalb.com" className="hero__btn">
-                            Let's collaborate <ArrowUpRight />
-                        </a>
+                        <div className="hero__actions">
+                            <a href="https://wa.me/96176412978" className="hero__btn hero__btn--wa" target="_blank" rel="noopener noreferrer">
+                                <WhatsAppIcon /> WhatsApp David
+                            </a>
+                            <a href="mailto:david@gehalb.com" className="hero__btn">
+                                Let's collaborate <ArrowUpRight />
+                            </a>
+                        </div>
                     </div>
 
                     <div className="hero__socials">

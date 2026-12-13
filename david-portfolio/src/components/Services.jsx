@@ -27,10 +27,10 @@ const Services = () => (
 
             <div className="services__rows">
                 {services.map(({ num, title, text, href, page, cta }) => (
-                    <article className="service" key={num} data-anim="fade">
-                        <h3 className="service__title">{title}</h3>
+                    <article className="service" key={num}>
+                        <h3 className="service__title" data-anim="bar">{title}</h3>
                         <div className="service__body">
-                            <p className="service__text">{text}</p>
+                            <p className="service__text" data-anim="fade">{text}</p>
                             {href && <a className="service__link" href={page && live.has(page) ? page : href}>{cta} →</a>}
                         </div>
                     </article>
