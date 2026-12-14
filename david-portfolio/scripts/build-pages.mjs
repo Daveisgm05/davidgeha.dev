@@ -330,7 +330,7 @@ ${page.body}
 ${page.faq?.length ? `
   <section class="section container" id="faq">
     <div class="section__grid">
-      <div class="section__label reveal"><span class="eyebrow">FAQ</span><h2>${esc(page.faqTitle || 'Questions people ask')}</h2></div>
+      <div class="section__label reveal"><h2>${esc(page.faqTitle || 'Questions people ask')}</h2></div>
       ${faqBlock(page.faq)}
     </div>
   </section>` : ''}

@@ -42,7 +42,6 @@ const About = () => (
                         return (
                             <li className={`tri__panel tri__panel--${i + 1}`} key={num}>
                                 <div className="tri__photo" data-photo={`/steps/${PHOTOS[i]}`} aria-hidden="true" />
-                                <span className="tri__num">{num}</span>
                                 <h3 className="tri__label">{label}</h3>
                             </li>
                         );

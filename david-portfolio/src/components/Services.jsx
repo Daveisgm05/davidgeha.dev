@@ -22,7 +22,6 @@ const Services = () => (
         <div className="container">
             <div className="services__head">
                 <div className="services__intro">
-                    <span className="services__eyebrow eyebrow">Services</span>
                     <h2 className="services__title" data-anim="lines">AI consulting &amp; AI solutions in Lebanon</h2>
                 </div>
 
@@ -37,7 +36,6 @@ const Services = () => (
                 {services.map(({ num, title, text, href, page, cta }, i) => (
                     <article className="service neg" key={num} style={{ '--shot': `url("${PICTURES[i % PICTURES.length]}")` }}>
                         <span className="neg__shot" aria-hidden="true"></span>
-                        <span className="service__num">{num}</span>
                         <h3 className="service__title" data-anim="bar">{title}</h3>
                         <div className="service__body">
                             <p className="service__text" data-anim="fade">{text}</p>

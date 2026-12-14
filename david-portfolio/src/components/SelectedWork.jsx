@@ -26,14 +26,12 @@ const SelectedWork = () => (
 
                 <div className="work__head container" data-enter-fade>
                     <h2 className="work__title" data-anim="lines">Selected Work</h2>
-                    <span className="work__count">({projects.length})</span>
                 </div>
 
                 <div className="work__scene" data-flypast>
                     {projects.map((project, i) => (
                         <article key={project.id} className="work-card" data-flypast-card style={{ '--i': i }}>
                             <div className="work-card__bar">
-                                <span className="work-card__index">{String(i + 1).padStart(2, '0')}</span>
                                 <h3 className="work-card__title">{project.title}</h3>
                                 <span className="work-card__category">{project.category}</span>
                             </div>
@@ -52,7 +50,6 @@ const SelectedWork = () => (
                         </article>
                     ))}
                 </div>
-                <span className="work__frame" aria-hidden="true" data-enter-fade></span>
                 <span className="work__veil" aria-hidden="true" data-enter-veil></span>
             </div>
         </div>

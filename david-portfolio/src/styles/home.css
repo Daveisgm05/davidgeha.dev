@@ -282,10 +282,10 @@ img.hero__portrait { background: none; }
    The frames lie on the table as two strips of negatives, the right strip half a frame lower. Each frame develops
    as it comes up to the middle of the screen (--dev, 0 → 1, engine.js → data-develop): its picture surfaces from
    the safelight's red duotone into its own tones, its edge catches the lamp, its title comes up to full light. The
-   enlarger's red line runs down the table with the scroll (--scan). Sprocket holes and edge marks are drawn. */
+   enlarger's red line runs down the table with the scroll (--scan). The sprocket holes are drawn. */
 .light-table {
   --step: clamp(3rem, 9vw, 8rem); /* how far the right strip sits lower */
-  position: relative; isolation: isolate; counter-reset: frame;
+  position: relative; isolation: isolate;
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start;
   gap: clamp(1.25rem, 2.4vw, 2.25rem);
   padding: clamp(0.9rem, 2.4vw, 2.75rem); padding-bottom: calc(clamp(0.9rem, 2.4vw, 2.75rem) + var(--step));
@@ -308,7 +308,7 @@ img.hero__portrait { background: none; }
 /* a frame: dark film base, sprocket holes along the top and the foot, the lamp's red catching its edge */
 .neg {
   --dev: 1;
-  position: relative; isolation: isolate; counter-increment: frame;
+  position: relative; isolation: isolate;
   padding: 1.9rem clamp(1.1rem, 1.9vw, 1.75rem);
   border-radius: var(--radius-sm);
   background: linear-gradient(165deg, #1b0b0e, #0d0507 72%);
@@ -324,14 +324,6 @@ img.hero__portrait { background: none; }
 }
 .neg::before { top: 0.72rem; }
 .neg::after { bottom: 0.72rem; }
-/* the edge marks (Builds): the frame's number and a notch arrow in the film's edge print, drawn (no words) */
-.neg__edge { position: absolute; top: 0.45rem; right: 1.1rem; z-index: 1; pointer-events: none; }
-.neg__edge::before {
-  content: counter(frame, decimal-leading-zero) "A \25B8";
-  font-family: var(--mono, ui-monospace, monospace); font-size: 0.62rem; letter-spacing: 0.14em;
-  color: rgba(247, 120, 122, calc(0.35 + var(--dev) * 0.5));
-}
-
 /* the picture in a frame (Services): graded like the Selected Work prints, the same safelight */
 .neg__shot {
   position: relative; display: block; overflow: hidden; aspect-ratio: 16 / 9; margin-bottom: 1.4rem; border-radius: 4px;
@@ -358,7 +350,6 @@ img.hero__portrait { background: none; }
 .service__body { display: grid; gap: 1rem; justify-items: start; }
 .service__text { color: var(--muted); line-height: 1.7; }
 .service__link { font-size: var(--text-sm); }
-.service__num { font-family: var(--mono, ui-monospace, monospace); }
 @media (max-width: 900px) {
   .services__head { grid-template-columns: minmax(0, 1fr); }
 }
