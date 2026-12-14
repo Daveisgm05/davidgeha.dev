@@ -364,17 +364,24 @@ hook('[data-ribbon]', (el) => {
         const off = (len - shown).toFixed(1);
         if (path.style.strokeDashoffset !== off) path.style.strokeDashoffset = off;
     };
-    layout(); draw();
-    // like the Blu Edge ribbon: drawn on every frame (from the layout position, above); re-laid out on resize
-    let w = window.innerWidth, h = el.clientHeight;
+    // like the Blu Edge ribbon: drawn on every frame (from the layout position, above). The path is measured
+    // only once the zone comes within two screens (240 samples along it: never part of the first load), and
+    // again when the zone or the window changes size
+    let ready = false, dirty = true, h = 0;
+    const ro = new ResizeObserver(() => { dirty = true; });
+    ro.observe(el);
+    const onResize = () => { dirty = true; };
+    window.addEventListener('resize', onResize);
     const tick = () => {
-        if (window.innerWidth !== w || el.clientHeight !== h) { w = window.innerWidth; h = el.clientHeight; layout(); }
         const top = layoutTop();
+        if (!ready && top > window.innerHeight * 2) return;
+        if (dirty) { dirty = false; ready = true; h = el.clientHeight; layout(); }
         if (top + h + extra > -50 && top < window.innerHeight * 1.5) draw();
     };
     gsap.ticker.add(tick);
-    ScrollTrigger.addEventListener('refresh', layout);
-    return () => { gsap.ticker.remove(tick); ScrollTrigger.removeEventListener('refresh', layout); path.style.removeProperty('stroke-dasharray'); path.style.removeProperty('stroke-dashoffset'); };
+    const relayout = () => { dirty = true; };
+    ScrollTrigger.addEventListener('refresh', relayout);
+    return () => { gsap.ticker.remove(tick); ro.disconnect(); window.removeEventListener('resize', onResize); ScrollTrigger.removeEventListener('refresh', relayout); path.style.removeProperty('stroke-dasharray'); path.style.removeProperty('stroke-dashoffset'); };
 });
 
 // The triptych (About). Desktop: the stage holds while the wings swing open on their hinges (0–28% of the

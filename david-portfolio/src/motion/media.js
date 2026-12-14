@@ -1,4 +1,5 @@
 // Media hooks: the scrubbed 3D film (P73) and the depth fly-past of captioned cards (P74).
+import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { reduced, lowTier } from './tokens.js';
 import { whenNear } from './gl.js';
@@ -61,8 +62,9 @@ export function sequence(el) {
         // bilinear: the frames are drawn at about their own size (≤ 1.25×), where 'high' looks the same and costs
         // ≈ 6× more on every frame change (measured: 48 ms against 8 ms for a 2560 px frame on a 2880 px canvas)
         ctx.imageSmoothingQuality = 'low';
-        current = -1; draw(want);
+        current = -1; lastKey = ''; draw(lastF);
     };
+    let lastF = want;
     const nearestDecoded = (i) => {
         for (let d = 0; d < total; d++) {
             if (bitmaps.has(i - d)) return i - d;
@@ -85,7 +87,7 @@ export function sequence(el) {
             createImageBitmap(blobs[next]).then(withGrain).then((bmp) => {
                 if (dead) return bmp.close();
                 bitmaps.set(next, bmp);
-                if (current < 0 || Math.abs(next - want) < Math.abs(current - want)) { current = -1; draw(want); }
+                if (current < 0 || Math.abs(next - want) <= Math.abs(current - want) + 1) { lastKey = ''; draw(lastF); }
             }).catch(() => {}).finally(() => { pending.delete(next); if (!dead) decodeAround(); });
         }
     };
@@ -119,22 +121,39 @@ export function sequence(el) {
         bmp.close();
         return bake.transferToImageBitmap();
     };
-    function draw(i) {
-        want = i;
+    // f: a fractional frame. Where the film runs slower than one frame per scroll step (under the prints it
+    // gets ~7 frames a screen), drawing only whole frames holds each one and then jumps; so the two frames
+    // either side are blended by the fraction, and the film glides between them.
+    let lastKey = '';
+    function draw(f) {
+        f = Math.max(0, Math.min(total - 1, f));
+        want = Math.round(f);
         decodeAround();
-        const k = nearestDecoded(i);
-        if (k < 0 || k === current) return;
-        current = k;
-        el.dataset.frame = k;
-        el.dispatchEvent(new CustomEvent('sequence:frame', { detail: k }));
-        const img = bitmaps.get(k), cw = canvas.width, ch = canvas.height;
-        const s = Math.max(cw / img.width, ch / img.height);
-        const w = img.width * s, h = img.height * s;
-        const bias = 0.5;
-        // phones: lift the core into the open top half, above the copy (data-sequence-lift; 0 = centred)
-        const lift = cw / ch < 1 ? ch * LIFT : 0;
-        const x = (cw - w) * bias, y = (ch - h) / 2 - lift;
-        ctx.drawImage(img, x, y, w, h);
+        const a = Math.floor(f), b = Math.min(total - 1, a + 1), t = f - a;
+        let k0 = a, k1 = b, mix = t;
+        if (!bitmaps.has(a) || (t > 0.004 && !bitmaps.has(b))) { k0 = nearestDecoded(want); k1 = k0; mix = 0; }
+        if (k0 < 0) return;
+        const key = `${k0}:${k1}:${mix.toFixed(2)}:${canvas.width}`;
+        if (key === lastKey) return;
+        lastKey = key;
+        const shown = mix >= 0.5 ? k1 : k0;
+        if (shown !== current) {
+            current = shown;
+            el.dataset.frame = shown;
+            el.dispatchEvent(new CustomEvent('sequence:frame', { detail: shown }));
+        }
+        const cw = canvas.width, ch = canvas.height;
+        const paint = (img, alpha) => {
+            const s = Math.max(cw / img.width, ch / img.height);
+            const w = img.width * s, h = img.height * s;
+            // phones: lift the core into the open top half, above the copy (data-sequence-lift; 0 = centred)
+            const lift = cw / ch < 1 ? ch * LIFT : 0;
+            ctx.globalAlpha = alpha;
+            ctx.drawImage(img, (cw - w) * 0.5, (ch - h) / 2 - lift, w, h);
+        };
+        paint(bitmaps.get(k0), 1);
+        if (mix > 0.004 && k1 !== k0) paint(bitmaps.get(k1), mix);
+        ctx.globalAlpha = 1;
     }
     const load = (i) => {
         if (asked[i]) return Promise.resolve();
@@ -166,6 +185,7 @@ export function sequence(el) {
         if (dead) return;
         await load(want);
         fit();
+        gsap.ticker.add(tick);
         const order = [];
         for (let step = 8; step >= 1; step = step === 1 ? 0 : Math.max(1, step >> 1)) {
             for (let i = 0; i < total; i += step) if (!order.includes(i)) order.push(i);
@@ -176,10 +196,19 @@ export function sequence(el) {
         const worker = async () => { while (queue.length && !dead) await load(queue.shift()); };
         Promise.all([worker(), worker(), worker(), worker()]);
     });
-    st = ScrollTrigger.create({
-        trigger: el, start: 'top top', end: 'bottom bottom', scrub: 0.4,
-        onUpdate: (self) => draw(Math.round(frameAt(el, total, self.progress))),
-    });
+    // the playhead follows the stage's live position on every display frame (never a stored start/end, and
+    // never only when a scroll event happens to arrive), eased so a wheel's coarse steps become one glide
+    let P = -1;
+    const tick = () => {
+        const r = el.getBoundingClientRect();
+        if (r.bottom < -100 || r.top > window.innerHeight + 100) return;
+        const target = Math.max(0, Math.min(1, -r.top / Math.max(1, el.offsetHeight - window.innerHeight)));
+        P = P < 0 ? target : P + (target - P) * 0.22;
+        if (Math.abs(target - P) < 0.00002) P = target;
+        draw((lastF = frameAt(el, total, P)));
+    };
+    // started with the film (first move, stage near): nothing runs on the first load
+    st = { kill: () => gsap.ticker.remove(tick) };
     // before the stage pins, ease the first frames in as it rises (no dead first screen)
     const ro = new ResizeObserver(fit);
     ro.observe(canvas);
