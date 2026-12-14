@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hero D: Depth</title>
+<meta name="claude:search" content="A full-screen motion prototype of a portfolio landing page hero in a dark red palette, with a portrait, a large name, contact buttons and scroll and cursor animation. One of four design samples to compare.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+.track{position:relative;height:180vh}
+.stage{position:sticky;top:0;height:100svh;overflow:clip;perspective:1200px}
+.bg{position:absolute;inset:-4%}.bg svg{width:100%;height:100%;display:block}
+.layer{position:absolute;inset:0;will-change:transform}
+h1{position:absolute;left:0;right:0;top:15svh;margin:0;text-align:center;font-size:clamp(64px,17.5vw,330px);line-height:.85;letter-spacing:-.06em;font-weight:600;white-space:nowrap;color:var(--cream)}
+h1 .g{background:linear-gradient(100deg,var(--coral),var(--amber) 55%,var(--rose));-webkit-background-clip:text;background-clip:text;color:transparent}
+h1 .c{display:inline-block}
+.pic{position:absolute;left:50%;bottom:0;translate:-50% 0;height:min(84svh,940px);aspect-ratio:780/1041;-webkit-mask:linear-gradient(#000 70%,transparent 99%);mask:linear-gradient(#000 70%,transparent 99%)}
+.pic img{width:100%;height:100%;display:block;object-fit:cover}
+.front{position:absolute;inset:auto 0 0;display:flex;justify-content:space-between;align-items:flex-end;gap:32px;padding:0 clamp(18px,5vw,72px) 40px;z-index:3}
+.intro{display:flex;flex-direction:column;gap:14px;max-width:440px}
+.intro .sub{font-size:16px}
+.side{display:flex;flex-direction:column;align-items:flex-end;gap:18px}
+@media(max-width:820px){h1{top:14svh}.pic{height:66svh;bottom:auto;top:22svh}.front{flex-direction:column;align-items:stretch;padding-bottom:80px;gap:16px;background:linear-gradient(transparent,var(--room) 30%);padding-top:80px}.side{align-items:stretch}.side .soc,.intro .sub{display:none}}
+</style></head><body>
+<header class="track" id="hero">
+<div class="stage">
+ <div class="layer bg" id="L0" aria-hidden="true"><svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="g" gradientUnits="userSpaceOnUse" cx="800" cy="560" r="900" gradientTransform="translate(800 560) scale(1.25 .9) translate(-800 -560)"><stop offset="0" stop-color="#a52326"/><stop offset=".12" stop-color="#7f1a1a"/><stop offset=".26" stop-color="#5a1010"/><stop offset=".42" stop-color="#350709"/><stop offset=".6" stop-color="#1c0103"/><stop offset=".8" stop-color="#0e0305"/><stop offset="1" stop-color="#080406"/></radialGradient></defs><rect width="1600" height="900" fill="url(#g)"/></svg></div>
+ <div class="layer" id="L1"><h1 id="name">David <span class="g">Geha</span><span class="sr"> — AI Consultant in Lebanon</span></h1></div>
+ <div class="layer" id="L2"><div class="pic" id="pic"><img src="david.webp" alt="David Geha" width="780" height="1041" fetchpriority="high"></div></div>
+ <div class="front" id="front">
+  <div class="intro">
+   <span class="eyebrow">AI Automation · Lebanon</span>
+   <h2 class="role">AI consultant in Lebanon</h2>
+   <p class="sub">I find the repetitive work in your business and build agentic AI systems that run it for you — AI consulting and custom AI solutions for teams in Beirut and across Lebanon.</p>
+  </div>
+  <div class="side"><div class="btns" data-actions></div><div class="soc" data-soc></div></div>
+ </div>
+</div>
+</header>
+<script src="gsap.min.js"></script><script src="ScrollTrigger.min.js"></script><script src="shared.js"></script>
+<script>
+{
+gsap.registerPlugin(ScrollTrigger);
+if(!RM){
+ // split the name into letters (the sr-only tail stays whole)
+ const h=document.getElementById('name');
+ const wrap=node=>{[...node.childNodes].forEach(n=>{if(n.nodeType===3){const f=document.createDocumentFragment();[...n.textContent].forEach(ch=>{if(ch===' '){f.append(' ');return}const s=document.createElement('span');s.className='c';s.textContent=ch;f.append(s)});n.replaceWith(f)}else if(!n.classList.contains('sr')&&!n.classList.contains('g'))wrap(n)})};
+ wrap(h);
+ // gradient word: wrap its letters too but keep the clip on each letter
+ const gw=h.querySelector('.g');gw.innerHTML=[...gw.textContent].map(ch=>`<span class="c g">${ch}</span>`).join('');gw.classList.remove('g');
+ const chars=h.querySelectorAll('.c');
+ // P6: letters rise and settle centre-out, the head rises in front of them
+ gsap.timeline({delay:.15})
+  .from(chars,{yPercent:70,opacity:0,duration:1.2,ease:'power3.out',stagger:{amount:.35,from:'center'}},0)
+  .from('#pic',{yPercent:14,opacity:0,duration:1.6,ease:'expo.out'},.25)
+  .from('#front > * > *',{opacity:0,y:22,duration:.6,ease:'power2.out',stagger:.06},.7);
+ // layered depth: background, name, head and copy move by different amounts with the cursor
+ if(FINE){
+  const q=(el,k)=>({x:gsap.quickTo(el,'x',{duration:1.1,ease:'power3.out'}),y:gsap.quickTo(el,'y',{duration:1.1,ease:'power3.out'}),k});
+  const L=[q('#L0',-10),q('#L1',-26),q('#L2',14),q('#front',6)];
+  addEventListener('pointermove',()=>L.forEach(l=>{l.x(ptr.x*l.k);l.y(ptr.y*l.k*.6)}),{passive:true});
+ }
+ // scroll: the name grows and fades behind, the head lags (P17), the copy lifts out
+ const st={trigger:'#hero',start:'top top',end:'bottom bottom',scrub:true};
+ gsap.timeline({scrollTrigger:st})
+  .to('#name',{scale:1.18,opacity:.0,yPercent:-10,ease:'none'},0)
+  .to('#pic',{yPercent:8,ease:'none'},0)
+  .to('#front',{yPercent:-20,opacity:0,ease:'none'},0);
+}
+}
+</script></body></html>

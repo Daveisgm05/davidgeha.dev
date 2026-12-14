@@ -1,16 +1,17 @@
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { gsap } from '../motion/engine';
 import { dur, ease, stagger } from '../motion/tokens';
-import HeroPortrait from './HeroPortrait';
 import { HERO_BACKDROP } from './heroBackdrop';
-import { mountEdge } from '../motion/edge';
 
-// The red glasses 3D head: set both once the files are in public/3d/ (GLB with meshopt
-// compression, under ~1 MB; the poster is a still of the same head). Until then the depth portrait shows.
-const HERO_MODEL = null; // '/3d/david-red-glasses.glb'
-const HERO_POSTER = null; // '/3d/david-red-glasses.webp'
 import { ArrowUpRight, WhatsAppIcon } from './SiteHeader';
 import { prefersReducedMotion } from '../lib/introGate';
+
+// The red glasses photo, cut out (keep in step with index.html's preload and static hero).
+const HERO_PHOTO = {
+    src: '/david-red-1024.webp',
+    srcSet: '/david-red-520.webp 520w, /david-red-780.webp 780w, /david-red-1024.webp 1024w',
+    sizes: '(max-width: 820px) 100vw, 84svh',
+};
 
 const InstagramIcon = () => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -39,24 +40,29 @@ const socials = [
 ];
 
 /**
- * Home hero: the red room. The backdrop is David's photo's light: a red lamp at the left fading
- * smoothly into the warm dark (one SVG gradient), with strands of light flowing across it (Blu
- * Edge's moving edge line, raw WebGL over the SVG; still SVG strands until it starts and wherever
- * it can't). The name runs huge across the bottom,
- * over the portrait; the intro and the two ways to reach David sit top left.
- * index.html carries the same hero as static markup, so the intro (the page's largest paint)
- * shows before any script. When React takes over, the name's words rise out of their masks,
- * the portrait settles from a slight zoom and drifts slower than the page as it scrolls away (P17).
+ * Home hero D, "Depth": the name runs huge behind David's head on one smooth red lamp
+ * (an SVG gradient). Background, name, head and copy sit on separate layers that shift by
+ * different amounts with the pointer (desktop), so the hero feels 3D without a 3D model.
+ * On load the name opens from its centre outward as its words rise (whole words: split letters would
+ * read as "D a v i d" to crawlers), and the head rises in front of them; on scroll the
+ * name grows and fades behind, the head lags (P17) and the copy lifts out.
+ * index.html carries the same hero as static markup, so the intro (the page's largest
+ * paint) shows before any script; the copy itself never fades in, for the same reason.
  */
 const Header = () => {
     const heroRef = useRef(null);
+    const bgRef = useRef(null);
+    const nameRef = useRef(null);
     const stageRef = useRef(null);
-    const edgeRef = useRef(null);
+    const footRef = useRef(null);
 
-    // the moving line: after load, when idle, only with a real graphics chip
-    useEffect(() => mountEdge(edgeRef.current, {
-        onReady: () => heroRef.current?.classList.add('is-lit'),
-    }), []);
+    // the hero has its own WhatsApp and email buttons: the site's contact dock waits until it scrolls away
+    useEffect(() => {
+        const root = document.documentElement;
+        const io = new IntersectionObserver(([e]) => root.classList.toggle('hero-in-view', e.isIntersecting), { rootMargin: '0px 0px -45% 0px' });
+        io.observe(heroRef.current);
+        return () => { io.disconnect(); root.classList.remove('hero-in-view'); };
+    }, []);
 
     // before the first paint of the React hero, so it starts exactly where index.html's copy stood
     useLayoutEffect(() => {
@@ -64,18 +70,37 @@ const Header = () => {
         const hero = heroRef.current;
 
         const ctx = gsap.context(() => {
-            const nameWords = hero.querySelectorAll('.hero__word-inner');
-            gsap.set(nameWords, { yPercent: 110 });
-            gsap.set(stageRef.current, { scale: 1.04 });
+            const words = hero.querySelectorAll('.hero__word-inner');
+            gsap.set(words, { y: 0, yPercent: 110 }); // y: 0 drops the px offset GSAP reads from the CSS mask state
+            gsap.set(nameRef.current, { clipPath: 'inset(-20% 50% -20% 50%)' });
+            gsap.set(stageRef.current, { yPercent: 8 }); // no fade: the photo may be the page's largest paint
             gsap.timeline({ defaults: { ease: ease.char } })
-                .to(nameWords, { yPercent: 0, duration: dur.xl, stagger: stagger.line }, 0.05)
-                .to(stageRef.current, { scale: 1, duration: dur.hero, ease: ease.out }, 0.1);
+                .to(nameRef.current, { clipPath: 'inset(-20% 0% -20% 0%)', duration: dur.hero, clearProps: 'clipPath' }, 0.05)
+                .to(words, { yPercent: 0, duration: dur.xl, stagger: stagger.nameRise }, 0.05)
+                .to(stageRef.current, { yPercent: 0, duration: dur.hero, ease: ease.out }, 0.1);
 
-            // the way out: the portrait lags the page a little
-            gsap.to(stageRef.current, {
-                yPercent: 12, ease: 'none',
-                scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true },
-            });
+            // the way out: the name grows and fades behind, the head lags, the copy lifts out
+            gsap.timeline({ scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true } })
+                .to(nameRef.current, { scale: 1.18, autoAlpha: 0, yPercent: -10, ease: 'none' }, 0)
+                .to(stageRef.current, { yPercent: 18, ease: 'none' }, 0)
+                .to(footRef.current, { yPercent: -30, autoAlpha: 0, ease: 'none' }, 0);
+
+            // layered depth: each layer follows the pointer by its own amount (desktop only)
+            if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+                const layer = (el, k) => ({
+                    k,
+                    x: gsap.quickTo(el, 'x', { duration: dur.xl, ease: ease.char }),
+                    y: gsap.quickTo(el, 'y', { duration: dur.xl, ease: ease.char }),
+                });
+                const layers = [layer(bgRef.current, -10), layer(nameRef.current, -26), layer(stageRef.current, 14), layer(footRef.current, 6)];
+                const move = (e) => {
+                    const px = (e.clientX / innerWidth) * 2 - 1;
+                    const py = (e.clientY / innerHeight) * 2 - 1;
+                    layers.forEach((l) => { l.x(px * l.k); l.y(py * l.k * 0.6); });
+                };
+                addEventListener('pointermove', move, { passive: true });
+                return () => removeEventListener('pointermove', move);
+            }
         }, hero);
 
         return () => ctx.revert();
@@ -84,24 +109,23 @@ const Header = () => {
     return (
         <header className="hero" id="top" ref={heroRef}>
             <div className="hero__bg" aria-hidden="true">
-                <div className="hero__backdrop-wrap" dangerouslySetInnerHTML={{ __html: HERO_BACKDROP }} />
-                <canvas className="hero__edge" ref={edgeRef} />
+                <div className="hero__backdrop-wrap" ref={bgRef} dangerouslySetInnerHTML={{ __html: HERO_BACKDROP }} />
             </div>
             <div className="hero__inner container">
                 {/* The visible H1 is the name; the sr-only tail gives search engines and
                     screen readers the full "who + what + where" in the top heading. The {' '}
                     keeps "David Geha" two words in the page's text (each word is a block). */}
-                <h1 className="hero__name">
+                <h1 className="hero__name" ref={nameRef}>
                     <span className="hero__word"><span className="hero__word-inner">David</span></span>{' '}
                     <span className="hero__word"><span className="hero__word-inner">Geha</span></span>
                     <span className="sr-only"> — AI Consultant in Lebanon</span>
                 </h1>
 
                 <div className="hero__stage" ref={stageRef}>
-                    <HeroPortrait className="hero__portrait" alt="David Geha" model={HERO_MODEL} poster={HERO_POSTER} />
+                    <img className="hero__portrait" src={HERO_PHOTO.src} srcSet={HERO_PHOTO.srcSet} sizes={HERO_PHOTO.sizes} width="1024" height="1024" fetchPriority="high" alt="David Geha" />
                 </div>
 
-                <div className="hero__foot">
+                <div className="hero__foot" ref={footRef}>
                     <div className="hero__intro">
                         <span className="hero__eyebrow eyebrow">AI Automation · Lebanon</span>
                         <h2 className="hero__role">AI consultant in Lebanon</h2>

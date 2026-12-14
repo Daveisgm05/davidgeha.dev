@@ -269,6 +269,9 @@ em { font-style: normal; }
   transition: background-color var(--dur-md) var(--ease-brand), color var(--dur-md) var(--ease-brand);
 }
 .dock__link:hover { background: var(--paper-2); }
+/* on the home hero, whose own buttons are the same two, the dock steps aside */
+.dock { transition: opacity var(--dur-sm, 0.5s) var(--ease-out), transform var(--dur-sm, 0.5s) var(--ease-out); }
+html.hero-in-view .dock { opacity: 0; transform: translateY(1rem); pointer-events: none; }
 .dock__link--wa { background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 24px rgba(217, 49, 52, 0.35); }
 .dock__link--wa:hover { background: #b9241f; }
 @media (max-width: 560px) {

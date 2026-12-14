@@ -22,7 +22,7 @@ export const ease = {
     in: 'power2.in',
 };
 
-export const stagger = { char: 0.02, word: 0.03, token: 0.045, row: 0.06, item: 0.05, line: 0.15 };
+export const stagger = { char: 0.02, word: 0.03, token: 0.045, row: 0.06, item: 0.05, line: 0.15, nameRise: 0.12 /* the hero name's two words, a beat apart */ };
 
 // Knobs for the inspired pieces (DESIGN.md "Feel knobs").
 export const knobs = {
