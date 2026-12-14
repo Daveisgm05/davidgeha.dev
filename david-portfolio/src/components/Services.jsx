@@ -15,7 +15,8 @@ const PICTURES = [1, 2, 3, 4, 5, 6].map((n) => `/img/service-0${n}-800.webp`);
  * Each frame carries its service's picture (the live site's series, drawn as a background: aria-hidden, so the
  * page's pictures stay the live site's, docs/redesign-rules.md rule 6) and develops as it comes up to the middle
  * of the screen: from a red safelight duotone to its own tones (--dev, engine.js → data-develop), while the
- * enlarger's red line runs down the table. All copy is always on the page. Phones: one strip.
+ * enlarger's red line runs down the table. Each card carries only its title and its link (David, 2026-12-14: the
+ * descriptions crowded the design; each service is explained on /ai-solutions-lebanon/ and its own page). Phones: one strip.
  */
 const Services = () => (
     <section className="services section-pad" id="services">
@@ -33,12 +34,11 @@ const Services = () => (
             </div>
 
             <div className="services__rows light-table" data-develop>
-                {services.map(({ num, title, text, href, page, cta }, i) => (
+                {services.map(({ num, title, href, page, cta }, i) => (
                     <article className="service neg" key={num} style={{ '--shot': `url("${PICTURES[i % PICTURES.length]}")` }}>
                         <span className="neg__shot" aria-hidden="true"></span>
                         <h3 className="service__title" data-anim="bar">{title}</h3>
                         <div className="service__body">
-                            <p className="service__text" data-anim="fade">{text}</p>
                             {href && <a className="service__link" href={page && live.has(page) ? page : href}>{cta} →</a>}
                         </div>
                     </article>

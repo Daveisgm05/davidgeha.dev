@@ -3,7 +3,8 @@
 // <noscript> block so non-JS crawlers read the same copy users see.
 // `page` is the service's own page, planned by the SEO engine (seo-geo-engine
 // config/topics.yaml): the card links there as soon as that page exists
-// (site-links.js), and to `href` until then.
+// (site-links.js), and to `href` until then. The home page shows each service's title and link only (David,
+// 2026-12-14); `text` is kept here for reference: each service is explained on /ai-solutions-lebanon/.
 export const services = [
     {
         num: '01',

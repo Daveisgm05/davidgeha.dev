@@ -323,7 +323,10 @@ img.hero__portrait { background: none; }
   background: linear-gradient(180deg, rgba(10, 4, 6, 0) 30%, rgba(10, 4, 6, 0.85) 50%, #0a0406 62%);
 }
 .neg:hover .neg__shot { transform: scale(1.04); }
-.neg .service__text { color: color-mix(in srgb, var(--text) 78%, transparent); }
+/* a service card carries only its title and link: shorter, and the dark sits low so the picture shows */
+.service.neg { min-height: clamp(22rem, 32vw, 30rem); }
+.service.neg::before { background: linear-gradient(180deg, rgba(10, 4, 6, 0) 55%, rgba(10, 4, 6, 0.8) 74%, #0a0406 92%); }
+.service .neg__shot { background-size: cover; background-position: center 35%; }
 
 /* ---------------------------------------------------------------- services: a split band, then the table */
 .services .container { display: grid; gap: clamp(2.5rem, 6vw, 4.5rem); }
@@ -337,7 +340,6 @@ img.hero__portrait { background: none; }
   color: color-mix(in srgb, var(--text) calc(60% + var(--dev) * 40%), var(--dim));
 }
 .service__body { display: grid; gap: 1rem; justify-items: start; }
-.service__text { color: var(--muted); line-height: 1.7; }
 .service__link { font-size: var(--text-sm); }
 @media (max-width: 900px) {
   .services__head { grid-template-columns: minmax(0, 1fr); }
