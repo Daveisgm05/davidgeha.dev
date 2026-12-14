@@ -165,12 +165,41 @@ em { font-style: normal; }
 .btn:hover::after, .contact__button:hover::after, .nav__cta:hover::after, .hero__btn:hover::after, .dock__link:hover::after {
   transform: translateX(110%); transition: transform 0.9s var(--ease-brand);
 }
-/* WhatsApp: the red one, lit like the left side of the photo */
-.hero__btn--wa, .contact__button:not(.contact__button--ghost) {
-  background: var(--accent); color: var(--accent-ink);
-  box-shadow: 0 0 0 1px rgba(255, 120, 100, 0.25), 0 10px 40px -8px rgba(217, 49, 52, 0.65);
+/* WhatsApp: the red one, glossy: a lit top half, a soft shine near the top edge, a darker base,
+   a bright rim on top and a red glow under it (the hover sweep still crosses it) */
+.hero__btn--wa, .contact__button:not(.contact__button--ghost), .dock .dock__link.dock__link--wa {
+  color: var(--accent-ink);
+  background-color: var(--accent);
+  background-image: linear-gradient(to bottom, #e2474a 0%, #cf3033 48%, #b8222a 52%, #a51d24 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 214, 205, 0.55),
+    inset 0 -2px 6px rgba(70, 0, 6, 0.45),
+    0 0 0 1px rgba(120, 12, 16, 0.9),
+    0 10px 36px -8px rgba(217, 49, 52, 0.7);
+  text-shadow: 0 1px 1px rgba(80, 0, 6, 0.45);
 }
-.hero__btn--wa:hover, .contact__button:not(.contact__button--ghost):hover { background: #b9241f; color: var(--accent-ink); }
+.hero__btn--wa::before, .contact__button:not(.contact__button--ghost)::before, .dock .dock__link.dock__link--wa::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  left: 6%; right: 6%; top: 2px; height: 48%;
+  border-radius: 999px 999px 40% 40% / 999px 999px 100% 100%;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.06));
+  transition: opacity var(--dur-md) var(--ease-brand);
+}
+.hero__btn--wa:hover, .contact__button:not(.contact__button--ghost):hover, .dock .dock__link.dock__link--wa:hover {
+  color: var(--accent-ink);
+  background-color: #b9241f;
+  background-image: linear-gradient(to bottom, #ef5558 0%, #d93639 48%, #c0262c 52%, #ab1f26 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 216, 0.7),
+    inset 0 -2px 6px rgba(70, 0, 6, 0.4),
+    0 0 0 1px rgba(120, 12, 16, 0.9),
+    0 14px 44px -8px rgba(241, 75, 78, 0.8);
+}
+.hero__btn--wa:active, .contact__button:not(.contact__button--ghost):active, .dock .dock__link.dock__link--wa:active {
+  background-image: linear-gradient(to bottom, #b8222a 0%, #c42b2f 100%);
+  box-shadow: inset 0 2px 6px rgba(70, 0, 6, 0.55), 0 0 0 1px rgba(120, 12, 16, 0.9);
+}
+.hero__btn--wa:active::before, .contact__button:not(.contact__button--ghost):active::before, .dock .dock__link.dock__link--wa:active::before { opacity: 0.35; }
 
 .btn--ghost, .contact__button--ghost {
   background: transparent;
@@ -272,8 +301,6 @@ em { font-style: normal; }
 /* on the home hero, whose own buttons are the same two, the dock steps aside */
 .dock { transition: opacity var(--dur-sm, 0.5s) var(--ease-out), transform var(--dur-sm, 0.5s) var(--ease-out); }
 html.hero-in-view .dock { opacity: 0; transform: translateY(1rem); pointer-events: none; }
-.dock__link--wa { background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 24px rgba(217, 49, 52, 0.35); }
-.dock__link--wa:hover { background: #b9241f; }
 @media (max-width: 560px) {
   /* phones: one bar across the bottom, two equal halves */
   .dock { left: 0.75rem; right: 0.75rem; bottom: 0.75rem; }
