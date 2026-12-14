@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>davidgeha.dev hero samples</title>
+<meta name="claude:search" content="Four motion samples for a personal portfolio hero section, shown side by side as a chooser. Each opens a full-screen prototype with its own entrance, cursor and scroll motion in a dark red palette. A design comparison or mood board for a landing page hero.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+main{max-width:1240px;margin:0 auto;padding:56px clamp(16px,4vw,40px) 80px}
+h1{margin:0 0 10px;font-size:clamp(32px,4vw,48px);line-height:1.05;letter-spacing:-.03em;font-weight:600}
+.lead{color:var(--soft);margin:0 0 36px;max-width:40em}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:24px}
+.card{display:block;border-radius:22px;overflow:clip;background:var(--maroon);border:1px solid var(--line);transition:transform .6s cubic-bezier(.19,1,.22,1)}
+.card:hover{transform:translateY(-4px)}
+.card img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top}
+.card div{padding:18px 22px 22px}
+.card h2{margin:0 0 6px;font-size:22px;font-weight:600;letter-spacing:-.01em}
+.card p{margin:0;color:var(--soft);font-size:15px}
+</style></head><body>
+<main>
+<h1>Four new heroes for davidgeha.dev</h1>
+<p class="lead">Same words, links and photo as the live hero; only the look and motion change. Open each one on desktop (move the mouse, then scroll) and on your phone.</p>
+<div class="grid" id="grid"></div>
+</main>
+<script>
+{
+const S=[
+['a','A · Light front','Blu Edge’s moving edge, done properly: one soft front of red light with a glowing rim, bending with the cursor and climbing up the screen as you scroll until it fills the next section. No thin strands.'],
+['b','B · The lamp','No lines at all. The hero is one smooth SVG gradient, a red lamp whose light follows your cursor slowly and lights the edge of your portrait. The name is revealed with a coral marker-pen wipe.'],
+['c','C · The window','Your photo stands in a rounded window of red light that opens on load. As you scroll, the window grows until it fills the whole screen, then hands over to the next section.'],
+['d','D · Depth','The name runs huge behind your head. Background, name, head and text sit on separate layers that shift by different amounts with the cursor, so the hero feels 3D without any 3D model.']];
+document.getElementById('grid').innerHTML=S.map(([k,t,d])=>`<a class="card" href="${k}.html"><img src="shot-${k}.webp" alt="Sample ${k.toUpperCase()} preview" loading="lazy"><div><h2>${t}</h2><p>${d}</p></div></a>`).join('');
+}
+</script>
+</body></html>
