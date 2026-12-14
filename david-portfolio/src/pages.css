@@ -38,7 +38,7 @@
 .crumbs a { display: inline-block; padding: 0.5rem 0; margin: -0.5rem 0; color: var(--muted); transition: color var(--dur-xs) var(--ease-out); }
 .crumbs a:hover { color: var(--text); }
 .crumbs li + li::before { content: '/'; margin-right: 0.4rem; color: var(--line-strong); }
-.hero__eyebrow { font-size: var(--text-md); font-weight: 500; color: var(--amber); }
+.hero__eyebrow { font-size: var(--text-md); font-weight: 500; color: var(--accent); }
 .hero__title { font-size: clamp(2.6rem, 1.4rem + 4.2vw, 5.75rem); font-weight: 700; line-height: 1; letter-spacing: -0.045em; max-width: 16ch; }
 .hero__lead { color: var(--muted); font-size: var(--text-lg); line-height: 1.6; max-width: 54ch; }
 .hero__meta { font-size: var(--text-sm); color: var(--dim); }
