@@ -18,6 +18,7 @@ export function sequence(el) {
     const canvas = el.querySelector('[data-sequence-canvas]');
     const ctx = canvas.getContext('2d');
     const total = parseInt(el.dataset.frames, 10);
+    const LIFT = parseFloat(el.dataset.sequenceLift ?? '0.17');   // portrait screens: share of the height the frame is raised
     const phone = window.matchMedia('(max-width: 760px)').matches;
     const dpr = () => Math.min(window.devicePixelRatio || 1, 2);
     const pattern = (phone && el.dataset.srcPhone)
@@ -85,8 +86,8 @@ export function sequence(el) {
         const s = Math.max(cw / img.width, ch / img.height);
         const w = img.width * s, h = img.height * s;
         const bias = 0.5;
-        // phones: lift the core into the open top half, above the copy
-        const lift = cw / ch < 1 ? ch * 0.17 : 0;
+        // phones: lift the core into the open top half, above the copy (data-sequence-lift; 0 = centred)
+        const lift = cw / ch < 1 ? ch * LIFT : 0;
         const x = (cw - w) * bias, y = (ch - h) / 2 - lift;
         ctx.drawImage(img, x, y, w, h);
         // the render's dither, put back: lossy frames turn a dark gradient into faint steps
@@ -190,32 +191,69 @@ export function flypast(el) {
 // (data-screen-x / -y: the screen's centre in the last frame, as fractions; -phone for the portrait set)
 // until its light fills the view, then the room's dark closes over it and the next section begins.
 export function enterScreen(el, gsap) {
+    // The film ends square-on to the laptop. Its screen is a window onto the real next section: About sits
+    // under the stage (pulled up beneath its last screen, CSS: .work:has(.is-entering) + .about), drawn into
+    // the screen's rectangle; it switches on, then the laptop and the section grow together until the screen
+    // is the viewport and About is simply where it is on the page. data-screen-rect: the display's edges in the
+    // last frame, x0,y0,x1,y1 as fractions of the frame (data-frame-size its pixel size).
     const canvas = el.querySelector('[data-sequence-canvas]');
-    const veil = el.querySelector('[data-enter-veil]');
+    const sticky = canvas?.parentElement;
+    const next = el.closest('section')?.nextElementSibling;
     const fade = el.querySelectorAll('[data-enter-fade]');
-    if (!canvas || reduced() || lowTier()) return () => {};
+    if (!canvas || !next || reduced() || lowTier()) return () => {};
+    el.classList.add('is-entering');
     const END = parseFloat(el.dataset.sequenceEnd) || 1;
-    const origin = () => {
-        // where the screen's centre lands on the canvas: the player draws the frame to cover, centred,
-        // and lifts portrait frames by 17% of the height (sequence → draw)
+    const LIFT = parseFloat(el.dataset.sequenceLift ?? '0.17');
+    const screen = () => {   // the screen's rectangle on the canvas, in px
         const phone = window.matchMedia('(max-width: 760px)').matches;
-        const iw = phone ? 1080 : 2560, ih = phone ? 1920 : 1440;
-        const fx = parseFloat(phone ? el.dataset.screenXPhone : el.dataset.screenX);
-        const fy = parseFloat(phone ? el.dataset.screenYPhone : el.dataset.screenY);
+        const [iw, ih] = ((phone && el.dataset.frameSizePhone) || el.dataset.frameSize).split('x').map(Number);
+        const [x0, y0, x1, y1] = ((phone && el.dataset.screenRectPhone) || el.dataset.screenRect).split(',').map(Number);
         const cw = canvas.clientWidth, ch = canvas.clientHeight;
         const sc = Math.max(cw / iw, ch / ih), w = iw * sc, h = ih * sc;
-        const lift = cw / ch < 1 ? ch * 0.17 : 0;
-        return `${((cw - w) / 2 + fx * w).toFixed(1)}px ${((ch - h) / 2 - lift + fy * h).toFixed(1)}px`;
+        const ox = (cw - w) / 2, oy = (ch - h) / 2 - (cw / ch < 1 ? ch * LIFT : 0);
+        return { x: ox + x0 * w, y: oy + y0 * h, w: (x1 - x0) * w, h: (y1 - y0) * h, cw, ch };
     };
-    gsap.set(canvas, { transformOrigin: origin() });
+    const state = { on: 0, grow: 0 };
+    let S = screen();
+    const ease = gsap.parseEase('power2.inOut');
+    const paint = () => {
+        const g = ease(state.grow), W = S.cw, H = S.ch;
+        // the screen's rectangle now: an even zoom (never stretched) that carries the screen's centre to the
+        // viewport's and ends with the screen covering it
+        const K = Math.max(W / S.w, H / S.h), k = 1 + (K - 1) * g;
+        const cx = S.x + S.w / 2 + (W / 2 - S.x - S.w / 2) * g, cy = S.y + S.h / 2 + (H / 2 - S.y - S.h / 2) * g;
+        const r = { w: S.w * k, h: S.h * k, x: cx - (S.w * k) / 2, y: cy - (S.h * k) / 2 };
+        gsap.set(canvas, { transformOrigin: '0 0', x: r.x - S.x * k, y: r.y - S.y * k, scale: k });
+        // a hole in the stage where the screen is, so the page under it shows through
+        const hole = `polygon(evenodd, 0 0, ${W}px 0, ${W}px ${H}px, 0 ${H}px, 0 0, ${r.x}px ${r.y}px, ${r.x + r.w}px ${r.y}px, ${r.x + r.w}px ${r.y + r.h}px, ${r.x}px ${r.y + r.h}px, ${r.x}px ${r.y}px)`;
+        const live = state.on > 0 || g > 0;
+        sticky.style.clipPath = live && g < 1 ? hole : '';
+        // About, drawn into that rectangle: its own top is `d` below the viewport's until the stage lets go
+        const d = el.getBoundingClientRect().bottom - window.innerHeight;
+        next.style.transformOrigin = '0 0';
+        // the page fills the screen's width (evenly scaled), its top at the glass's top, and grows to its real size
+        const s0 = Math.min(1, S.w / W), sc = s0 + (1 - s0) * g;
+        next.style.transform = g >= 1 ? '' : `translate(${r.x + (r.w - W * sc) / 2}px, ${S.y * (1 - g) - d}px) scale(${sc})`;
+        next.style.opacity = live ? String(Math.min(1, state.on)) : '0';
+        sticky.style.pointerEvents = g >= 1 ? 'none' : '';
+        sticky.style.opacity = g >= 1 ? '0' : '';   // opacity, never visibility: the copy stays readable (redesign rules)
+    };
     const tl = gsap.timeline({
         scrollTrigger: {
             trigger: el, start: () => `top+=${(el.offsetHeight - window.innerHeight) * END} top`, end: 'bottom bottom', scrub: 0.5,
-            onRefresh: () => gsap.set(canvas, { transformOrigin: origin() }),
+            onRefresh: () => { S = screen(); paint(); },
+            onUpdate: paint,
         },
     });
-    tl.to(fade, { opacity: 0, duration: 0.25, ease: 'none' }, 0)
-        .to(canvas, { scale: 14, duration: 1, ease: 'power3.in' }, 0)
-        .fromTo(veil, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: 'none' }, 0.7);
-    return () => { tl.scrollTrigger?.kill(); tl.kill(); gsap.set([canvas, ...fade, veil], { clearProps: 'all' }); };
+    tl.to(fade, { opacity: 0, duration: 0.15, ease: 'none' }, 0)
+        .to(sticky, { '--vignette': 0, duration: 0.3, ease: 'none' }, 0)
+        .to(state, { on: 1, duration: 0.3, ease: 'power1.in', onUpdate: paint }, 0.05)   // the screen switches on
+        .to(state, { grow: 1, duration: 0.65, ease: 'none', onUpdate: paint }, 0.35);    // and becomes the page
+    paint();
+    return () => {
+        tl.scrollTrigger?.kill(); tl.kill(); el.classList.remove('is-entering');
+        gsap.set([canvas, ...fade], { clearProps: 'all' });
+        sticky.style.clipPath = sticky.style.pointerEvents = sticky.style.opacity = '';
+        next.style.transform = next.style.opacity = next.style.transformOrigin = '';
+    };
 }

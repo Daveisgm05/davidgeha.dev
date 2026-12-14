@@ -115,18 +115,17 @@ img.hero__portrait { background: none; }
    coloured by the lamp (a colour blend), with the dark of the room closing in at the edges. */
 .work { position: relative; margin-top: var(--void); }
 .work__stage { position: relative; height: 900svh; }
+/* the hand-over: About sits under the stage's last screen; the stage's screen is a window onto it (media.js → enterScreen) */
+.work:has(.is-entering) { position: relative; z-index: 1; pointer-events: none; }
+.work:has(.is-entering) .work__sticky { pointer-events: auto; }
+.work:has(.is-entering) + .about { margin-top: -100svh; position: relative; z-index: 0; }
 .work__film { will-change: transform; }
 .work__veil { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; background: var(--room); }
 .work__sticky { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate; }
-.work__film { position: absolute; inset: 0; width: 100%; height: 100%; filter: grayscale(1) brightness(0.92); z-index: -3; }
-/* the safelight colours the grey film: a colour blend keeps the film's light and takes the lamp's hue */
-.work__grade {
-  position: absolute; inset: 0; z-index: -2; pointer-events: none; mix-blend-mode: color; opacity: 0.78;
-  background: radial-gradient(ellipse 70% 70% at 50% 45%, #e0383b, #8a161a 75%);
-}
+.work__film { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -3; }
 /* the dark of the room closing in at the edges, and the page's dark above and below the stage */
 .work__sticky::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: var(--vignette, 1);
   background:
     radial-gradient(ellipse 75% 70% at 50% 50%, rgba(8, 4, 6, 0) 55%, rgba(8, 4, 6, 0.85) 100%),
     linear-gradient(to bottom, var(--room) 0%, rgba(8, 4, 6, 0) 20%, rgba(8, 4, 6, 0) 80%, var(--room) 100%);
@@ -184,38 +183,63 @@ img.hero__portrait { background: none; }
   .work__head { flex-wrap: wrap; }
 }
 
-/* ---------------------------------------------------------------- about: the statement and the process rail */
+/* ---------------------------------------------------------------- about: the statement, then the loop that runs itself */
 .about__grid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 2rem clamp(2rem, 6vw, 6rem); align-items: start; }
 .about__title { font-size: clamp(3rem, 1.4rem + 5.6vw, 7.5rem); }
 .about__text { color: var(--text); font-size: clamp(1.25rem, 1.05rem + 0.75vw, 1.85rem); line-height: 1.45; letter-spacing: -0.02em; font-weight: 500; max-width: 42rem; padding-top: 0.6em; }
 .about__more { white-space: nowrap; }
+/* the phrase the loop below is about: a red line drawn under it as it arrives */
+.about__mark { background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 100% / var(--mark, 100%) 2px; padding-bottom: 0.06em; }
 
-.steps-wrap {
-  position: relative; margin-top: clamp(5rem, 11vw, 9rem);
-  display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 2rem clamp(2rem, 6vw, 6rem);
+/* the loop holds while the pulse goes round it once */
+.loop { position: relative; height: 300svh; }
+.loop__pin { position: sticky; top: 0; height: 100svh; display: grid; place-items: center; overflow: hidden; }
+.loop__ring { position: relative; width: min(66svh, 42vw); aspect-ratio: 1; }
+.loop__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.loop__orbit { fill: none; stroke: rgba(241, 233, 228, 0.14); stroke-width: 0.8; stroke-dasharray: 1.5 4; }
+.loop__trace { fill: none; stroke: var(--accent); stroke-width: 1.1; stroke-dasharray: 1; stroke-dashoffset: var(--trace, 0); opacity: 0.75; }
+.loop__node { fill: #160709; stroke: rgba(241, 233, 228, 0.4); stroke-width: 0.8; transition: fill var(--dur-md) var(--ease-out), stroke var(--dur-md) var(--ease-out); }
+.loop__node.is-on { fill: var(--accent); stroke: var(--accent); filter: drop-shadow(0 0 4px rgba(255, 90, 93, 0.9)); }
+.loop__pulse { transform: rotate(var(--angle, 0deg)); }
+.loop__tail { fill: none; stroke-width: 2.2; stroke-linecap: round; }
+.loop__head { fill: #ff6b6e; filter: drop-shadow(0 0 5px #ff5a5d) drop-shadow(0 0 12px rgba(217, 49, 52, 0.8)); }
+.loop__core { opacity: 0.6; }
+.loop__beat { fill: none; stroke: var(--accent); stroke-width: 0.8; opacity: 0; transform-origin: center; transform-box: fill-box; }
+.loop.is-running .loop__beat { animation: loop-beat 2.4s var(--ease-out) infinite; }
+@keyframes loop-beat { 0% { opacity: 0.55; transform: scale(0.6); } 100% { opacity: 0; transform: scale(1.9); } }
+
+.loop__steps { position: absolute; inset: 0; list-style: none; margin: 0; padding: 0; }
+.loop__step {
+  position: absolute; display: grid; gap: 0.35rem; width: max-content; max-width: 22rem;
+  opacity: 0.38; transition: opacity var(--dur-md) var(--ease-out);
 }
-/* the aperture: holds while the steps pass */
-.aperture { position: sticky; top: calc(50svh - min(19vw, 15rem)); align-self: start; width: min(38vw, 30rem); aspect-ratio: 1; }
-.aperture svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 60px rgba(217, 49, 52, 0.35)); }
-.aperture__plate { fill: #160709; }
-.aperture__blades line { stroke: rgba(241, 233, 228, 0.18); stroke-width: 0.8; }
-.aperture__rim { fill: none; stroke: rgba(241, 233, 228, 0.22); stroke-width: 1; }
-.aperture__ring { fill: none; stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: 1 7.33; opacity: 0.7; transform-box: fill-box; transform-origin: center; }
-.steps { display: grid; }
-.steps__item { min-height: 52svh; display: flex; flex-direction: column; justify-content: center; gap: 0.75rem; border-top: 1px solid var(--line); transition: opacity var(--dur-md) var(--ease-out); }
-.steps__num {
-  font-size: clamp(4.5rem, 3rem + 6vw, 10rem) !important; font-weight: 700; line-height: 0.9; letter-spacing: -0.05em !important;
-  color: transparent !important; -webkit-text-stroke: 1.5px rgba(241, 75, 78, 0.55);
-  transition: color var(--dur-md) var(--ease-out), -webkit-text-stroke-color var(--dur-md) var(--ease-out), text-shadow var(--dur-md) var(--ease-out);
-}
-.steps__label { font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.8rem); font-weight: 650; letter-spacing: -0.04em; line-height: 1.05; }
-.steps.is-spot .steps__item { opacity: 0.38; }
-.steps.is-spot .steps__item.is-on { opacity: 1; }
-.steps__item.is-on .steps__num { color: var(--accent) !important; -webkit-text-stroke-color: var(--accent); text-shadow: 0 0 40px rgba(217, 49, 52, 0.55); }
+.loop__step.is-on { opacity: 1; }
+/* each step sits outside its node: 01 above the top, 02 right of the lower right, 03 left of the lower left */
+.loop__step--1 { left: 50%; bottom: calc(100% + 1.6rem); transform: translateX(-50%); text-align: center; justify-items: center; }
+.loop__step--2 { left: calc(82.5% + 2.4rem); top: 68.75%; transform: translateY(-50%); }
+.loop__step--3 { right: calc(82.5% + 2.4rem); top: 68.75%; transform: translateY(-50%); text-align: right; justify-items: end; }
+.loop__num { font-family: var(--mono, ui-monospace, monospace); font-size: 0.85rem; letter-spacing: 0.08em; color: var(--accent); }
+.loop__label { font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2.5rem); font-weight: 650; letter-spacing: -0.04em; line-height: 1.05; }
+
+/* reduced motion or a low-end device: the loop drawn closed, every step lit, nothing held */
+.loop.is-static { height: auto; padding-block: 8rem; }
+.loop.is-static .loop__pin { position: relative; height: auto; }
+.loop.is-static .loop__step { opacity: 1; }
+
 @media (max-width: 900px) {
-  .about__grid, .steps-wrap { grid-template-columns: minmax(0, 1fr); }
-  .aperture { position: relative; top: auto; width: min(56vw, 15rem); justify-self: center; }
-  .steps__item { min-height: 40svh; }
+  .about__grid { grid-template-columns: minmax(0, 1fr); }
+  .loop { height: 280svh; }
+  .loop__pin { place-items: start center; padding-top: 14svh; }
+  .loop__ring { width: min(70vw, 42svh); }
+  /* the steps leave the ring and line up under it */
+  .loop__steps { position: absolute; inset: auto -6vw auto -6vw; top: calc(100% + 2.5rem); display: grid; gap: 1.1rem; }
+  .loop__step, .loop__step--1, .loop__step--2, .loop__step--3 {
+    position: relative; inset: auto; transform: none; text-align: left; justify-items: start; max-width: none;
+    grid-template-columns: 2.6rem 1fr; align-items: baseline; gap: 0.5rem;
+  }
+  .loop__label { font-size: clamp(1.35rem, 1.1rem + 1.5vw, 1.8rem); }
+  .loop.is-static .loop__pin { padding-top: 0; }
+  .loop.is-static .loop__ring { margin-bottom: 14rem; }
 }
 
 /* ---------------------------------------------------------------- services: the head holds, the rows pass, one is lit */

@@ -292,34 +292,56 @@ hook('[data-anim="stagger"]', (el) => {
     return () => { t.scrollTrigger?.kill(); t.kill(); gsap.set(el.children, { clearProps: 'opacity,transform' }); };
 });
 
-// The aperture beside the steps (About): its six-sided iris opens from a pinhole and turns a sixth of a
-// circle while the steps pass, the blades' edges following its corners; the focus ring turns the other way.
-// Scrubbed; reduced motion: held half open.
-const R_PLATE = 92;
-function irisAt(el, p) {
-    const rh = 10 + 66 * p, rot = 60 * p;
-    const pts = [], blades = el.querySelectorAll('.aperture__blades line');
-    for (let k = 0; k < 6; k++) {
-        const a = (rot + 60 * k) * Math.PI / 180, b = a + 1.25;
-        const vx = rh * Math.cos(a), vy = rh * Math.sin(a);
-        pts.push(`${vx.toFixed(2)},${vy.toFixed(2)}`);
-        blades[k]?.setAttribute('x1', vx.toFixed(2)); blades[k]?.setAttribute('y1', vy.toFixed(2));
-        blades[k]?.setAttribute('x2', (R_PLATE * Math.cos(b)).toFixed(2)); blades[k]?.setAttribute('y2', (R_PLATE * Math.sin(b)).toFixed(2));
+// The loop (About): a pulse goes round the ring with the scroll, lighting each step as it passes its node
+// (nodes at 0°, 120°, 240° from the top, clockwise), and the red trace follows it. Once the ring is closed it
+// keeps circling on its own, a beat ringing from the centre, until the page is scrolled back into the loop.
+// The phrase it is about ("run on their own") gets its red line as the statement arrives.
+// Reduced motion / low tier: the loop drawn closed, every step lit, nothing held.
+const NODE_DEG = [0, 120, 240];
+hook('[data-loop]', (el) => {
+    const steps = [...el.querySelectorAll('.loop__step')];
+    const nodes = [...el.querySelectorAll('.loop__node')];
+    const mark = el.closest('section')?.querySelector('.about__mark');
+    const paint = (scrubDeg, angle, running) => {
+        el.style.setProperty('--angle', `${angle.toFixed(2)}deg`);
+        el.style.setProperty('--trace', (1 - Math.min(scrubDeg, 360) / 360).toFixed(4));
+        el.classList.toggle('is-running', running);
+        NODE_DEG.forEach((d, i) => {
+            const on = running || scrubDeg >= d - 4;
+            steps[i]?.classList.toggle('is-on', on);
+            nodes[i]?.classList.toggle('is-on', on);
+        });
+    };
+    if (reduced() || lowTier()) {
+        el.classList.add('is-static');
+        paint(360, 0, false);
+        return () => el.classList.remove('is-static');
     }
-    el.querySelector('.aperture__hole')?.setAttribute('points', pts.join(' '));
-    const ring = el.querySelector('.aperture__ring');
-    if (ring) ring.style.transform = `rotate(${(-90 * p).toFixed(2)}deg)`;
-}
-hook('[data-aperture]', (el) => {
-    irisAt(el, 0.5);
-    if (reduced() || lowTier()) return () => {};
-    const state = { p: 0 };
-    irisAt(el, 0);
-    const t = gsap.to(state, {
-        p: 1, ease: 'none', onUpdate: () => irisAt(el, state.p),
-        scrollTrigger: { trigger: el.parentElement, start: 'top 60%', end: 'bottom 60%', scrub: 0.6 },
+    let scrubDeg = 0, auto = 0, running = false;
+    const st = ScrollTrigger.create({
+        trigger: el, start: 'top top', end: 'bottom bottom', scrub: true,
+        onUpdate: (self) => { scrubDeg = 360 * gsap.parseEase('power1.inOut')(self.progress); },
     });
-    return () => { t.scrollTrigger?.kill(); t.kill(); };
+    // the pulse runs on the ticker: scrubbed until the ring closes, on its own after
+    const tick = (_, delta) => {
+        const wasRunning = running;
+        running = st.progress >= 0.985;
+        if (running) auto += delta * 0.06;           // ≈ 60° a second
+        else auto += (Math.round(auto / 360) * 360 - auto) * 0.12;   // settle back onto the scrubbed angle
+        if (wasRunning !== running && !running) auto %= 360;
+        paint(scrubDeg, scrubDeg + auto, running);
+    };
+    gsap.ticker.add(tick);
+    let markT;
+    if (mark) {
+        gsap.set(mark, { '--mark': '0%' });
+        markT = gsap.to(mark, { '--mark': '100%', duration: dur.reveal, ease: ease.reveal, scrollTrigger: { trigger: mark, start: 'top 80%', once: true } });
+    }
+    return () => {
+        gsap.ticker.remove(tick); st.kill(); markT?.scrollTrigger?.kill(); markT?.kill();
+        if (mark) gsap.set(mark, { clearProps: '--mark' });
+        el.classList.remove('is-running');
+    };
 }, { essential: true });
 
 // The developing print (Services): the lit row's picture surfaces in the print. Rows carry
