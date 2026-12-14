@@ -9,12 +9,13 @@ const live = new Set(siteLinks.pages.map((p) => p.href));
 const PICTURES = [1, 2, 3, 4, 5, 6].map((n) => `/img/service-0${n}-800.webp`);
 
 /**
- * Services (inspired: P12's picture-per-row, turned into the darkroom's own move): the head holds
- * on the left with a print under it, while the rows pass on the right. The row in the middle of the
- * screen is lit, and the print develops into that service's picture: it surfaces from a red
- * safelight wash, blurred and over-bright, then sharpens and settles (hovering a row develops it
- * too). The print is drawn as a background (aria-hidden): the page's pictures stay the live site's
- * (docs/redesign-rules.md rule 6). Phones: no print, the lit row stays.
+ * Services (inspired: V41's half-step two-column wall inside V40's glow-lit hairline panel, turned into the
+ * darkroom's own surface: the light table). The head is a split band (the title, then the lead and its links);
+ * under it the six services lie on the table as two strips of negatives, the right strip half a frame lower.
+ * Each frame carries its service's picture (the live site's series, drawn as a background: aria-hidden, so the
+ * page's pictures stay the live site's, docs/redesign-rules.md rule 6) and develops as it comes up to the middle
+ * of the screen: from a red safelight duotone to its own tones (--dev, engine.js → data-develop), while the
+ * enlarger's red line runs down the table. All copy is always on the page. Phones: one strip.
  */
 const Services = () => (
     <section className="services section-pad" id="services">
@@ -30,15 +31,12 @@ const Services = () => (
                     <a className="services__guide" href="/ai-consulting-lebanon/">How the audit works →</a>{' '}
                     <a className="services__guide" href="/blog/ai-consulting-in-lebanon-guide/">Read the 2026 guide to AI consulting in Lebanon →</a>
                 </p>
-
-                <div className="services__print" data-print aria-hidden="true">
-                    <span className="services__print-img"></span>
-                </div>
             </div>
 
-            <div className="services__rows" data-spot>
+            <div className="services__rows light-table" data-develop>
                 {services.map(({ num, title, text, href, page, cta }, i) => (
-                    <article className="service" key={num} data-row-image={PICTURES[i % PICTURES.length]}>
+                    <article className="service neg" key={num} style={{ '--shot': `url("${PICTURES[i % PICTURES.length]}")` }}>
+                        <span className="neg__shot" aria-hidden="true"></span>
                         <span className="service__num">{num}</span>
                         <h3 className="service__title" data-anim="bar">{title}</h3>
                         <div className="service__body">

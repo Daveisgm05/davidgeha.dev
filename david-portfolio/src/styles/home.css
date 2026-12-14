@@ -277,95 +277,130 @@ img.hero__portrait { background: none; }
   .tri__thread { display: none; }
 }
 
-/* ---------------------------------------------------------------- services: the head holds, the rows pass, one is lit */
-.services .container { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 2rem clamp(2rem, 6vw, 6rem); align-items: start; }
-.services__head { display: grid; gap: 1.5rem; align-self: stretch; align-content: start; }
-.services__intro { display: grid; gap: 1rem; }
-.services__eyebrow { color: var(--accent); font-weight: 500; }
-.services__lead { color: var(--muted); font-size: var(--text-md); line-height: 1.7; max-width: 34rem; display: grid; gap: 0.5rem; justify-items: start; }
-.services__rows { border-top: 1px solid var(--line-strong); }
-.service {
-  position: relative; isolation: isolate;
-  display: grid; gap: 1rem;
-  padding: clamp(2rem, 4vw, 3rem) 0;
-  border-bottom: 1px solid var(--line);
+/* ---------------------------------------------------------------- the light table (Services, Recent Builds)
+   Inspired: V41's half-step two-column wall inside V40's glow-lit hairline panel, made the darkroom's own surface.
+   The frames lie on the table as two strips of negatives, the right strip half a frame lower. Each frame develops
+   as it comes up to the middle of the screen (--dev, 0 → 1, engine.js → data-develop): its picture surfaces from
+   the safelight's red duotone into its own tones, its edge catches the lamp, its title comes up to full light. The
+   enlarger's red line runs down the table with the scroll (--scan). Sprocket holes and edge marks are drawn. */
+.light-table {
+  --step: clamp(3rem, 9vw, 8rem); /* how far the right strip sits lower */
+  position: relative; isolation: isolate; counter-reset: frame;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start;
+  gap: clamp(1.25rem, 2.4vw, 2.25rem);
+  padding: clamp(0.9rem, 2.4vw, 2.75rem); padding-bottom: calc(clamp(0.9rem, 2.4vw, 2.75rem) + var(--step));
+  border-radius: var(--radius);
+  background:
+    radial-gradient(80% 50% at 50% 0%, rgba(217, 49, 52, 0.1), rgba(8, 4, 6, 0) 70%),
+    linear-gradient(180deg, #120709, #0a0406);
+  box-shadow: inset 0 0 0 1px rgba(255, 140, 136, 0.13), 0 50px 100px -50px rgba(0, 0, 0, 0.9);
 }
-.service::before {
-  content: ""; position: absolute; left: 0; top: -1px; height: 2px; width: 100%; background: var(--rim);
-  transform: scaleX(0); transform-origin: left; transition: transform var(--dur-lg) var(--ease-brand);
+.light-table > :nth-child(even) { translate: 0 var(--step); }
+/* the enlarger's line: a red hairline with its glow, running down the table as it passes */
+.light-table::after {
+  content: ""; position: absolute; left: 0; right: 0; top: calc(var(--scan, 0) * 100%); z-index: 3; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, rgba(217, 49, 52, 0), var(--red) 18%, var(--coral) 50%, var(--red) 82%, rgba(217, 49, 52, 0));
+  box-shadow: 0 0 22px 3px rgba(217, 49, 52, 0.35);
+  opacity: 0;
 }
-.service__title { font-size: clamp(1.6rem, 1.1rem + 1.6vw, 2.8rem); font-weight: 700; letter-spacing: -0.045em; line-height: 1.04; transition: color var(--dur-md) var(--ease-out), transform var(--dur-md) var(--ease-brand); }
-.service__body { display: grid; gap: 1rem; justify-items: start; }
-.service__text { color: var(--muted); line-height: 1.7; max-width: 40rem; transition: color var(--dur-md) var(--ease-out); }
-.service__link { font-size: var(--text-sm); }
-/* with motion: the rows wait in low light until they reach the middle of the screen */
-.services__rows.is-spot .service__title { color: var(--dim); }
-.services__rows.is-spot .service__text { color: var(--dim); }
-.services__rows.is-spot .service.is-on .service__title { color: var(--text); transform: translateX(0.4rem); }
-.services__rows.is-spot .service.is-on .service__text { color: var(--muted); }
-.service.is-on::before, .service:hover::before { transform: scaleX(1); }
-/* the print under the head: develops into the lit row's picture */
-.services__print {
-  position: sticky; top: calc(var(--nav-h) + 3rem); width: min(100%, 26rem); aspect-ratio: 4 / 3; margin: 1.5rem 0 0.75rem 0.5rem;
-  border-radius: 3px; overflow: hidden; background: #1a0a0c; rotate: -2deg;
-  box-shadow: 0 0 0 6px #f1e9e4, 0 28px 60px rgba(0, 0, 0, 0.6);
+.light-table.is-developing::after { opacity: calc(min(var(--scan, 0) * 10, 1) * min((1 - var(--scan, 0)) * 10, 1) * 0.85); }
+
+/* a frame: dark film base, sprocket holes along the top and the foot, the lamp's red catching its edge */
+.neg {
+  --dev: 1;
+  position: relative; isolation: isolate; counter-increment: frame;
+  padding: 1.9rem clamp(1.1rem, 1.9vw, 1.75rem);
+  border-radius: var(--radius-sm);
+  background: linear-gradient(165deg, #1b0b0e, #0d0507 72%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 140, 136, calc(0.07 + var(--dev) * 0.2)),
+    0 26px 50px -24px rgba(0, 0, 0, 0.85),
+    0 18px 60px -28px rgba(217, 49, 52, calc(var(--dev) * 0.5));
 }
-.services__print-img { position: absolute; inset: 0; background: var(--print) center / cover no-repeat; }
-.services__print::after {
-  /* the safelight wash that the picture surfaces from */
-  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0;
-  background: radial-gradient(ellipse at 50% 60%, rgba(241, 75, 78, 0.85), rgba(90, 13, 18, 0.95));
-  mix-blend-mode: multiply;
+.neg::before, .neg::after {
+  content: ""; position: absolute; left: 1rem; right: 1rem; height: 0.42rem; pointer-events: none;
+  background: radial-gradient(farthest-side, #040203 64%, rgba(255, 140, 136, 0.14) 74%, rgba(255, 140, 136, 0) 92%) 0 0 / 1.15rem 100% space no-repeat;
+  background-repeat: space no-repeat;
 }
-.services__print.is-developing .services__print-img { animation: print-develop 1.5s var(--ease-out) both; }
-.services__print.is-developing::after { animation: print-wash 1.5s var(--ease-out) both; }
-@keyframes print-develop {
-  0% { filter: grayscale(1) brightness(2.4) contrast(0.6) blur(10px); transform: scale(1.06); }
-  55% { filter: grayscale(0.6) brightness(1.2) contrast(0.9) blur(2px); }
-  100% { filter: none; transform: none; }
-}
-@keyframes print-wash { 0% { opacity: 1; } 100% { opacity: 0; } }
-@media (max-width: 900px) {
-  .services .container { grid-template-columns: minmax(0, 1fr); }
-  .services__head { position: static; }
-  .services__print { display: none; }
+.neg::before { top: 0.72rem; }
+.neg::after { bottom: 0.72rem; }
+/* the edge marks (Builds): the frame's number and a notch arrow in the film's edge print, drawn (no words) */
+.neg__edge { position: absolute; top: 0.45rem; right: 1.1rem; z-index: 1; pointer-events: none; }
+.neg__edge::before {
+  content: counter(frame, decimal-leading-zero) "A \25B8";
+  font-family: var(--mono, ui-monospace, monospace); font-size: 0.62rem; letter-spacing: 0.14em;
+  color: rgba(247, 120, 122, calc(0.35 + var(--dev) * 0.5));
 }
 
-/* ---------------------------------------------------------------- recent builds: prints drying on a wire */
-.builds__grid { display: grid; gap: clamp(2rem, 5vw, 3.5rem); }
-.builds__list { --gap-x: clamp(1.25rem, 2.5vw, 2.25rem); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: clamp(3.5rem, 6vw, 4.5rem) var(--gap-x); padding-top: 1.75rem; }
-/* the wire: each print draws its stretch, so the stretches join into one line per row */
-.build::after {
-  content: ""; position: absolute; left: calc(var(--gap-x) / -2); right: calc(var(--gap-x) / -2); top: -1.15rem; height: 1px;
-  background: linear-gradient(90deg, rgba(241, 233, 228, 0.08), rgba(241, 233, 228, 0.32) 50%, rgba(241, 233, 228, 0.08));
-  pointer-events: none;
+/* the picture in a frame (Services): graded like the Selected Work prints, the same safelight */
+.neg__shot {
+  position: relative; display: block; overflow: hidden; aspect-ratio: 16 / 9; margin-bottom: 1.4rem; border-radius: 4px;
+  background: var(--shot) center / cover no-repeat #120709;
+  filter: grayscale(calc(1 - var(--dev) * 0.6)) contrast(calc(1.12 - var(--dev) * 0.08)) brightness(calc(0.5 + var(--dev) * 0.48));
+  box-shadow: inset 0 0 0 1px rgba(8, 4, 6, 0.6);
 }
-.build { position: relative; display: grid; }
+.neg__shot::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: color;
+  background: linear-gradient(150deg, var(--red), var(--oxblood)); opacity: calc(0.9 - var(--dev) * 0.7);
+}
+
+/* ---------------------------------------------------------------- services: a split band, then the table */
+.services .container { display: grid; gap: clamp(2.5rem, 6vw, 4.5rem); }
+.services__head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem clamp(2rem, 6vw, 6rem); align-items: end; }
+.services__intro { display: grid; gap: 1rem; }
+.services__eyebrow { color: var(--accent); font-weight: 500; }
+.services__lead { color: var(--muted); font-size: var(--text-md); line-height: 1.7; max-width: 36rem; display: grid; gap: 0.5rem; justify-items: start; }
+.service { display: grid; gap: 0.9rem; align-content: start; }
+.service__title {
+  font-size: clamp(1.45rem, 1.05rem + 1.2vw, 2.3rem); font-weight: 700; letter-spacing: -0.045em; line-height: 1.05; text-wrap: balance;
+  color: color-mix(in srgb, var(--text) calc(60% + var(--dev) * 40%), var(--dim));
+}
+.service__body { display: grid; gap: 1rem; justify-items: start; }
+.service__text { color: var(--muted); line-height: 1.7; }
+.service__link { font-size: var(--text-sm); }
+.service__num { font-family: var(--mono, ui-monospace, monospace); }
+@media (max-width: 900px) {
+  .services__head { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------------------------------------------------------------- recent builds: the second set of negatives */
+.builds__grid { display: grid; gap: clamp(2rem, 5vw, 3.5rem); }
+.build { display: grid; }
 .build__print {
   position: relative; isolation: isolate;
-  display: flex; flex-direction: column; justify-content: flex-end; gap: 0.6rem;
-  min-height: 12.5rem; padding: clamp(1.5rem, 2.5vw, 2rem);
-  border-radius: 3px; background: linear-gradient(170deg, #1d0d10, #120709 60%);
-  box-shadow: 0 0 0 1px rgba(241, 233, 228, 0.1), 0 24px 40px rgba(0, 0, 0, 0.45);
-  transform-origin: 50% -1.15rem; will-change: transform;
-  transition: box-shadow var(--dur-md) var(--ease-out);
+  display: flex; flex-direction: column; justify-content: flex-end; gap: 1rem;
+  min-height: 11rem; padding: 0.4rem 0.1rem; border-radius: 4px;
 }
+/* the emulsion: the safelight's red rising in the frame as it develops, and the pointer's light over it */
+.build::marker { content: none; }
 .build__print::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; pointer-events: none; border-radius: inherit;
-  background: radial-gradient(22rem circle at var(--x, 50%) var(--y, 50%), rgba(217, 49, 52, 0.28), rgba(169, 94, 56, 0.08) 40%, rgba(8, 4, 6, 0) 70%);
+  content: ""; position: absolute; inset: -0.6rem -0.5rem; z-index: -1; pointer-events: none; border-radius: 6px;
+  background: radial-gradient(120% 80% at 50% 115%, rgba(217, 49, 52, 0.22), rgba(103, 32, 23, 0.08) 45%, rgba(8, 4, 6, 0) 75%);
+  opacity: var(--dev);
+}
+.build__print::after {
+  content: ""; position: absolute; inset: -0.6rem -0.5rem; z-index: -1; opacity: 0; pointer-events: none; border-radius: 6px;
+  background: radial-gradient(18rem circle at var(--x, 50%) var(--y, 50%), rgba(217, 49, 52, 0.22), rgba(169, 94, 56, 0.06) 40%, rgba(8, 4, 6, 0) 70%);
   transition: opacity var(--dur-md) var(--ease-out);
 }
-.build:hover .build__print { box-shadow: 0 0 0 1px rgba(241, 75, 78, 0.4), 0 24px 50px rgba(120, 15, 20, 0.35); }
-.build:hover .build__print::before { opacity: 1; }
-/* the peg: two wooden halves on the wire, gripping the print's top edge */
-.build__peg {
-  position: absolute; z-index: 2; left: 50%; top: -1.6rem; width: 0.7rem; height: 2.3rem; translate: -50% 0;
-  border-radius: 2px; background: linear-gradient(90deg, #6b5446, #a68a74 40%, #7a6050 55%, #5c4639);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
+.build:hover .build__print::after { opacity: 1; }
+.build:hover { box-shadow: inset 0 0 0 1px rgba(255, 140, 136, 0.45), 0 26px 50px -24px rgba(0, 0, 0, 0.85), 0 18px 60px -24px rgba(217, 49, 52, 0.6); }
+.build__title {
+  order: -1; font-size: clamp(1.15rem, 1rem + 0.5vw, 1.45rem); font-weight: 600; letter-spacing: -0.025em; line-height: 1.3; text-wrap: pretty;
+  color: color-mix(in srgb, var(--text) calc(60% + var(--dev) * 40%), var(--dim));
 }
-.build__peg::after { content: ""; position: absolute; left: -0.15rem; right: -0.15rem; top: 0.9rem; height: 0.3rem; border-radius: 1px; background: #c9c2bc; opacity: 0.8; }
-.build__title { order: -1; font-size: clamp(1.1rem, 1rem + 0.4vw, 1.35rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1.35; }
-.build__tags { color: var(--dim); font-size: var(--text-sm); }
+/* the tags as the film's edge print: mono, small, in the lamp's red, on a hairline at the frame's foot */
+.build__tags {
+  padding-top: 0.8rem; border-top: 1px solid rgba(255, 140, 136, 0.14);
+  font-family: var(--mono, ui-monospace, monospace); font-size: 0.68rem; letter-spacing: 0.14em; color: var(--accent-text);
+}
+.light-table > .build:nth-child(4n + 1), .light-table > .build:nth-child(4n + 4) { min-height: 14rem; }
+
+@media (max-width: 760px) {
+  .light-table { grid-template-columns: minmax(0, 1fr); padding-bottom: clamp(0.9rem, 2.4vw, 2.75rem); }
+  .light-table > :nth-child(even) { translate: none; }
+  .light-table > .build:nth-child(n) { min-height: 0; }
+}
 
 /* ---------------------------------------------------------------- FAQ */
 .faq__grid { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 2rem clamp(2rem, 6vw, 6rem); align-items: start; }
