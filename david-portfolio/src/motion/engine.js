@@ -25,6 +25,7 @@
 //   data-fill              a line that fills as its block passes
 //   data-spot              the row in the middle of the screen is lit
 //   data-spotlight         a soft light follows the pointer across tiles
+//   data-develop           the light table: each frame develops as it nears the middle (--dev), a red line runs down (--scan)
 //   data-magnetic          a button leans toward the pointer
 //   data-bg-to="#hex"      P20 the page colour warms as the section arrives
 import gsap from 'gsap';
@@ -335,15 +336,22 @@ hook('[data-ribbon]', (el) => {
         len = path.getTotalLength();
         path.style.strokeDasharray = `${len}`;
     };
+    // the zone's top in the page's layout, not on screen: while the stage hands over, About is held in the laptop's
+    // screen by a transform (media.js → enterScreen), so its on-screen top stands still while the page scrolls; the
+    // layout top keeps moving with the scroll, so the ribbon draws on in one continuous motion through the hand-over
+    const layoutTop = () => { let y = 0; for (let n = el; n; n = n.offsetParent) y += n.offsetTop; return y - window.scrollY; };
     const draw = () => {
-        const vh = window.innerHeight, top = el.getBoundingClientRect().top;
+        const vh = window.innerHeight, top = layoutTop();
         const show = reduced() ? 1 : quadInOut(Math.min(1, Math.max(0, (0.4 * vh - top) / (1.3 * vh))));
         const off = (len * (1 - show)).toFixed(1);
         if (path.style.strokeDashoffset !== off) path.style.strokeDashoffset = off;
     };
     layout(); draw();
-    const st = ScrollTrigger.create({ trigger: el, start: 'top bottom', end: () => `+=${el.clientHeight + window.innerHeight * 1.8}`, onUpdate: draw, onRefresh: () => { layout(); draw(); } });
-    return () => { st.kill(); path.style.removeProperty('stroke-dasharray'); path.style.removeProperty('stroke-dashoffset'); };
+    // on every scroll (a trigger's own start would be measured while the hand-over's transform moves the zone); draw is cheap
+    const relayout = () => { layout(); draw(); };
+    window.addEventListener('scroll', draw, { passive: true });
+    ScrollTrigger.addEventListener('refresh', relayout);
+    return () => { window.removeEventListener('scroll', draw); ScrollTrigger.removeEventListener('refresh', relayout); path.style.removeProperty('stroke-dasharray'); path.style.removeProperty('stroke-dashoffset'); };
 });
 
 // The triptych (About). Desktop: the stage holds while the wings swing open on their hinges (0–28% of the
@@ -416,56 +424,24 @@ hook('[data-triptych]', (el) => {
     };
 }, { essential: true });
 
-// The developing print (Services): the lit row's picture surfaces in the print. Rows carry
-// data-row-image; the row that crosses the middle of the screen (or is hovered) sets it.
-hook('[data-print]', (el) => {
-    const rows = [...el.closest('section').querySelectorAll('[data-row-image]')];
-    const img = el.querySelector('.services__print-img');
-    let current = '';
-    const develop = (src) => {
-        if (!src || src === current) return;
-        current = src;
-        img.style.setProperty('--print', `url("${src}")`);
-        el.classList.remove('is-developing');
-        void el.offsetWidth; // restart the animation
-        el.classList.add('is-developing');
-    };
-    const warm = ScrollTrigger.create({ trigger: el, start: 'top bottom+=600', once: true,
-        onEnter: () => rows.forEach((r) => { const i = new Image(); i.src = r.dataset.rowImage; }) });
-    const sts = rows.map((r) => ScrollTrigger.create({ trigger: r, start: 'top 62%', end: 'bottom 38%', onToggle: (self) => self.isActive && develop(r.dataset.rowImage) }));
-    const enters = rows.map((r) => { const f = () => develop(r.dataset.rowImage); r.addEventListener('mouseenter', f); return [r, f]; });
-    img.style.setProperty('--print', `url("${rows[0]?.dataset.rowImage}")`);
-    current = rows[0]?.dataset.rowImage || '';
-    return () => { warm.kill(); sts.forEach((t) => t.kill()); enters.forEach(([r, f]) => r.removeEventListener('mouseenter', f)); };
-});
-
-// The prints on the wire (Recent Builds): each swings about its peg like a damped pendulum driven
-// by the scroll's speed; each has its own length, so the line ripples rather than moving as one.
-// A hovered print gets a push from the pointer's side. One ticker for all of them.
-hook('[data-sway]', (el) => {
+// The light table (Services, Recent Builds): each frame develops as it comes up to the middle of the
+// screen (--dev on the frame, 0 → 1, scrubbed both ways) and the enlarger's red line runs down the table
+// with the scroll (--scan on the table). CSS owns the look; without this hook every frame is developed.
+hook('[data-develop]', (el) => {
     if (reduced() || lowTier()) return () => {};
-    const cards = [...el.querySelectorAll('.build__print')].map((c, i) => ({ c, a: 0, v: 0, k: 0.045 + (i % 3) * 0.012, set: gsap.quickSetter(c, 'rotation', 'deg') }));
-    let lastY = window.scrollY, on = false;
-    const io = new IntersectionObserver(([e]) => { on = e.isIntersecting; }, { rootMargin: '200px' });
-    io.observe(el);
-    const tick = () => {
-        if (!on) { lastY = window.scrollY; return; }
-        const y = window.scrollY, dv = gsap.utils.clamp(-60, 60, y - lastY);
-        lastY = y;
-        for (const p of cards) {
-            p.v += -p.k * p.a - 0.09 * p.v + dv * 0.018;   // spring back, damping, the scroll's push
-            p.a = gsap.utils.clamp(-9, 9, p.a + p.v);
-            p.set(Math.abs(p.a) < 0.01 ? 0 : p.a);
-        }
+    const frames = [...el.children];
+    const put = (node, name) => (self) => node.style.setProperty(name, self.progress.toFixed(3));
+    const sts = frames.map((f) => {
+        const set = put(f, '--dev');
+        return ScrollTrigger.create({ trigger: f, start: 'top 92%', end: 'center 58%', onUpdate: set, onRefresh: set });
+    });
+    const scan = put(el, '--scan');
+    sts.push(ScrollTrigger.create({ trigger: el, start: 'top 75%', end: 'bottom 35%', onUpdate: scan, onRefresh: scan }));
+    el.classList.add('is-developing');
+    return () => {
+        sts.forEach((t) => t.kill()); el.classList.remove('is-developing'); el.style.removeProperty('--scan');
+        frames.forEach((f) => f.style.removeProperty('--dev'));
     };
-    const push = (e) => {
-        const p = cards.find((q) => q.c === e.currentTarget.querySelector('.build__print'));
-        const r = p.c.getBoundingClientRect();
-        p.v += (e.clientX < r.left + r.width / 2 ? 1 : -1) * 0.9;
-    };
-    cards.forEach((p) => p.c.parentElement.addEventListener('mouseenter', push));
-    gsap.ticker.add(tick);
-    return () => { gsap.ticker.remove(tick); io.disconnect(); cards.forEach((p) => { p.c.parentElement.removeEventListener('mouseenter', push); gsap.set(p.c, { clearProps: 'transform' }); }); };
 });
 
 hook('[data-marquee]', (el) => {
