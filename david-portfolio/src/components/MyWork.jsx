@@ -13,7 +13,7 @@ const MyWork = () => (
             <ol className="builds__list" data-anim="stagger" data-spotlight>
                 {workItems.map((item) => (
                     <li key={item.id} className="build">
-                        <p className="build__tags">{item.tags.join(' · ')}</p>
+                        <div className="build__tags">{item.tags.map((tag) => <span key={tag} className="build__tag">{tag}</span>)}</div>
                         <h3 className="build__title">{item.title}</h3>
                     </li>
                 ))}

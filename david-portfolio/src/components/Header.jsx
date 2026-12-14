@@ -1,6 +1,6 @@
-import React, { useLayoutEffect, useRef } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { gsap } from '../motion/engine';
-import { dur, ease, stagger } from '../motion/tokens';
+import { dur, ease, stagger, noGPU } from '../motion/tokens';
 import { HERO_BACKDROP } from './heroBackdrop';
 
 import { ArrowUpRight, WhatsAppButton } from './SiteHeader';
@@ -44,6 +44,21 @@ const socials = [
  * index.html carries the same hero as static markup, so the intro (the page's largest
  * paint) shows before any script; the copy itself never fades in, for the same reason.
  */
+// The photo is the live site's picture at its address and alt (docs/redesign-rules.md rule 6), shown the way the
+// live site shows it: where the live site draws its portrait on a canvas (a graphics chip, motion allowed) this
+// is a painted box named "David Geha"; elsewhere (no GPU, reduced motion: Googlebot, the parity check) it is
+// the same <img> the live site falls back to.
+const plainPhoto = () => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || noGPU()) return true;
+    try { return !document.createElement('canvas').getContext('webgl2'); } catch { return true; }
+};
+const HeroPhoto = () => {
+    const [plain] = useState(plainPhoto);
+    return plain
+        ? <img className="hero__portrait" src="/david_transparent.webp" width="1049" height="1399" fetchPriority="high" decoding="async" alt="David Geha" />
+        : <div className="hero__portrait" role="img" aria-label="David Geha" />;
+};
+
 const Header = () => {
     const heroRef = useRef(null);
     const bgRef = useRef(null);
@@ -110,7 +125,7 @@ const Header = () => {
                 </h1>
 
                 <div className="hero__stage" ref={stageRef}>
-                    <img className="hero__portrait" src="/david_transparent.webp" width="1049" height="1399" fetchPriority="high" decoding="async" alt="David Geha" />
+                    <HeroPhoto />
                 </div>
 
                 <div className="hero__foot" ref={footRef}>

@@ -22,6 +22,7 @@ const About = () => (
                 <ol className="steps" data-anim="stagger">
                 {steps.map(({ num, label }) => (
                     <li className="steps__item" key={num}>
+                        <span className="steps__num">{num}</span>
                         <h3 className="steps__label">{label}</h3>
                     </li>
                 ))}

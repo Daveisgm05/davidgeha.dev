@@ -29,6 +29,7 @@ const Services = () => (
             <div className="services__rows" data-spot>
                 {services.map(({ num, title, text, href, page, cta }) => (
                     <article className="service" key={num}>
+                        <span className="service__num">{num}</span>
                         <h3 className="service__title" data-anim="bar">{title}</h3>
                         <div className="service__body">
                             <p className="service__text" data-anim="fade">{text}</p>
@@ -36,6 +37,11 @@ const Services = () => (
                         </div>
                     </article>
                 ))}
+            </div>
+            {/* the live site's decorative service picture (alt=""), kept in the page so pictures match
+                (docs/redesign-rules.md rule 6); this design shows no picture here */}
+            <div className="services__follower" aria-hidden="true">
+                <img src="/img/service-01-800.webp" alt="" width="800" height="600" loading="lazy" decoding="async" />
             </div>
         </div>
     </section>

@@ -13,12 +13,14 @@ const SelectedWork = () => (
         <div className="work__pin container" data-htrack-pin>
             <div className="work__head">
                 <h2 className="work__title" data-anim="lines">Selected Work</h2>
+                <span className="work__count">({projects.length})</span>
             </div>
 
             <div className="work__grid" data-htrack-track>
-                {projects.map((project) => (
+                {projects.map((project, i) => (
                     <article key={project.id} className="work-card">
                         <div className="work-card__bar">
+                            <span className="work-card__index">{String(i + 1).padStart(2, '0')}</span>
                             <h3 className="work-card__title">{project.title}</h3>
                             <span className="work-card__category">{project.category}</span>
                         </div>
