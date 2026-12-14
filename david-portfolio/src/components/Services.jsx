@@ -21,7 +21,6 @@ const Services = () => (
         <div className="container">
             <div className="services__head">
                 <div className="services__intro">
-                    <span className="services__eyebrow eyebrow">Services</span>
                     <h2 className="services__title" data-anim="lines">AI consulting &amp; AI solutions in Lebanon</h2>
                 </div>
 
@@ -39,7 +38,6 @@ const Services = () => (
             <div className="services__rows" data-spot>
                 {services.map(({ num, title, text, href, page, cta }, i) => (
                     <article className="service" key={num} data-row-image={PICTURES[i % PICTURES.length]}>
-                        <span className="service__num">{num}</span>
                         <h3 className="service__title" data-anim="bar">{title}</h3>
                         <div className="service__body">
                             <p className="service__text" data-anim="fade">{text}</p>

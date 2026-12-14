@@ -7,7 +7,6 @@ const Faq = () => (
     <section className="faq section-pad" id="faq">
         <div className="container faq__grid">
             <div className="faq__intro">
-                <span className="faq__eyebrow eyebrow">FAQ</span>
                 <h2 className="faq__title" data-anim="lines">Working with an AI consultant in Lebanon</h2>
             </div>
 
