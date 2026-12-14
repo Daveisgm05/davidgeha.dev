@@ -115,7 +115,7 @@ img.hero__portrait { background: none; }
    along the sides (P73 × P74). The film is developed in the room's red safelight: drawn in grey, then
    coloured by the lamp (a colour blend), with the dark of the room closing in at the edges. */
 .work { position: relative; margin-top: var(--void); }
-.work__stage { position: relative; height: 900svh; }
+.work__stage { position: relative; height: 1100svh; }
 /* the hand-over: About sits under the stage's last screen; the stage's screen is a window onto it (media.js → enterScreen) */
 .work:has(.is-entering) { position: relative; z-index: 1; pointer-events: none; }
 .work:has(.is-entering) .work__sticky { pointer-events: auto; }
@@ -124,12 +124,16 @@ img.hero__portrait { background: none; }
 .work__veil { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; background: var(--room); }
 .work__sticky { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate; }
 .work__film { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -3; }
+/* while the prints pass, the film steps back: soft focus and less light, so the prints read as the foreground
+   (--depth, written by the fly-past: 0 while the lid opens and on the approach, 1 under the prints) */
+.work__film { filter: blur(calc(var(--depth, 0) * 7px)) brightness(calc(1 - var(--depth, 0) * 0.5)); }
+@media (max-width: 760px), (hover: none) { .work__film { filter: brightness(calc(1 - var(--depth, 0) * 0.55)); } }
 /* the dark of the room closing in at the edges, and the page's dark above and below the stage */
 .work__sticky::before {
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: var(--vignette, 1);
   background:
     radial-gradient(ellipse 75% 70% at 50% 50%, rgba(8, 4, 6, 0) 55%, rgba(8, 4, 6, 0.85) 100%),
-    linear-gradient(to bottom, var(--room) 0%, rgba(8, 4, 6, 0) 20%, rgba(8, 4, 6, 0) 80%, var(--room) 100%);
+    linear-gradient(to bottom, var(--room) 0%, rgba(8, 4, 6, 0.55) 14%, rgba(8, 4, 6, 0) 30%, rgba(8, 4, 6, 0) 80%, var(--room) 100%);
 }
 .work__head {
   position: relative; z-index: 3;
@@ -165,7 +169,8 @@ img.hero__portrait { background: none; }
   --p: var(--flypast-p, 0); --side: -1;
   position: absolute; left: 50%; top: 52%; width: clamp(18rem, 30vw, 32rem);
   transform: translate(-50%, -50%) translate3d(calc(var(--side) * 32vw), 0, calc(-500px + var(--p) * 700px));
-  opacity: min(1, calc(var(--p) * 4), calc((1 - var(--p)) * 4));
+  /* far away a print is not yet there: it appears a quarter of the way in, so only the near ones show */
+  opacity: clamp(0, min(calc((var(--p) - 0.22) * 5), calc((1 - var(--p)) * 5)), 1);
   z-index: calc(20 - var(--i));
   will-change: transform, opacity; pointer-events: auto;
 }
@@ -179,7 +184,7 @@ img.hero__portrait { background: none; }
 .work__scene.is-static ~ .work__frame { display: none; }
 
 @media (max-width: 760px) {
-  .work__stage { height: 960svh; }
+  .work__stage { height: 1150svh; }
   .work__scene.is-flying .work-card { width: min(78vw, 20rem); transform: translate(-50%, -50%) translate3d(calc(var(--side) * 40vw), 0, calc(-500px + var(--p) * 700px)); top: 58%; }
   .work__head { flex-wrap: wrap; }
 }
@@ -347,7 +352,7 @@ img.hero__portrait { background: none; }
 .faq__icon { position: relative; width: 2.25rem; height: 2.25rem; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--line-strong); transition: transform var(--dur-md) var(--ease-brand), background-color var(--dur-md) var(--ease-brand); }
 .faq__icon::before, .faq__icon::after { content: ''; position: absolute; left: 50%; top: 50%; width: 0.75rem; height: 1.5px; background: currentColor; transform: translate(-50%, -50%); }
 .faq__icon::after { transform: translate(-50%, -50%) rotate(90deg); }
-.faq__item[open]:not(.is-closing) .faq__icon { transform: rotate(45deg); background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 20px rgba(217, 49, 52, 0.45); }
+.faq__item[open]:not(.is-closing) .faq__icon { transform: rotate(45deg); background: var(--glass-red); -webkit-backdrop-filter: blur(12px) saturate(180%); backdrop-filter: blur(12px) saturate(180%); color: #fff; box-shadow: var(--glass-red-edge), 0 0 20px rgba(217, 49, 52, 0.45); }
 .faq__answer { padding: 0 3rem 1.75rem 0; color: var(--muted); line-height: 1.75; }
 @media (max-width: 900px) {
   .faq__grid { grid-template-columns: minmax(0, 1fr); }

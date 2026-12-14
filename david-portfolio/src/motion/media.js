@@ -14,6 +14,30 @@ import { whenNear } from './gl.js';
 const XL_PX = 2000;
 const WINDOW = 8;   // decoded frames kept either side of the playhead
 const DITHER = 6;   // ± grey levels of the fixed noise laid over each frame (soft-light): ≈ ±3 levels in the darks
+// The film's pace along the stage: data-sequence-map "p:frame, …" (stage progress → frame, linear between
+// the points), so one stage can give the lid its own beat, slow the film under the prints and keep the
+// approach for the end. Without it the film runs evenly over [0, data-sequence-end].
+const filmMap = (el, total) => {
+    const raw = el.dataset.sequenceMap;
+    if (!raw) { const END = parseFloat(el.dataset.sequenceEnd) || 1; return [[0, 0], [END, total - 1]]; }
+    return raw.split(',').map((pair) => pair.split(':').map(Number));
+};
+export const frameAt = (el, total, p) => {
+    const m = filmMap(el, total);
+    if (p <= m[0][0]) return m[0][1];
+    for (let i = 1; i < m.length; i++) {
+        if (p <= m[i][0]) { const [p0, f0] = m[i - 1], [p1, f1] = m[i]; return f0 + ((p - p0) / (p1 - p0)) * (f1 - f0); }
+    }
+    return m[m.length - 1][1];
+};
+export const progressAt = (el, total, f) => {
+    const m = filmMap(el, total);
+    for (let i = 1; i < m.length; i++) {
+        if (f <= m[i][1]) { const [p0, f0] = m[i - 1], [p1, f1] = m[i]; return p0 + ((f - f0) / (f1 - f0 || 1)) * (p1 - p0); }
+    }
+    return m[m.length - 1][0];
+};
+
 export function sequence(el) {
     const canvas = el.querySelector('[data-sequence-canvas]');
     const ctx = canvas.getContext('2d');
@@ -116,8 +140,6 @@ export function sequence(el) {
         return () => { stop(); window.removeEventListener('resize', fit); };
     }
 
-    // the film can end before the stage does (data-sequence-end): the rest of the stage is the walk into the screen
-    const END = parseFloat(el.dataset.sequenceEnd) || 1;
     let st;
     // the film is never part of the first load (docs/redesign-rules.md rule 10, page weight): it starts
     // downloading on the visitor's first scroll, touch or key, once the stage is near
@@ -142,7 +164,7 @@ export function sequence(el) {
     });
     st = ScrollTrigger.create({
         trigger: el, start: 'top top', end: 'bottom bottom', scrub: 0.4,
-        onUpdate: (self) => draw(Math.round(Math.min(1, self.progress / END) * (total - 1))),
+        onUpdate: (self) => draw(Math.round(frameAt(el, total, self.progress))),
     });
     // before the stage pins, ease the first frames in as it rises (no dead first screen)
     const ro = new ResizeObserver(fit);
@@ -162,29 +184,41 @@ export function flypast(el) {
     const cards = [...el.querySelectorAll('[data-flypast-card]')];
     const track = el.closest('[data-flypast-track]') || el.closest('[data-sequence]') || el.parentElement;
     if (reduced() || lowTier()) { el.classList.add('is-static'); return () => el.classList.remove('is-static'); }
-    const FLIGHT = 4; // slots per card's flight (the library's 3, lengthened: each print stays on screen longer)
-    const END = parseFloat(track.dataset.sequenceEnd) || 1;
+    const FLIGHT = 3; // slots per card's flight: with the CSS opacity curve, about one print in full view at a time
+    // the prints fly inside a window of the stage (data-flypast-from / -to), not over all of it: the film has
+    // its own beats before (the lid opens alone) and after (the approach into the screen)
+    const FROM = parseFloat(track.dataset.flypastFrom ?? '0');
+    const TO = parseFloat(track.dataset.flypastTo ?? (track.dataset.sequenceEnd || '1'));
     const slots = Math.max(cards.length + FLIGHT - 1, parseInt(el.dataset.flypastSlots, 10) || 8);
     cards.forEach((c, i) => { c.dataset.flypastSide = i % 2 ? 'right' : 'left'; });
     const last = new Array(cards.length).fill(-1);
     // the frame counter ([data-flypast] ~ .work__frame and the like) reads the card nearest the viewer
     const counter = el.parentElement.querySelector('.work__frame');
     counter?.style.setProperty('--total', cards.length);
-    const write = (p) => {
+    const stage = el.parentElement;   // --depth: the film drops back (soft focus, darker) while the prints pass
+    const smooth = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+    let lastDepth = -1;
+    const write = (raw) => {
+        const p = Math.max(0, Math.min(1, (raw - FROM) / (TO - FROM)));
         cards.forEach((c, i) => {
             const v = Math.round(Math.min(1, Math.max(0, (p * slots - i) / FLIGHT)) * 1000) / 1000;
             if (v !== last[i]) { last[i] = v; c.style.setProperty('--flypast-p', v); }
         });
         // card i is nearest (scale 1) at p ≈ (i + 0.714 × FLIGHT) / slots
         counter?.style.setProperty('--n', Math.min(cards.length, Math.max(1, Math.round(p * slots - FLIGHT * 0.714) + 1)));
+        const depth = Math.round(Math.min(smooth((raw - FROM + 0.04) / 0.07), 1 - smooth((raw - TO + 0.06) / 0.07)) * 100) / 100;
+        if (depth !== lastDepth) { lastDepth = depth; stage.style.setProperty('--depth', depth); }
     };
     el.classList.add('is-flying');
     const st = ScrollTrigger.create({
         trigger: track, start: 'top top', end: 'bottom bottom',
-        onUpdate: (self) => write(Math.min(1, self.progress / END)), onRefresh: (self) => write(Math.min(1, self.progress / END)),
+        onUpdate: (self) => write(self.progress), onRefresh: (self) => write(self.progress),
     });
     write(0);
-    return () => { st.kill(); el.classList.remove('is-flying'); cards.forEach((c) => c.style.removeProperty('--flypast-p')); };
+    return () => {
+        st.kill(); el.classList.remove('is-flying'); stage.style.removeProperty('--depth');
+        cards.forEach((c) => c.style.removeProperty('--flypast-p'));
+    };
 }
 
 // ------------------------------------------------------------------ into the screen
@@ -207,12 +241,11 @@ export function enterScreen(el, gsap) {
     const scene = el.querySelector('[data-flypast]');   // the prints: they leave as the screen lights up
     if (!canvas || !next || reduced() || lowTier()) return () => {};
     el.classList.add('is-entering');
-    const END = parseFloat(el.dataset.sequenceEnd) || 1;
     const LIFT = parseFloat(el.dataset.sequenceLift ?? '0.17');
     const total = parseInt(el.dataset.frames, 10);
     const FROM = parseInt(el.dataset.screenFrom, 10) || 0;
     const ON0 = FROM + 12, ON1 = total - 14;         // frames over which the screen switches on
-    const GROW = END * (ON1 / (total - 1));           // and the growth starts as it's fully on, while the film still runs
+    const GROW = progressAt(el, total, ON1);          // and the growth starts as it's fully on, while the film still runs
     const FADE0 = FROM + 2, FADE1 = FROM + 14;        // and over which the heading and frame count leave
     const phone = () => window.matchMedia('(max-width: 760px)').matches;
     const track = () => JSON.parse((phone() && el.dataset.screenTrackPhone) || el.dataset.screenTrack);
@@ -232,7 +265,7 @@ export function enterScreen(el, gsap) {
 
     const paint = () => {
         const W = canvas.clientWidth, H = canvas.clientHeight;
-        const fp = Math.min(1, p / END) * (total - 1);                  // where the film is, continuously
+        const fp = frameAt(el, total, p);                               // where the film is, continuously
         const drawn = parseInt(el.dataset.frame ?? '0', 10);            // the frame on the canvas now
         const on = smooth((fp - ON0) / (ON1 - ON0));
         const g = p > GROW ? grow(clamp01((p - GROW) / (1 - GROW))) : 0;

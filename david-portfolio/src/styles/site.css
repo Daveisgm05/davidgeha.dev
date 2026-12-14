@@ -32,6 +32,13 @@
   --muted: #c4b1ab;   /* 10:1 on the room */
   --dim: #9c8780;     /* 6:1 on the room, 5.6:1 on cards */
   /* the accent: the red rim light */
+  --glass-red: linear-gradient(to bottom, rgba(255, 110, 104, 0.58) 0%, rgba(222, 48, 52, 0.52) 48%, rgba(170, 18, 28, 0.66) 100%);
+  --glass-red-hover: linear-gradient(to bottom, rgba(255, 126, 120, 0.7) 0%, rgba(232, 60, 64, 0.64) 48%, rgba(180, 22, 32, 0.74) 100%);
+  --glass-red-press: linear-gradient(to bottom, rgba(150, 16, 24, 0.55), rgba(201, 43, 46, 0.42));
+  --glass-red-edge: inset 0 1px 0 rgba(255, 228, 222, 0.75), inset 0 0 0 1px rgba(255, 168, 160, 0.42), inset 0 -14px 22px -14px rgba(60, 0, 6, 0.55);
+  --glass-red-edge-hover: inset 0 1px 0 rgba(255, 232, 226, 0.75), inset 0 0 0 1px rgba(255, 168, 162, 0.45), inset 0 -12px 20px -12px rgba(60, 0, 6, 0.5);
+  --glass-red-glow: 0 10px 34px -10px rgba(217, 49, 52, 0.7);
+  --glass-red-glow-hover: 0 14px 44px -10px rgba(236, 70, 72, 0.85);
   --accent: #c92b2e;  /* the lamp, a shade deeper: white on it 5.3:1 */
   --accent-ink: #ffffff;
   --accent-text: #f7787a; /* red as text on the room, 7:1 */
@@ -152,7 +159,6 @@ em { font-style: normal; }
   color: var(--paper);
   transition: background-color var(--dur-md) var(--ease-brand), color var(--dur-md) var(--ease-brand), box-shadow var(--dur-md) var(--ease-brand);
 }
-.btn:hover, .contact__button:hover, .nav__cta:hover, .hero__btn:hover { background: var(--accent); color: var(--accent-ink); }
 .btn svg, .nav__cta svg, .hero__btn svg, .contact__button svg { flex: none; transition: transform var(--dur-md) var(--ease-brand); }
 .btn:hover svg, .nav__cta:hover svg, .hero__btn:hover svg { transform: rotate(45deg); }
 /* a band of light crosses the button on hover (transform only) */
@@ -165,41 +171,32 @@ em { font-style: normal; }
 .btn:hover::after, .contact__button:hover::after, .nav__cta:hover::after, .hero__btn:hover::after {
   transform: translateX(110%); transition: transform 0.9s var(--ease-brand);
 }
-/* WhatsApp: the red one, glossy: a lit top half, a soft shine near the top edge, a darker base,
-   a bright rim on top and a red glow under it (the hover sweep still crosses it) */
-.hero__btn--primary, .contact__button:not(.contact__button--ghost) {
-  color: var(--accent-ink);
-  background-color: var(--accent);
-  background-image: linear-gradient(to bottom, #e2474a 0%, #cf3033 48%, #b8222a 52%, #a51d24 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 214, 205, 0.55),
-    inset 0 -2px 6px rgba(70, 0, 6, 0.45),
-    0 0 0 1px rgba(120, 12, 16, 0.9),
-    0 10px 36px -8px rgba(217, 49, 52, 0.7);
-  text-shadow: 0 1px 1px rgba(80, 0, 6, 0.45);
+/* Red glass: the lamp's red as tinted glass, one recipe for every red component. A translucent red that
+   blurs and warms what's behind it, a bright rim along the top, a fine light edge all round, a soft sheen on
+   the upper half and a red glow beneath. The hover sweep still crosses it. */
+.hero__btn--primary, .contact__button:not(.contact__button--ghost),
+.btn:hover, .contact__button:not(.contact__button--ghost):hover, .nav__cta:hover, .hero__btn:not(.hero__btn--ghost):hover {
+  color: #fff;
+  background: var(--glass-red);
+  -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%);
+  box-shadow: var(--glass-red-edge), var(--glass-red-glow);
+  text-shadow: 0 1px 2px rgba(60, 0, 6, 0.4);
 }
-.hero__btn--primary::before, .contact__button:not(.contact__button--ghost)::before::before {
+.hero__btn--primary::before, .contact__button:not(.contact__button--ghost)::before {
   content: ""; position: absolute; z-index: -1; pointer-events: none;
-  left: 6%; right: 6%; top: 2px; height: 48%;
-  border-radius: 999px 999px 40% 40% / 999px 999px 100% 100%;
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.06));
+  inset: 1px 1px 50% 1px; border-radius: 999px 999px 40% 40% / 999px 999px 100% 100%;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0.02));
   transition: opacity var(--dur-md) var(--ease-brand);
 }
-.hero__btn--primary:hover, .contact__button:not(.contact__button--ghost):hover:hover {
-  color: var(--accent-ink);
-  background-color: #b9241f;
-  background-image: linear-gradient(to bottom, #ef5558 0%, #d93639 48%, #c0262c 52%, #ab1f26 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 224, 216, 0.7),
-    inset 0 -2px 6px rgba(70, 0, 6, 0.4),
-    0 0 0 1px rgba(120, 12, 16, 0.9),
-    0 14px 44px -8px rgba(241, 75, 78, 0.8);
+.hero__btn--primary:hover, .contact__button:not(.contact__button--ghost):hover {
+  background: var(--glass-red-hover);
+  box-shadow: var(--glass-red-edge-hover), var(--glass-red-glow-hover);
 }
-.hero__btn--primary:active, .contact__button:not(.contact__button--ghost):active:active {
-  background-image: linear-gradient(to bottom, #b8222a 0%, #c42b2f 100%);
-  box-shadow: inset 0 2px 6px rgba(70, 0, 6, 0.55), 0 0 0 1px rgba(120, 12, 16, 0.9);
+.hero__btn--primary:active, .contact__button:not(.contact__button--ghost):active {
+  background: var(--glass-red-press);
+  box-shadow: inset 0 2px 8px rgba(60, 0, 6, 0.5), inset 0 0 0 1px rgba(255, 150, 144, 0.28);
 }
-.hero__btn--primary:active::before, .contact__button:not(.contact__button--ghost):active::before:active::before { opacity: 0.35; }
+.hero__btn--primary:active::before, .contact__button:not(.contact__button--ghost):active::before { opacity: 0.3; }
 
 .btn--ghost, .contact__button--ghost {
   background: transparent;
@@ -235,7 +232,7 @@ em { font-style: normal; }
   background: var(--text); color: var(--paper);
   transition: background-color var(--dur-md) var(--ease-brand);
 }
-.nav__logo:hover { background: var(--accent); color: var(--accent-ink); }
+.nav__logo:hover { background: var(--glass-red-hover); -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%); box-shadow: var(--glass-red-edge), var(--glass-red-glow); color: #fff; }
 /* "Available for new projects": a small live mark beside the logo (the live site's wording, kept) */
 .nav__status {
   grid-column: 1; grid-row: 1; justify-self: start; margin-left: 3.4rem;
