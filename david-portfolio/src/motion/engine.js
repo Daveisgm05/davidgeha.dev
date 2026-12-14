@@ -342,20 +342,27 @@ hook('[data-ribbon]', (el) => {
         if (path.style.strokeDashoffset !== off) path.style.strokeDashoffset = off;
     };
     layout(); draw();
-    const st = ScrollTrigger.create({ trigger: el, start: 'top bottom', end: () => `+=${el.clientHeight + window.innerHeight * 1.8}`, onUpdate: draw, onRefresh: () => { layout(); draw(); } });
-    return () => { st.kill(); path.style.removeProperty('stroke-dasharray'); path.style.removeProperty('stroke-dashoffset'); };
+    // like the Blu Edge ribbon: drawn from the live position on every frame; re-laid out on resize
+    let w = window.innerWidth, h = el.clientHeight;
+    const tick = () => {
+        if (window.innerWidth !== w || el.clientHeight !== h) { w = window.innerWidth; h = el.clientHeight; layout(); }
+        const r = el.getBoundingClientRect();
+        if (r.bottom > -50 && r.top < window.innerHeight + 50) draw();
+    };
+    gsap.ticker.add(tick);
+    return () => { gsap.ticker.remove(tick); path.style.removeProperty('stroke-dasharray'); path.style.removeProperty('stroke-dashoffset'); };
 });
 
 // The triptych (About). Desktop: the stage holds while the wings swing open on their hinges (0–28% of the
-// hold), then each panel's drawing plays in turn, left to right (28–100%), the thread underneath filling with
+// hold), then each panel's photo develops in turn, left to right (28–100%), the thread underneath filling with
 // them; once the last one has played, its rings keep beating on their own. Phones: no hold; each panel tips up
-// into place as it arrives and plays its drawing as it crosses the screen. The phrase the steps are about
+// into place as it arrives and develops its photo as it crosses the screen. The phrase the steps are about
 // ("run on their own") gets its red line as the statement arrives.
-// Reduced motion / low tier: open, every drawing complete, nothing held.
+// Reduced motion / low tier: open, every photo developed, nothing held.
 hook('[data-triptych]', (el) => {
     const panels = [...el.querySelectorAll('.tri__panel')];
     const thread = el.querySelector('.tri__thread');
-    const tasks = [...el.querySelectorAll('.tri__task.is-repeat')];
+    const photos = [...el.querySelectorAll('[data-photo]')];
     const mark = el.closest('section')?.querySelector('.about__mark');
     const clamp = (x) => Math.min(1, Math.max(0, x));
     const phone = window.matchMedia('(max-width: 760px)').matches;
@@ -367,20 +374,24 @@ hook('[data-triptych]', (el) => {
             panel.style.setProperty('--fold', `${fold.toFixed(2)}deg`);
             if (i !== 1 || phone) panel.style.opacity = (1 - (fold / (phone ? 70 : 100)) * 0.75).toFixed(3);
         }
-        if (i === 0) tasks.forEach((t) => t.classList.toggle('is-found', p * 5.4 > +t.dataset.row + 0.6));
+    };
+    // the photos load only when the stage is near (phones take the small size)
+    const load = () => {
+        const w = window.innerWidth * Math.min(window.devicePixelRatio || 1, 2) / (phone ? 1 : 3) > 500 ? 760 : 480;
+        photos.forEach((ph) => ph.style.setProperty('--photo', `url("${ph.dataset.photo}-${w}.webp")`));
     };
     const clear = () => {
         panels.forEach((pn) => { pn.style.removeProperty('--p'); pn.style.removeProperty('--fold'); pn.style.removeProperty('opacity'); });
         thread?.style.removeProperty('--thread');
-        tasks.forEach((t) => t.classList.remove('is-found'));
+        photos.forEach((ph) => ph.style.removeProperty('--photo'));
         el.classList.remove('is-running', 'is-static');
     };
     if (reduced() || lowTier()) {
         el.classList.add('is-static');
-        tasks.forEach((t) => t.classList.add('is-found'));
+        load();
         return clear;
     }
-    const sts = [];
+    const sts = [ScrollTrigger.create({ trigger: el, start: 'top bottom+=900', once: true, onEnter: load })];
     if (phone) {
         panels.forEach((pn, i) => {
             set(i, 0, 70);
@@ -401,8 +412,18 @@ hook('[data-triptych]', (el) => {
             thread?.style.setProperty('--thread', clamp((P - OPEN) / (1 - OPEN)).toFixed(4));
             el.classList.toggle('is-running', P > 0.985);
         };
-        paint(0);
-        sts.push(ScrollTrigger.create({ trigger: el, start: 'top top', end: 'bottom bottom', scrub: true, onUpdate: (self) => paint(self.progress) }));
+        // progress read live from the stage's position every frame (never a stored start/end that can go stale)
+        let last = -1;
+        const tick = () => {
+            const r = el.getBoundingClientRect(), span = el.offsetHeight - window.innerHeight;
+            if (r.bottom < -50 || r.top > window.innerHeight + 50) return;
+            const P = clamp(-r.top / Math.max(1, span));
+            if (Math.abs(P - last) < 0.0005) return;
+            last = P; paint(P);
+        };
+        paint(0); tick();
+        gsap.ticker.add(tick);
+        sts.push({ kill: () => gsap.ticker.remove(tick) });
     }
     let markT;
     if (mark) {
@@ -650,6 +671,19 @@ export function initMotion({ root = document, onLenis } = {}) {
     const refresh = () => ScrollTrigger.refresh();
     document.fonts?.ready.then(refresh);
     window.addEventListener('load', refresh, { once: true });
+    // re-measure whenever the page's height changes after init (late styles, images, lazy sections), or every
+    // scroll position measured before that would be off by the difference
+    let lastH = document.documentElement.scrollHeight, rt = 0;
+    const ro = new ResizeObserver(() => {
+        const h = document.documentElement.scrollHeight;
+        if (Math.abs(h - lastH) < 2) return;
+        lastH = h; clearTimeout(rt); rt = setTimeout(refresh, 150);
+    });
+    ro.observe(document.body);
+    // and once the first frame has painted and again a moment later (fonts and load can both settle before
+    // the stylesheet does, in development), so nothing keeps a position measured on an unstyled page
+    const raf = requestAnimationFrame(refresh), late = setTimeout(refresh, 700);
+    cleanups.push(() => { ro.disconnect(); clearTimeout(rt); cancelAnimationFrame(raf); clearTimeout(late); });
 
     return {
         lenis,
