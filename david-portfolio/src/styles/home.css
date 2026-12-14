@@ -190,6 +190,8 @@ img.hero__portrait { background: none; }
 }
 
 /* ---------------------------------------------------------------- about: one axis, the statement then the triptych */
+.about__statement { position: relative; isolation: isolate; overflow: clip; }
+.about__statement > .container { position: relative; z-index: 1; }
 .about__grid { display: grid; justify-items: center; text-align: center; gap: clamp(1.6rem, 3vw, 2.6rem); }
 .about__title { font-size: clamp(2.8rem, 1.2rem + 5vw, 6.6rem); max-width: 14ch; text-wrap: balance; }
 .about__text { color: var(--text); font-size: clamp(1.2rem, 1.05rem + 0.6vw, 1.7rem); line-height: 1.5; letter-spacing: -0.02em; font-weight: 500; max-width: 44rem; text-wrap: pretty; }

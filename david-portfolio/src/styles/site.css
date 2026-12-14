@@ -374,9 +374,9 @@ html:not(.motion) .marquee__track { animation: marquee-css 60s linear infinite; 
 /* ---------------------------------------------------------------- the P5 bar's plate and the drawn flow lines */
 [data-anim="bar"] { position: relative; }
 .bar-plate { position: absolute; inset: 0; background: var(--rim); transform-origin: right; pointer-events: none; }
-.flowline { position: relative; height: 100svh; margin-block: 0 -10svh; pointer-events: none; z-index: 0; }
+/* the ribbon runs behind its section's content, never in a band of its own */
+.flowline { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 .flowline svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-@media (max-width: 760px) { .flowline { height: 75svh; margin-block: 0 -6svh; } }
 
 /* ---------------------------------------------------------------- reveals: words rise out of a mask (engine: linesTimeline) */
 .tk { display: inline-block; overflow: clip; vertical-align: top; padding-bottom: 0.14em; margin-bottom: -0.14em; }

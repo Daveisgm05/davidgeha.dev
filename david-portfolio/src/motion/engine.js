@@ -308,7 +308,7 @@ hook('[data-anim="stagger"]', (el) => {
 
 // The ribbon (between sections): a thick red band, mostly vertical, with one loop. Width and draw-on as in the
 // Blu Edge build: half-width 0.008 × the viewport diagonal (× 2 at ≤ 540 px wide, × 1 at ≥ 1920 px), drawn on
-// with quadInOut over 1.3 screens (here from when the zone enters, since this zone is one screen tall). The path is in fractions
+// with quadInOut from when the zone's top is at 40% of the screen, over 1.3 screens. It runs behind About's statement. The path is in fractions
 // of the zone (x of its width, y of its height); shape "b" is its mirror. Reduced motion: drawn in full.
 const RIBBON = [
     [0.80, 0.03],
@@ -337,7 +337,7 @@ hook('[data-ribbon]', (el) => {
     };
     const draw = () => {
         const vh = window.innerHeight, top = el.getBoundingClientRect().top;
-        const show = reduced() ? 1 : quadInOut(Math.min(1, Math.max(0, (0.95 * vh - top) / (1.3 * vh))));
+        const show = reduced() ? 1 : quadInOut(Math.min(1, Math.max(0, (0.4 * vh - top) / (1.3 * vh))));
         const off = (len * (1 - show)).toFixed(1);
         if (path.style.strokeDashoffset !== off) path.style.strokeDashoffset = off;
     };

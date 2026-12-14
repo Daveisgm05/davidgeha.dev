@@ -9,7 +9,6 @@ import Services from './components/Services';
 import Faq from './components/Faq';
 import MyWork from './components/MyWork';
 import Contact from './components/Contact';
-import FlowLine from './components/FlowLine';
 
 function App() {
   // One engine for the whole page: smooth scroll, the data-* hooks and their cleanup.
@@ -25,13 +24,11 @@ function App() {
       <main>
         <Header />
         <Marquee />
-        <FlowLine shape="a" />
         <SelectedWork />
         <About />
         <Services />
         <MyWork />
         <Faq />
-        <FlowLine shape="b" />
         <Contact />
       </main>
     </div>

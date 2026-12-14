@@ -1,5 +1,6 @@
 import React from 'react';
 import { aboutText, aboutTitle, processSteps as steps } from '../content/about.js';
+import FlowLine from './FlowLine';
 
 /**
  * About (inspired: C11's principle, a row of three that settles centre-first and then spreads, made from the
@@ -69,6 +70,7 @@ const ART = [Find, Build, Scale];
 const About = () => (
     <section className="about" id="about">
         <div className="about__statement section-pad">
+            <FlowLine shape="a" />
             <div className="container about__grid">
                 <h2 className="about__title" data-anim="lines">{aboutTitle}</h2>
 
