@@ -296,25 +296,25 @@ a.nav__status:hover { color: var(--text); }
   .nav__status { margin-left: 3.1rem; font-size: 0.68rem; }
 }
 
-/* ---------------------------------------------------------------- marquee: the tools, drifting slowly past */
+/* ---------------------------------------------------------------- marquee: the tools, one quiet line drifting past
+   (the words stay on every page for search engines and the SEO engine; the look is only a thin line of text) */
 .marquee {
-  /* a band of the lamp's light laid slightly across the page */
   position: relative; overflow: hidden;
-  width: 106%; margin-left: -3%;
-  padding: clamp(1.1rem, 2.2vw, 1.8rem) 0;
-  transform: rotate(-2deg);
-  background: linear-gradient(90deg, #a8211f 0%, var(--red) 18%, var(--coral) 38%, #e8603f 55%, var(--amber) 74%, #e4a985 90%, var(--rose) 100%);
-  box-shadow: 0 0 60px rgba(217, 49, 52, 0.35);
+  padding: 1.1rem 0;
+  border-block: 1px solid var(--line);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
 }
 .marquee__track { display: flex; width: max-content; will-change: transform; }
 .marquee__item {
-  padding-right: clamp(2rem, 4vw, 4rem);
-  font-size: clamp(1.75rem, 1rem + 2.6vw, 3.5rem);
-  letter-spacing: -0.03em; line-height: 1; white-space: nowrap;
-  font-weight: 700;
-  color: var(--room);
+  display: inline-flex; align-items: center;
+  font-size: var(--text-sm); line-height: 1; white-space: nowrap;
+  color: var(--muted);
 }
-.marquee__item:nth-child(even) { color: transparent; -webkit-text-stroke: 1.5px rgba(8, 4, 6, 0.75); }
+.marquee__item::after {
+  content: ''; width: 4px; height: 4px; border-radius: 50%; background: var(--accent);
+  margin-inline: clamp(1.25rem, 2.5vw, 2rem);
+}
 html:not(.motion) .marquee__track { animation: marquee-css 60s linear infinite; }
 @keyframes marquee-css { to { transform: translateX(-50%); } }
 
