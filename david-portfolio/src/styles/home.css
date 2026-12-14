@@ -109,45 +109,79 @@ img.hero__portrait { background: none; }
   .hero__actions .hero__btn { flex: 1 1 12rem; justify-content: center; }
 }
 
-/* ---------------------------------------------------------------- selected work: a pinned sideways gallery */
-.work { position: relative; padding-top: var(--void); }
-.work__head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: clamp(2.5rem, 6vw, 4rem); }
-.work__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(3rem, 8vw, 4.5rem); }
-.work-card { display: flex; flex-direction: column; gap: 1.1rem; }
+/* ---------------------------------------------------------------- selected work: the film and the fly-past
+   The stage holds for its length while the laptop film scrubs in the middle and the prints fly past
+   along the sides (P73 × P74). The film is developed in the room's red safelight: drawn in grey, then
+   coloured by the lamp (a colour blend), with the dark of the room closing in at the edges. */
+.work { position: relative; margin-top: var(--void); }
+.work__stage { position: relative; height: 900svh; }
+.work__film { will-change: transform; }
+.work__veil { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; background: var(--room); }
+.work__sticky { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate; }
+.work__film { position: absolute; inset: 0; width: 100%; height: 100%; filter: grayscale(1) brightness(0.92); z-index: -3; }
+/* the safelight colours the grey film: a colour blend keeps the film's light and takes the lamp's hue */
+.work__grade {
+  position: absolute; inset: 0; z-index: -2; pointer-events: none; mix-blend-mode: color; opacity: 0.78;
+  background: radial-gradient(ellipse 70% 70% at 50% 45%, #e0383b, #8a161a 75%);
+}
+/* the dark of the room closing in at the edges, and the page's dark above and below the stage */
+.work__sticky::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(ellipse 75% 70% at 50% 50%, rgba(8, 4, 6, 0) 55%, rgba(8, 4, 6, 0.85) 100%),
+    linear-gradient(to bottom, var(--room) 0%, rgba(8, 4, 6, 0) 20%, rgba(8, 4, 6, 0) 80%, var(--room) 100%);
+}
+.work__head {
+  position: relative; z-index: 3;
+  display: flex; align-items: baseline; gap: 1rem;
+  padding-top: calc(var(--nav-h) + clamp(1.5rem, 4svh, 3rem));
+}
+.work__frame {
+  /* the frame counter: "FRAME 03 / 06", drawn by CSS counters (no page text) */
+  position: absolute; right: var(--pad); bottom: clamp(1.25rem, 4svh, 2.5rem); z-index: 3;
+  font-size: var(--text-xs); letter-spacing: 0.12em; color: var(--muted); font-variant-numeric: tabular-nums;
+  counter-reset: n var(--n, 1) t var(--total, 6);
+}
+.work__frame::before { content: "FRAME " counter(n, decimal-leading-zero) " / " counter(t, decimal-leading-zero); }
+.work__frame::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 0.6rem; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); vertical-align: middle; animation: dot-ping 2.4s var(--ease-out) infinite; }
+
+/* the prints */
+.work-card { display: flex; flex-direction: column; gap: 0.8rem; }
 .work-card__media {
   order: -1; /* the picture shows first; in the page's text the title still comes first */
-  position: relative; overflow: hidden; border-radius: var(--radius);
-  aspect-ratio: 4 / 3; background: var(--paper-2);
+  position: relative; overflow: hidden; border-radius: 4px;
+  aspect-ratio: 4 / 3; background: #1a0a0c;
+  box-shadow: 0 0 0 6px #f1e9e4, 0 30px 60px rgba(0, 0, 0, 0.55); /* the print's white border */
 }
 .work-card__media img { width: 100%; height: 100%; object-fit: cover; }
-/* hover: the lamp's light rises through the picture from below */
-.work-card__media::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
-  background: linear-gradient(to top, rgba(217, 49, 52, 0.5), rgba(169, 94, 56, 0.22) 45%, rgba(8, 4, 6, 0) 85%);
-  clip-path: ellipse(100% 0% at 50% 100%);
-  transition: clip-path var(--dur-lg) var(--ease-brand);
-}
-.work-card:hover .work-card__media::after { clip-path: ellipse(100% 120% at 50% 100%); }
-.work-card__bar { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; }
-.work-card__title { font-size: clamp(1.3rem, 1.05rem + 0.8vw, 2rem); font-weight: 650; letter-spacing: -0.035em; transition: color var(--dur-xs) var(--ease-out); }
-.work-card:hover .work-card__title { color: var(--accent); }
-.work-card__category { color: var(--dim); font-size: var(--text-sm); }
-.work__progress { display: none; }
+.work-card__bar { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 0.2rem 0.8rem; padding-top: 0.5rem; }
+.work-card__index { grid-row: 1 / 3; }
+.work-card__title { font-size: clamp(1.05rem, 0.95rem + 0.5vw, 1.45rem); font-weight: 650; letter-spacing: -0.03em; line-height: 1.2; text-wrap: balance; }
+.work-card__category { grid-column: 2; color: var(--dim); font-size: var(--text-sm); }
 
-@media (min-width: 901px) {
-  .work { padding-top: 0; margin-top: var(--void); }
-  .work__pin { display: flex; flex-direction: column; justify-content: center; }
-  .work.is-tracking .work__pin { position: sticky; top: 0; height: 100svh; padding-top: var(--nav-h); }
-  .work__grid {
-    display: flex; gap: clamp(1.5rem, 3vw, 3rem);
-    margin-right: calc(var(--pad) * -1); padding-right: var(--pad);
-    overflow: visible; will-change: transform;
-  }
-  .work-card { flex: 0 0 clamp(22rem, 38vw, 40rem); }
-  .work-card:nth-child(even) { margin-top: clamp(2rem, 6svh, 4rem); }
-  .work.is-tracking .work-card__media { aspect-ratio: auto; height: min(52svh, 30rem); }
-  .work__progress { display: block; position: relative; height: 2px; margin-top: clamp(1.5rem, 4svh, 3rem); background: var(--line); border-radius: 2px; overflow: hidden; }
-  .work__progress span { position: absolute; inset: 0; background: var(--rim); transform: scaleX(0); transform-origin: left; }
+/* the flight (P74): the engine writes --flypast-p per card, CSS owns the transform and the opacity */
+.work__scene { position: absolute; inset: 0; z-index: 2; perspective: 250px; perspective-origin: 50% 52%; transform-style: preserve-3d; pointer-events: none; }
+.work__scene.is-flying .work-card {
+  --p: var(--flypast-p, 0); --side: -1;
+  position: absolute; left: 50%; top: 52%; width: clamp(18rem, 30vw, 32rem);
+  transform: translate(-50%, -50%) translate3d(calc(var(--side) * 32vw), 0, calc(-500px + var(--p) * 700px));
+  opacity: min(1, calc(var(--p) * 4), calc((1 - var(--p)) * 4));
+  z-index: calc(20 - var(--i));
+  will-change: transform, opacity; pointer-events: auto;
+}
+.work__scene.is-flying .work-card[data-flypast-side="right"] { --side: 1; }
+.work__scene.is-flying .work-card:hover .work-card__title { color: var(--accent); }
+
+/* reduced motion / low tier: no flight, no film run: the prints as a grid over the still frame */
+.work__stage:has(.is-static) { height: auto; }
+.work__stage:has(.is-static) .work__sticky { position: relative; height: auto; overflow: visible; padding-bottom: var(--void); }
+.work__scene.is-static { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 3rem 2rem; padding: 3rem var(--pad) 0; max-width: var(--max); margin: 0 auto; }
+.work__scene.is-static ~ .work__frame { display: none; }
+
+@media (max-width: 760px) {
+  .work__stage { height: 960svh; }
+  .work__scene.is-flying .work-card { width: min(78vw, 20rem); transform: translate(-50%, -50%) translate3d(calc(var(--side) * 40vw), 0, calc(-500px + var(--p) * 700px)); top: 58%; }
+  .work__head { flex-wrap: wrap; }
 }
 
 /* ---------------------------------------------------------------- about: the statement and the process rail */
@@ -156,28 +190,37 @@ img.hero__portrait { background: none; }
 .about__text { color: var(--text); font-size: clamp(1.25rem, 1.05rem + 0.75vw, 1.85rem); line-height: 1.45; letter-spacing: -0.02em; font-weight: 500; max-width: 42rem; padding-top: 0.6em; }
 .about__more { white-space: nowrap; }
 
-.steps-wrap { position: relative; margin-top: clamp(5rem, 11vw, 9rem); }
-.steps__line { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--line); border-radius: 2px; overflow: hidden; }
-.steps__line span { position: absolute; inset: 0; background: var(--rim); transform-origin: left; }
-html:not(.motion) .steps__line span { transform: none; }
-.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.5rem, 4vw, 4rem); }
-.steps__item { position: relative; padding-top: clamp(2rem, 4vw, 3rem); }
-/* a short upright tick where each step meets the line */
-.steps__item::before { content: ""; position: absolute; left: 0; top: -0.6rem; width: 2px; height: 1.4rem; background: var(--coral); box-shadow: 0 0 18px rgba(241, 75, 78, 0.7); }
-.steps__item:nth-child(2)::before { background: var(--amber); box-shadow: 0 0 18px rgba(216, 132, 63, 0.7); }
-.steps__item:nth-child(3)::before { background: var(--rose); box-shadow: 0 0 18px rgba(228, 187, 173, 0.6); }
-.steps__label { font-size: clamp(1.4rem, 1.1rem + 1vw, 2.2rem); font-weight: 650; letter-spacing: -0.04em; line-height: 1.1; }
+.steps-wrap {
+  position: relative; margin-top: clamp(5rem, 11vw, 9rem);
+  display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 2rem clamp(2rem, 6vw, 6rem);
+}
+/* the aperture: holds while the steps pass */
+.aperture { position: sticky; top: calc(50svh - min(19vw, 15rem)); align-self: start; width: min(38vw, 30rem); aspect-ratio: 1; }
+.aperture svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 60px rgba(217, 49, 52, 0.35)); }
+.aperture__plate { fill: #160709; }
+.aperture__blades line { stroke: rgba(241, 233, 228, 0.18); stroke-width: 0.8; }
+.aperture__rim { fill: none; stroke: rgba(241, 233, 228, 0.22); stroke-width: 1; }
+.aperture__ring { fill: none; stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: 1 7.33; opacity: 0.7; transform-box: fill-box; transform-origin: center; }
+.steps { display: grid; }
+.steps__item { min-height: 52svh; display: flex; flex-direction: column; justify-content: center; gap: 0.75rem; border-top: 1px solid var(--line); transition: opacity var(--dur-md) var(--ease-out); }
+.steps__num {
+  font-size: clamp(4.5rem, 3rem + 6vw, 10rem) !important; font-weight: 700; line-height: 0.9; letter-spacing: -0.05em !important;
+  color: transparent !important; -webkit-text-stroke: 1.5px rgba(241, 75, 78, 0.55);
+  transition: color var(--dur-md) var(--ease-out), -webkit-text-stroke-color var(--dur-md) var(--ease-out), text-shadow var(--dur-md) var(--ease-out);
+}
+.steps__label { font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.8rem); font-weight: 650; letter-spacing: -0.04em; line-height: 1.05; }
+.steps.is-spot .steps__item { opacity: 0.38; }
+.steps.is-spot .steps__item.is-on { opacity: 1; }
+.steps__item.is-on .steps__num { color: var(--accent) !important; -webkit-text-stroke-color: var(--accent); text-shadow: 0 0 40px rgba(217, 49, 52, 0.55); }
 @media (max-width: 900px) {
-  .about__grid, .steps { grid-template-columns: minmax(0, 1fr); }
-  .steps__line { right: auto; bottom: 0; width: 2px; height: auto; }
-  .steps__line span { transform-origin: top; }
-  .steps__item { padding: 0 0 0 1.75rem; }
-  .steps__item::before { left: -0.6rem; top: 0.35rem; width: 1.4rem; height: 2px; }
+  .about__grid, .steps-wrap { grid-template-columns: minmax(0, 1fr); }
+  .aperture { position: relative; top: auto; width: min(56vw, 15rem); justify-self: center; }
+  .steps__item { min-height: 40svh; }
 }
 
 /* ---------------------------------------------------------------- services: the head holds, the rows pass, one is lit */
 .services .container { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 2rem clamp(2rem, 6vw, 6rem); align-items: start; }
-.services__head { display: grid; gap: 1.5rem; position: sticky; top: calc(var(--nav-h) + 2rem); }
+.services__head { display: grid; gap: 1.5rem; align-self: stretch; align-content: start; }
 .services__intro { display: grid; gap: 1rem; }
 .services__eyebrow { color: var(--accent); font-weight: 500; }
 .services__lead { color: var(--muted); font-size: var(--text-md); line-height: 1.7; max-width: 34rem; display: grid; gap: 0.5rem; justify-items: start; }
@@ -202,28 +245,66 @@ html:not(.motion) .steps__line span { transform: none; }
 .services__rows.is-spot .service.is-on .service__title { color: var(--text); transform: translateX(0.4rem); }
 .services__rows.is-spot .service.is-on .service__text { color: var(--muted); }
 .service.is-on::before, .service:hover::before { transform: scaleX(1); }
+/* the print under the head: develops into the lit row's picture */
+.services__print {
+  position: sticky; top: calc(var(--nav-h) + 3rem); width: min(100%, 26rem); aspect-ratio: 4 / 3; margin: 1.5rem 0 0.75rem 0.5rem;
+  border-radius: 3px; overflow: hidden; background: #1a0a0c; rotate: -2deg;
+  box-shadow: 0 0 0 6px #f1e9e4, 0 28px 60px rgba(0, 0, 0, 0.6);
+}
+.services__print-img { position: absolute; inset: 0; background: var(--print) center / cover no-repeat; }
+.services__print::after {
+  /* the safelight wash that the picture surfaces from */
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse at 50% 60%, rgba(241, 75, 78, 0.85), rgba(90, 13, 18, 0.95));
+  mix-blend-mode: multiply;
+}
+.services__print.is-developing .services__print-img { animation: print-develop 1.5s var(--ease-out) both; }
+.services__print.is-developing::after { animation: print-wash 1.5s var(--ease-out) both; }
+@keyframes print-develop {
+  0% { filter: grayscale(1) brightness(2.4) contrast(0.6) blur(10px); transform: scale(1.06); }
+  55% { filter: grayscale(0.6) brightness(1.2) contrast(0.9) blur(2px); }
+  100% { filter: none; transform: none; }
+}
+@keyframes print-wash { 0% { opacity: 1; } 100% { opacity: 0; } }
 @media (max-width: 900px) {
   .services .container { grid-template-columns: minmax(0, 1fr); }
   .services__head { position: static; }
+  .services__print { display: none; }
 }
 
-/* ---------------------------------------------------------------- recent builds: tiles lit by the pointer */
+/* ---------------------------------------------------------------- recent builds: prints drying on a wire */
 .builds__grid { display: grid; gap: clamp(2rem, 5vw, 3.5rem); }
-.builds__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 1rem; }
-.build {
-  position: relative; overflow: hidden; isolation: isolate;
+.builds__list { --gap-x: clamp(1.25rem, 2.5vw, 2.25rem); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: clamp(3.5rem, 6vw, 4.5rem) var(--gap-x); padding-top: 1.75rem; }
+/* the wire: each print draws its stretch, so the stretches join into one line per row */
+.build::after {
+  content: ""; position: absolute; left: calc(var(--gap-x) / -2); right: calc(var(--gap-x) / -2); top: -1.15rem; height: 1px;
+  background: linear-gradient(90deg, rgba(241, 233, 228, 0.08), rgba(241, 233, 228, 0.32) 50%, rgba(241, 233, 228, 0.08));
+  pointer-events: none;
+}
+.build { position: relative; display: grid; }
+.build__print {
+  position: relative; isolation: isolate;
   display: flex; flex-direction: column; justify-content: flex-end; gap: 0.6rem;
-  min-height: 12rem; padding: clamp(1.5rem, 2.5vw, 2rem);
-  border-radius: var(--radius); background: var(--card); box-shadow: inset 0 0 0 1px var(--line);
+  min-height: 12.5rem; padding: clamp(1.5rem, 2.5vw, 2rem);
+  border-radius: 3px; background: linear-gradient(170deg, #1d0d10, #120709 60%);
+  box-shadow: 0 0 0 1px rgba(241, 233, 228, 0.1), 0 24px 40px rgba(0, 0, 0, 0.45);
+  transform-origin: 50% -1.15rem; will-change: transform;
   transition: box-shadow var(--dur-md) var(--ease-out);
 }
-.build::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; pointer-events: none;
-  background: radial-gradient(22rem circle at var(--x, 50%) var(--y, 50%), rgba(217, 49, 52, 0.22), rgba(169, 94, 56, 0.08) 40%, rgba(8, 4, 6, 0) 70%);
+.build__print::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(22rem circle at var(--x, 50%) var(--y, 50%), rgba(217, 49, 52, 0.28), rgba(169, 94, 56, 0.08) 40%, rgba(8, 4, 6, 0) 70%);
   transition: opacity var(--dur-md) var(--ease-out);
 }
-.build:hover { box-shadow: inset 0 0 0 1px rgba(241, 75, 78, 0.35); }
-.build:hover::before { opacity: 1; }
+.build:hover .build__print { box-shadow: 0 0 0 1px rgba(241, 75, 78, 0.4), 0 24px 50px rgba(120, 15, 20, 0.35); }
+.build:hover .build__print::before { opacity: 1; }
+/* the peg: two wooden halves on the wire, gripping the print's top edge */
+.build__peg {
+  position: absolute; z-index: 2; left: 50%; top: -1.6rem; width: 0.7rem; height: 2.3rem; translate: -50% 0;
+  border-radius: 2px; background: linear-gradient(90deg, #6b5446, #a68a74 40%, #7a6050 55%, #5c4639);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
+}
+.build__peg::after { content: ""; position: absolute; left: -0.15rem; right: -0.15rem; top: 0.9rem; height: 0.3rem; border-radius: 1px; background: #c9c2bc; opacity: 0.8; }
 .build__title { order: -1; font-size: clamp(1.1rem, 1rem + 0.4vw, 1.35rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1.35; }
 .build__tags { color: var(--dim); font-size: var(--text-sm); }
 
@@ -261,8 +342,6 @@ html:not(.motion) .steps__line span { transform: none; }
 .work__count, .work-card__index, .service__num, .steps__num {
   font-size: var(--text-xs); letter-spacing: 0.08em; color: var(--accent); font-variant-numeric: tabular-nums;
 }
-.work__head { justify-content: flex-start; }
-.work-card__index { flex: 0 0 100%; }
 .steps__num { display: block; margin-bottom: 0.6rem; }
 .build__tags { display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; }
 .build__tag + .build__tag::before { content: "·"; margin-right: 0.6rem; }

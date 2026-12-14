@@ -5,10 +5,16 @@ import { siteLinks } from '../content/site-links';
 // A row links to its service's own page once that page exists, else to its section on the solutions page.
 const live = new Set(siteLinks.pages.map((p) => p.href));
 
+// Each service's picture (the live site's series: its system on a device, on basalt), in order.
+const PICTURES = [1, 2, 3, 4, 5, 6].map((n) => `/img/service-0${n}-800.webp`);
+
 /**
- * Services: the head holds still on the left while the rows pass on the right; the row in the
- * middle of the screen is lit (the others wait in low light, every word still readable), and
- * each name opens under a bar of the photo's light (P5).
+ * Services (inspired: P12's picture-per-row, turned into the darkroom's own move): the head holds
+ * on the left with a print under it, while the rows pass on the right. The row in the middle of the
+ * screen is lit, and the print develops into that service's picture: it surfaces from a red
+ * safelight wash, blurred and over-bright, then sharpens and settles (hovering a row develops it
+ * too). The print is drawn as a background (aria-hidden): the page's pictures stay the live site's
+ * (docs/redesign-rules.md rule 6). Phones: no print, the lit row stays.
  */
 const Services = () => (
     <section className="services section-pad" id="services">
@@ -24,11 +30,15 @@ const Services = () => (
                     <a className="services__guide" href="/ai-consulting-lebanon/">How the audit works →</a>{' '}
                     <a className="services__guide" href="/blog/ai-consulting-in-lebanon-guide/">Read the 2026 guide to AI consulting in Lebanon →</a>
                 </p>
+
+                <div className="services__print" data-print aria-hidden="true">
+                    <span className="services__print-img"></span>
+                </div>
             </div>
 
             <div className="services__rows" data-spot>
-                {services.map(({ num, title, text, href, page, cta }) => (
-                    <article className="service" key={num}>
+                {services.map(({ num, title, text, href, page, cta }, i) => (
+                    <article className="service" key={num} data-row-image={PICTURES[i % PICTURES.length]}>
                         <span className="service__num">{num}</span>
                         <h3 className="service__title" data-anim="bar">{title}</h3>
                         <div className="service__body">

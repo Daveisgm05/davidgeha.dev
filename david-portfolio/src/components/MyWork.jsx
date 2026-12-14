@@ -2,19 +2,25 @@ import React from 'react';
 import { workItems } from '../content/work.js';
 
 /**
- * Recent Builds: tiles a soft light follows the pointer across, each with what it touches in a
- * quiet line under the name. (Source order is tags, then title, as before the redesign; CSS shows the title first.)
+ * Recent Builds (invented from the darkroom's world): the builds hang to dry on a wire, each a
+ * print held by a peg. The prints swing with the speed of the scroll (each with its own weight,
+ * so the line ripples) and a hovered print gets a push; the safelight warms the one under the
+ * pointer. Wire and pegs are drawn (no words). Source order is tags, then title, as on the live
+ * site; CSS shows the title first. Reduced motion: the prints hang still.
  */
 const MyWork = () => (
     <section className="builds section-pad" id="builds">
         <div className="container builds__grid">
             <h2 className="builds__title my-work__title" data-anim="lines">Recent Builds</h2>
 
-            <ol className="builds__list" data-anim="stagger" data-spotlight>
+            <ol className="builds__list" data-anim="stagger" data-spotlight data-sway>
                 {workItems.map((item) => (
                     <li key={item.id} className="build">
-                        <div className="build__tags">{item.tags.map((tag) => <span key={tag} className="build__tag">{tag}</span>)}</div>
-                        <h3 className="build__title">{item.title}</h3>
+                        <span className="build__peg" aria-hidden="true"></span>
+                        <div className="build__print">
+                            <div className="build__tags">{item.tags.map((tag) => <span key={tag} className="build__tag">{tag}</span>)}</div>
+                            <h3 className="build__title">{item.title}</h3>
+                        </div>
                     </li>
                 ))}
             </ol>

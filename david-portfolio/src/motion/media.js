@@ -1,0 +1,221 @@
+// Media hooks: the scrubbed 3D film (P73) and the depth fly-past of captioned cards (P74).
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { reduced, lowTier } from './tokens.js';
+import { whenNear } from './gl.js';
+
+// ------------------------------------------------------------------ P73 frame film
+// [data-sequence] (a tall stage) > [data-sequence-canvas] on a sticky layer. A Blender
+// render (Cycles), one frame per scroll step: scroll position → frame. The set matches the
+// canvas: phones a portrait set, a canvas over XL_PX wide (Retina, 1440p and up) the large
+// set. Frames are fetched coarse-to-fine (every 8th first) at low priority and kept
+// compressed; only the frames within WINDOW of the playhead are decoded, off the main
+// thread (createImageBitmap), and the rest are let go — so a draw never waits on a decode
+// and memory stays bounded however long the film. Static profile: the poster frame only.
+const XL_PX = 2000;
+const WINDOW = 8;   // decoded frames kept either side of the playhead
+const DITHER = 6;   // ± grey levels of the fixed noise laid over each frame (soft-light): ≈ ±3 levels in the darks
+export function sequence(el) {
+    const canvas = el.querySelector('[data-sequence-canvas]');
+    const ctx = canvas.getContext('2d');
+    const total = parseInt(el.dataset.frames, 10);
+    const phone = window.matchMedia('(max-width: 760px)').matches;
+    const dpr = () => Math.min(window.devicePixelRatio || 1, 2);
+    const pattern = (phone && el.dataset.srcPhone)
+        || (el.dataset.srcXl && canvas.clientWidth * dpr() > XL_PX && el.dataset.srcXl) || el.dataset.src;
+    const url = (i) => pattern.replace('{i}', String(i + 1).padStart(3, '0'));
+    const blobs = new Array(total);          // compressed frames, ≈ 30–50 KB each
+    const asked = new Array(total).fill(false);
+    const bitmaps = new Map();               // decoded frames near the playhead: frame → ImageBitmap
+    const pending = new Set();
+    let current = -1, want = Math.round(total * 0.08), dead = false;
+
+    const fit = () => {
+        canvas.width = Math.round(canvas.clientWidth * dpr());
+        canvas.height = Math.round(canvas.clientHeight * dpr());
+        ctx.imageSmoothingEnabled = true;   // a resize resets the context: set the resampling again
+        ctx.imageSmoothingQuality = 'high';
+        current = -1; draw(want);
+    };
+    const nearestDecoded = (i) => {
+        for (let d = 0; d < total; d++) {
+            if (bitmaps.has(i - d)) return i - d;
+            if (bitmaps.has(i + d)) return i + d;
+        }
+        return -1;
+    };
+    // decode the nearest missing frames around the playhead, two at a time; let go of the far ones
+    const decodeAround = () => {
+        for (const [k, bmp] of bitmaps) if (Math.abs(k - want) > WINDOW && k !== current) { bmp.close(); bitmaps.delete(k); }
+        while (pending.size < 2) {
+            let next = -1;
+            for (let d = 0; d <= WINDOW && next < 0; d++) {
+                for (const k of [want + d, want - d]) {
+                    if (k >= 0 && k < total && blobs[k] && !bitmaps.has(k) && !pending.has(k)) { next = k; break; }
+                }
+            }
+            if (next < 0) return;
+            pending.add(next);
+            createImageBitmap(blobs[next]).then((bmp) => {
+                if (dead) return bmp.close();
+                bitmaps.set(next, bmp);
+                if (current < 0 || Math.abs(next - want) < Math.abs(current - want)) { current = -1; draw(want); }
+            }).catch(() => {}).finally(() => { pending.delete(next); if (!dead) decodeAround(); });
+        }
+    };
+    let noise;
+    const grain = () => {
+        if (noise) return noise;
+        const tile = document.createElement('canvas');
+        tile.width = tile.height = 256;
+        const g = tile.getContext('2d'), px = g.createImageData(256, 256);
+        for (let p = 0; p < px.data.length; p += 4) {
+            px.data[p] = px.data[p + 1] = px.data[p + 2] = 128 - DITHER + Math.floor(Math.random() * (2 * DITHER + 1));
+            px.data[p + 3] = 255;
+        }
+        g.putImageData(px, 0, 0);
+        return (noise = ctx.createPattern(tile, 'repeat'));
+    };
+    function draw(i) {
+        want = i;
+        decodeAround();
+        const k = nearestDecoded(i);
+        if (k < 0 || k === current) return;
+        current = k;
+        const img = bitmaps.get(k), cw = canvas.width, ch = canvas.height;
+        const s = Math.max(cw / img.width, ch / img.height);
+        const w = img.width * s, h = img.height * s;
+        const bias = 0.5;
+        // phones: lift the core into the open top half, above the copy
+        const lift = cw / ch < 1 ? ch * 0.17 : 0;
+        const x = (cw - w) * bias, y = (ch - h) / 2 - lift;
+        ctx.drawImage(img, x, y, w, h);
+        // the render's dither, put back: lossy frames turn a dark gradient into faint steps
+        ctx.globalCompositeOperation = 'soft-light';
+        ctx.fillStyle = grain();
+        ctx.fillRect(x, y, w, h);
+        ctx.globalCompositeOperation = 'source-over';
+    }
+    const load = (i) => {
+        if (asked[i]) return Promise.resolve();
+        asked[i] = true;
+        return fetch(url(i), { priority: 'low' })
+            .then((r) => (r.ok ? r.blob() : null))
+            .then((blob) => { if (blob && !dead) { blobs[i] = blob; if (Math.abs(i - want) <= WINDOW) decodeAround(); } })
+            .catch(() => {});
+    };
+    const stop = () => { dead = true; for (const bmp of bitmaps.values()) bmp.close(); bitmaps.clear(); };
+
+    const isStatic = reduced() || lowTier();
+    if (isStatic) {
+        el.classList.add('is-static');
+        load(want).then(fit);
+        window.addEventListener('resize', fit);
+        return () => { stop(); window.removeEventListener('resize', fit); };
+    }
+
+    // the film can end before the stage does (data-sequence-end): the rest of the stage is the walk into the screen
+    const END = parseFloat(el.dataset.sequenceEnd) || 1;
+    let st;
+    // the film is never part of the first load (docs/redesign-rules.md rule 10, page weight): it starts
+    // downloading on the visitor's first scroll, touch or key, once the stage is near
+    const firstMove = new Promise((res) => {
+        if (window.scrollY > 0) return res();
+        const go = () => { ['scroll', 'wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((t) => window.removeEventListener(t, go)); res(); };
+        ['scroll', 'wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((t) => window.addEventListener(t, go, { passive: true }));
+    });
+    Promise.all([firstMove, whenNear(el, '1200px')]).then(async () => {
+        if (dead) return;
+        await load(want);
+        fit();
+        const order = [];
+        for (let step = 8; step >= 1; step = step === 1 ? 0 : Math.max(1, step >> 1)) {
+            for (let i = 0; i < total; i += step) if (!order.includes(i)) order.push(i);
+            if (step === 1) break;
+        }
+        // a few at a time, so the first coarse pass lands quickly
+        const queue = order.slice();
+        const worker = async () => { while (queue.length && !dead) await load(queue.shift()); };
+        Promise.all([worker(), worker(), worker(), worker()]);
+    });
+    st = ScrollTrigger.create({
+        trigger: el, start: 'top top', end: 'bottom bottom', scrub: 0.4,
+        onUpdate: (self) => draw(Math.round(Math.min(1, self.progress / END) * (total - 1))),
+    });
+    // before the stage pins, ease the first frames in as it rises (no dead first screen)
+    const ro = new ResizeObserver(fit);
+    ro.observe(canvas);
+    return () => { stop(); st?.kill(); ro.disconnect(); };
+}
+
+
+// ------------------------------------------------------------------ P74 depth fly-past
+// [data-flypast] (a full-screen scene layer on a sticky stage) > [data-flypast-card]. The cards
+// come out of the far distance near the centre and rush past along the sides, left and right in
+// turn, strictly with the scroll of the stage ([data-flypast-track], default the closest
+// [data-sequence]): the stage is cut into `slots` steps, card i flies over [i/slots, (i+3)/slots].
+// The engine only writes each card's progress (--flypast-p); CSS owns the transform and opacity.
+// Static profile: no flight (CSS lays the cards out as a grid under .is-static).
+export function flypast(el) {
+    const cards = [...el.querySelectorAll('[data-flypast-card]')];
+    const track = el.closest('[data-flypast-track]') || el.closest('[data-sequence]') || el.parentElement;
+    if (reduced() || lowTier()) { el.classList.add('is-static'); return () => el.classList.remove('is-static'); }
+    const FLIGHT = 4; // slots per card's flight (the library's 3, lengthened: each print stays on screen longer)
+    const END = parseFloat(track.dataset.sequenceEnd) || 1;
+    const slots = Math.max(cards.length + FLIGHT - 1, parseInt(el.dataset.flypastSlots, 10) || 8);
+    cards.forEach((c, i) => { c.dataset.flypastSide = i % 2 ? 'right' : 'left'; });
+    const last = new Array(cards.length).fill(-1);
+    // the frame counter ([data-flypast] ~ .work__frame and the like) reads the card nearest the viewer
+    const counter = el.parentElement.querySelector('.work__frame');
+    counter?.style.setProperty('--total', cards.length);
+    const write = (p) => {
+        cards.forEach((c, i) => {
+            const v = Math.round(Math.min(1, Math.max(0, (p * slots - i) / FLIGHT)) * 1000) / 1000;
+            if (v !== last[i]) { last[i] = v; c.style.setProperty('--flypast-p', v); }
+        });
+        // card i is nearest (scale 1) at p ≈ (i + 0.714 × FLIGHT) / slots
+        counter?.style.setProperty('--n', Math.min(cards.length, Math.max(1, Math.round(p * slots - FLIGHT * 0.714) + 1)));
+    };
+    el.classList.add('is-flying');
+    const st = ScrollTrigger.create({
+        trigger: track, start: 'top top', end: 'bottom bottom',
+        onUpdate: (self) => write(Math.min(1, self.progress / END)), onRefresh: (self) => write(Math.min(1, self.progress / END)),
+    });
+    write(0);
+    return () => { st.kill(); el.classList.remove('is-flying'); cards.forEach((c) => c.style.removeProperty('--flypast-p')); };
+}
+
+// ------------------------------------------------------------------ into the screen
+// [data-enter] (the film's stage, with data-sequence-end < 1): once the film has played, the rest of the
+// stage pushes the camera into the laptop's screen: the canvas scales up about the screen's centre
+// (data-screen-x / -y: the screen's centre in the last frame, as fractions; -phone for the portrait set)
+// until its light fills the view, then the room's dark closes over it and the next section begins.
+export function enterScreen(el, gsap) {
+    const canvas = el.querySelector('[data-sequence-canvas]');
+    const veil = el.querySelector('[data-enter-veil]');
+    const fade = el.querySelectorAll('[data-enter-fade]');
+    if (!canvas || reduced() || lowTier()) return () => {};
+    const END = parseFloat(el.dataset.sequenceEnd) || 1;
+    const origin = () => {
+        // where the screen's centre lands on the canvas: the player draws the frame to cover, centred,
+        // and lifts portrait frames by 17% of the height (sequence → draw)
+        const phone = window.matchMedia('(max-width: 760px)').matches;
+        const iw = phone ? 1080 : 2560, ih = phone ? 1920 : 1440;
+        const fx = parseFloat(phone ? el.dataset.screenXPhone : el.dataset.screenX);
+        const fy = parseFloat(phone ? el.dataset.screenYPhone : el.dataset.screenY);
+        const cw = canvas.clientWidth, ch = canvas.clientHeight;
+        const sc = Math.max(cw / iw, ch / ih), w = iw * sc, h = ih * sc;
+        const lift = cw / ch < 1 ? ch * 0.17 : 0;
+        return `${((cw - w) / 2 + fx * w).toFixed(1)}px ${((ch - h) / 2 - lift + fy * h).toFixed(1)}px`;
+    };
+    gsap.set(canvas, { transformOrigin: origin() });
+    const tl = gsap.timeline({
+        scrollTrigger: {
+            trigger: el, start: () => `top+=${(el.offsetHeight - window.innerHeight) * END} top`, end: 'bottom bottom', scrub: 0.5,
+            onRefresh: () => gsap.set(canvas, { transformOrigin: origin() }),
+        },
+    });
+    tl.to(fade, { opacity: 0, duration: 0.25, ease: 'none' }, 0)
+        .to(canvas, { scale: 14, duration: 1, ease: 'power3.in' }, 0)
+        .fromTo(veil, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: 'none' }, 0.7);
+    return () => { tl.scrollTrigger?.kill(); tl.kill(); gsap.set([canvas, ...fade, veil], { clearProps: 'all' }); };
+}

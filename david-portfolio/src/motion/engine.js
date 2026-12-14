@@ -32,6 +32,8 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { dur, ease, stagger, knobs, reduced, lowTier, finePointer } from './tokens.js';
 import { portrait } from './portrait.js';
+import { sequence, flypast, enterScreen } from './media.js';
+import { globe } from './globe.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -88,7 +90,7 @@ export function linesTimeline(words) {
 // Every title and paragraph that declares no motion of its own gets ADEL's: titles rise line by line,
 // paragraphs fade up. Not the hero (its own entrance; its copy is the page's largest paint), not the
 // sideways gallery (it moves on its own), not closed FAQ answers, and nothing inside an animated block.
-const AUTO_SKIP = '.hero, header, nav, footer, [data-htrack], [data-anim], details > :not(summary), .dock, .sr-only, [aria-hidden="true"]';
+const AUTO_SKIP = '.hero, header, nav, footer, [data-htrack], [data-flypast], [data-anim], details > :not(summary), .dock, .sr-only, [aria-hidden="true"]';
 function autoTag(root) {
     const main = root.querySelector('main') || root;
     const free = (el) => !el.hasAttribute('data-anim') && !el.parentElement.closest(AUTO_SKIP) && el.textContent.trim();
@@ -290,6 +292,88 @@ hook('[data-anim="stagger"]', (el) => {
     return () => { t.scrollTrigger?.kill(); t.kill(); gsap.set(el.children, { clearProps: 'opacity,transform' }); };
 });
 
+// The aperture beside the steps (About): its six-sided iris opens from a pinhole and turns a sixth of a
+// circle while the steps pass, the blades' edges following its corners; the focus ring turns the other way.
+// Scrubbed; reduced motion: held half open.
+const R_PLATE = 92;
+function irisAt(el, p) {
+    const rh = 10 + 66 * p, rot = 60 * p;
+    const pts = [], blades = el.querySelectorAll('.aperture__blades line');
+    for (let k = 0; k < 6; k++) {
+        const a = (rot + 60 * k) * Math.PI / 180, b = a + 1.25;
+        const vx = rh * Math.cos(a), vy = rh * Math.sin(a);
+        pts.push(`${vx.toFixed(2)},${vy.toFixed(2)}`);
+        blades[k]?.setAttribute('x1', vx.toFixed(2)); blades[k]?.setAttribute('y1', vy.toFixed(2));
+        blades[k]?.setAttribute('x2', (R_PLATE * Math.cos(b)).toFixed(2)); blades[k]?.setAttribute('y2', (R_PLATE * Math.sin(b)).toFixed(2));
+    }
+    el.querySelector('.aperture__hole')?.setAttribute('points', pts.join(' '));
+    const ring = el.querySelector('.aperture__ring');
+    if (ring) ring.style.transform = `rotate(${(-90 * p).toFixed(2)}deg)`;
+}
+hook('[data-aperture]', (el) => {
+    irisAt(el, 0.5);
+    if (reduced() || lowTier()) return () => {};
+    const state = { p: 0 };
+    irisAt(el, 0);
+    const t = gsap.to(state, {
+        p: 1, ease: 'none', onUpdate: () => irisAt(el, state.p),
+        scrollTrigger: { trigger: el.parentElement, start: 'top 60%', end: 'bottom 60%', scrub: 0.6 },
+    });
+    return () => { t.scrollTrigger?.kill(); t.kill(); };
+}, { essential: true });
+
+// The developing print (Services): the lit row's picture surfaces in the print. Rows carry
+// data-row-image; the row that crosses the middle of the screen (or is hovered) sets it.
+hook('[data-print]', (el) => {
+    const rows = [...el.closest('section').querySelectorAll('[data-row-image]')];
+    const img = el.querySelector('.services__print-img');
+    let current = '';
+    const develop = (src) => {
+        if (!src || src === current) return;
+        current = src;
+        img.style.setProperty('--print', `url("${src}")`);
+        el.classList.remove('is-developing');
+        void el.offsetWidth; // restart the animation
+        el.classList.add('is-developing');
+    };
+    const warm = ScrollTrigger.create({ trigger: el, start: 'top bottom+=600', once: true,
+        onEnter: () => rows.forEach((r) => { const i = new Image(); i.src = r.dataset.rowImage; }) });
+    const sts = rows.map((r) => ScrollTrigger.create({ trigger: r, start: 'top 62%', end: 'bottom 38%', onToggle: (self) => self.isActive && develop(r.dataset.rowImage) }));
+    const enters = rows.map((r) => { const f = () => develop(r.dataset.rowImage); r.addEventListener('mouseenter', f); return [r, f]; });
+    img.style.setProperty('--print', `url("${rows[0]?.dataset.rowImage}")`);
+    current = rows[0]?.dataset.rowImage || '';
+    return () => { warm.kill(); sts.forEach((t) => t.kill()); enters.forEach(([r, f]) => r.removeEventListener('mouseenter', f)); };
+});
+
+// The prints on the wire (Recent Builds): each swings about its peg like a damped pendulum driven
+// by the scroll's speed; each has its own length, so the line ripples rather than moving as one.
+// A hovered print gets a push from the pointer's side. One ticker for all of them.
+hook('[data-sway]', (el) => {
+    if (reduced() || lowTier()) return () => {};
+    const cards = [...el.querySelectorAll('.build__print')].map((c, i) => ({ c, a: 0, v: 0, k: 0.045 + (i % 3) * 0.012, set: gsap.quickSetter(c, 'rotation', 'deg') }));
+    let lastY = window.scrollY, on = false;
+    const io = new IntersectionObserver(([e]) => { on = e.isIntersecting; }, { rootMargin: '200px' });
+    io.observe(el);
+    const tick = () => {
+        if (!on) { lastY = window.scrollY; return; }
+        const y = window.scrollY, dv = gsap.utils.clamp(-60, 60, y - lastY);
+        lastY = y;
+        for (const p of cards) {
+            p.v += -p.k * p.a - 0.09 * p.v + dv * 0.018;   // spring back, damping, the scroll's push
+            p.a = gsap.utils.clamp(-9, 9, p.a + p.v);
+            p.set(Math.abs(p.a) < 0.01 ? 0 : p.a);
+        }
+    };
+    const push = (e) => {
+        const p = cards.find((q) => q.c === e.currentTarget.querySelector('.build__print'));
+        const r = p.c.getBoundingClientRect();
+        p.v += (e.clientX < r.left + r.width / 2 ? 1 : -1) * 0.9;
+    };
+    cards.forEach((p) => p.c.parentElement.addEventListener('mouseenter', push));
+    gsap.ticker.add(tick);
+    return () => { gsap.ticker.remove(tick); io.disconnect(); cards.forEach((p) => { p.c.parentElement.removeEventListener('mouseenter', push); gsap.set(p.c, { clearProps: 'transform' }); }); };
+});
+
 hook('[data-marquee]', (el) => {
     const track = el.querySelector('.marquee__track');
     if (!track) return;
@@ -347,7 +431,11 @@ hook('[data-reveal="img"]', (el) => {
         clipPath: 'inset(0% 0% 0% 0% round var(--radius))', duration: dur.xl, ease: ease.inOut,
     });
     if (zoom) tl.fromTo(img, { scale: 1.12 }, { scale: 1, duration: dur.xl * 1.3, ease: ease.out }, 0);
-    return () => { tl.scrollTrigger?.kill(); tl.kill(); gsap.set(el, { clearProps: 'clipPath' }); if (zoom) gsap.set(img, { clearProps: 'transform' }); };
+    // the darkroom's develop: the picture surfaces from the safelight, over-bright and soft, then settles
+    if (img) tl.fromTo(img, { filter: 'grayscale(1) sepia(1) hue-rotate(-38deg) saturate(3.2) brightness(1.9) blur(8px)' }, {
+        filter: 'grayscale(0) sepia(0) hue-rotate(0deg) saturate(1) brightness(1) blur(0px)', duration: dur.reveal * 1.15, ease: ease.reveal, clearProps: 'filter',
+    }, 0.1);
+    return () => { tl.scrollTrigger?.kill(); tl.kill(); gsap.set(el, { clearProps: 'clipPath' }); if (img) gsap.set(img, { clearProps: zoom ? 'transform,filter' : 'filter' }); };
 });
 
 hook('[data-accordion]', (el) => {
@@ -385,6 +473,10 @@ const later = (fn) => (el) => {
     return () => { dead = true; cleanup?.(); };
 };
 hook('[data-portrait]', later(portrait));
+hook('[data-sequence]', sequence, { essential: true });
+hook('[data-flypast]', flypast, { essential: true });
+hook('[data-enter]', (el) => enterScreen(el, gsap));
+hook('[data-globe]', later(globe));
 
 // ------------------------------------------------------------------ hero beat (static pages)
 // The H1's words rise once; everything else in the hero ([data-hero-hide]) is painted with the
@@ -398,9 +490,9 @@ export function heroBeat(scope = document) {
     for (const el of items) {
         const kind = el.dataset.heroHide;
         if (kind === 'tokens' || kind === 'lines') {
-            const s = splitWords(el);
-            reverts.push(s.revert);
-            tl.add(linesTimeline(s.words).play(), at);
+            // the page's largest paint: it rises whole and is painted from the first frame (never masked),
+            // so the reveal costs no paint time (docs/redesign-rules.md rule 10)
+            tl.fromTo(el, { y: 28 }, { y: 0, duration: dur.reveal, ease: ease.reveal, clearProps: 'transform' }, at);
             at += 0.2;
         } else if (kind === 'media') {
             const img = el.querySelector('img');
