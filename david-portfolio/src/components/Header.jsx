@@ -79,11 +79,12 @@ const Header = () => {
                 .to(words, { yPercent: 0, duration: dur.xl, stagger: stagger.nameRise }, 0.05)
                 .to(stageRef.current, { yPercent: 0, duration: dur.hero, ease: ease.out }, 0.1);
 
-            // the way out: the name grows and fades behind, the head lags, the copy lifts out
+            // the way out: the name grows and fades behind, the head lags, the copy lifts out. Opacity, never
+            // autoAlpha: visibility:hidden would drop the hero's words from what a crawler that scrolls reads.
             gsap.timeline({ scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true } })
-                .to(nameRef.current, { scale: 1.18, autoAlpha: 0, yPercent: -10, ease: 'none' }, 0)
+                .to(nameRef.current, { scale: 1.18, opacity: 0, yPercent: -10, ease: 'none' }, 0)
                 .to(stageRef.current, { yPercent: 18, ease: 'none' }, 0)
-                .to(footRef.current, { yPercent: -30, autoAlpha: 0, ease: 'none' }, 0);
+                .to(footRef.current, { yPercent: -30, opacity: 0, ease: 'none' }, 0);
 
             // layered depth: each layer follows the pointer by its own amount (desktop only)
             if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
