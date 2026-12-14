@@ -247,9 +247,6 @@ async function lighthouse(url, runs) {
             throw new Error(`lighthouse failed on ${url}: ${String(e.stderr || e.stdout || e.message).slice(-1500)}`);
         }
         const r = JSON.parse(readFileSync(out, 'utf8'));
-        // name the element that was the largest paint, so a slower page says what to look at
-        const node = r.audits['largest-contentful-paint-element']?.details?.items?.[0]?.items?.[0]?.node;
-        if (node) log(`  largest paint ${url}: ${node.selector || ''} ${String(node.snippet || '').slice(0, 120)}`);
         results.push({
             score: Math.round((r.categories.performance.score || 0) * 100),
             lcp: Math.round(r.audits['largest-contentful-paint'].numericValue),
@@ -321,10 +318,9 @@ async function main() {
     report.ok = failed === 0;
 
     const lines = [`SEO/GEO parity: ${A.label} → ${B.label}`, `${Object.keys(A.pages).length} pages, ${Object.keys(A.files).length} files${o.rendered ? ', rendered (mobile Googlebot view)' : ''}${o.speed ? ', mobile speed' : ''}`, ''];
-    // speed first: the page details can run long, and a summary cut short should still show the speed
-    for (const [p, s] of Object.entries(report.speed)) lines.push(`${s.fail.length ? '✗' : '✓'} speed ${p}: score ${s.before.score}→${s.after?.score}, LCP ${s.before.lcp}→${s.after?.lcp} ms, CLS ${s.before.cls}→${s.after?.cls}, TBT ${s.before.tbt}→${s.after?.tbt} ms${s.fail.length ? `  (${s.fail.join('; ')})` : ''}`);
     for (const [p, f] of Object.entries(report.pages)) lines.push(`✗ ${p}`, ...f.map((x) => `    - ${x}`));
     for (const f of report.files) lines.push(`✗ file ${f}`);
+    for (const [p, s] of Object.entries(report.speed)) lines.push(`${s.fail.length ? '✗' : '✓'} speed ${p}: score ${s.before.score}→${s.after?.score}, LCP ${s.before.lcp}→${s.after?.lcp} ms, CLS ${s.before.cls}→${s.after?.cls}, TBT ${s.before.tbt}→${s.after?.tbt} ms${s.fail.length ? `  (${s.fail.join('; ')})` : ''}`);
     for (const [p, w] of Object.entries(report.warnings)) lines.push(`! ${p}`, ...w.map((x) => `    - ${x}`));
     lines.push('', report.ok ? '✓ PASS: nothing that search engines, AI crawlers or the SEO engine read has changed.' : `✗ FAIL: ${failed} difference(s). Do not launch until each is fixed or deliberately approved.`);
     const text = lines.join('\n');
@@ -335,7 +331,5 @@ async function main() {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-    // exitCode, not exit(): exit() can cut a long report short before it reaches a pipe
-    const done = (code) => { process.exitCode = code; setTimeout(() => process.exit(code), 15000).unref(); };
-    main().then(done, (e) => { console.error(e); done(2); });
+    main().then((code) => process.exit(code), (e) => { console.error(e); process.exit(2); });
 }

@@ -34,10 +34,11 @@ export function band(slug, { alt, caption } = {}) {
   </figure>`;
 }
 
-/** The process as quiet steps side by side (num is accepted and not shown: no index numbers). */
+/** The homepage process rail: one hairline, a ✦ station per step. */
 export function rail(steps) {
-    return `<ol class="rail">${steps.map(({ title, text }) => `
+    return `<ol class="rail" data-rail>${steps.map(({ num, title, text }) => `
         <li class="rail__step">
+          <span class="rail__num">${esc(num)}</span>
           <h3 class="rail__title">${title}</h3>
           ${text ? `<p class="rail__text">${text}</p>` : ''}
         </li>`).join('')}
@@ -56,7 +57,5 @@ export function tags(list) {
 
 /** Sticky label column: eyebrow + h2 (+ optional figure beneath). */
 export function label(eyebrow, h2, extra = '') {
-    // a bare number is a section index: the design shows no index numbers, so it is left out
-    const tag = eyebrow && !/^\s*\d+\s*$/.test(String(eyebrow)) ? `<span class="eyebrow">${esc(eyebrow)}</span>` : '';
-    return `<div class="section__label">${tag}<h2>${h2}</h2>${extra}</div>`;
+    return `<div class="section__label"><span class="eyebrow">${esc(eyebrow)}</span><h2>${h2}</h2>${extra}</div>`;
 }

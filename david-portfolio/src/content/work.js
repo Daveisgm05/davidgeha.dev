@@ -4,33 +4,39 @@
 export const workItems = [
     {
         id: 1,
-        tags: ['AI agent', 'Email', 'Invoices'],
-        title: 'AI agent that lives in a company\'s email, reviews incoming reports, generates its reports and prepares its invoices'
+        tags: ['AI AGENT', 'EMAIL', 'INVOICES'],
+        title: 'AI agent that lives in a company\'s email, reviews incoming reports, generates its reports and prepares its invoices',
+        color: '#c6f432'
     },
     {
         id: 2,
-        tags: ['CRM', 'AI agents', 'Supabase'],
-        title: 'Custom CRM with AI agent employees working inside it: keeping records current, following up on deals and preparing tasks'
+        tags: ['CRM', 'AI AGENTS', 'SUPABASE'],
+        title: 'Custom CRM with AI agent employees working inside it: keeping records current, following up on deals and preparing tasks',
+        color: 'white'
     },
     {
         id: 3,
-        tags: ['Agentic', 'Outreach'],
-        title: 'Outreach engine that sources leads, researches each one, and sends personalized cold emails on its own'
+        tags: ['AGENTIC', 'OUTREACH'],
+        title: 'Outreach engine that sources leads, researches each one, and sends personalized cold emails on its own',
+        color: '#ff0066'
     },
     {
         id: 4,
-        tags: ['SEO', 'GEO', 'AI visibility'],
-        title: 'SEO and GEO pipeline that tracks how a brand ranks on Google and shows up in AI answers, delivered as a monthly brief'
+        tags: ['SEO', 'GEO', 'AI VISIBILITY'],
+        title: 'SEO and GEO pipeline that tracks how a brand ranks on Google and shows up in AI answers, delivered as a monthly brief',
+        color: '#0066cc'
     },
     {
         id: 5,
-        tags: ['Voice agent', 'Hotels'],
-        title: 'AI receptionist that answers phone calls for hotels and responds to guests'
+        tags: ['VOICE AGENT', 'HOTELS'],
+        title: 'AI receptionist that answers phone calls for hotels and responds to guests',
+        color: '#cc9900'
     },
     {
         id: 6,
-        tags: ['Web', '3D', 'Motion'],
-        title: 'Custom AI that builds high-end websites, used to build this portfolio'
+        tags: ['WEB', '3D', 'MOTION'],
+        title: 'Custom AI that builds high-end websites, used to build this portfolio',
+        color: '#808080'
     }
 ];
 

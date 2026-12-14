@@ -167,7 +167,7 @@
 }
 .card:hover { box-shadow: 0 0 0 1px rgba(241, 75, 78, 0.35), 0 30px 60px -30px rgba(0, 0, 0, 0.8); }
 .card:hover::before { opacity: 1; }
-.card .num { display: none; } /* no index numbers: any the pages still carry stay out of sight */
+.card .num { display: block; margin-bottom: 0.9rem; font-size: var(--text-xs); letter-spacing: 0.08em; color: var(--accent); font-variant-numeric: tabular-nums; }
 .card h2, .card h3 { color: var(--text); font-size: 1.45rem; font-weight: 600; letter-spacing: -0.025em; line-height: 1.2; }
 .card h2 a, .card h3 a { transition: color var(--dur-xs) var(--ease-out); }
 .card h2 a:hover, .card h3 a:hover { color: var(--accent-text); }
@@ -207,7 +207,7 @@
 .rail__step::before { content: ""; position: absolute; left: 0; top: -1.2rem; width: 2px; height: 1.4rem; background: var(--coral); box-shadow: 0 0 18px rgba(241, 75, 78, 0.7); }
 .rail__step:nth-child(3n)::before { background: var(--amber); box-shadow: 0 0 18px rgba(216, 132, 63, 0.7); }
 .rail__step:nth-child(3n+1)::before { background: var(--rose); box-shadow: 0 0 18px rgba(228, 187, 173, 0.6); }
-.rail__num { display: none; } /* no index numbers */
+.rail__num { display: block; margin-bottom: 0.6rem; font-size: var(--text-xs); letter-spacing: 0.08em; color: var(--accent); font-variant-numeric: tabular-nums; }
 .rail__title { font-size: clamp(1.35rem, 1.1rem + 0.8vw, 1.9rem); font-weight: 650; letter-spacing: -0.025em; line-height: 1.2; }
 .rail__text { margin-top: 0.75rem; color: var(--muted); font-size: var(--text-sm); line-height: 1.7; }
 @media (max-width: 900px) {

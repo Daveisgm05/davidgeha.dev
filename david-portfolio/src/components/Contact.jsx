@@ -1,11 +1,10 @@
 import React from 'react';
 import { siteLinks } from '../content/site-links';
-import { WhatsAppIcon } from './SiteHeader';
 
 /**
  * Footer: the room warms toward the red light as it arrives (P20); the call line huge in the
- * photo's light, the two ways to reach David right under it (WhatsApp first, then email, both
- * leaning toward the pointer), and everything practical in a quiet block below.
+ * photo's light, the one call to start a project right under it (leaning toward the pointer),
+ * and everything practical in a quiet block below.
  */
 const Contact = () => (
     <footer className="contact" id="contact" data-bg-to="#140406">
@@ -17,10 +16,7 @@ const Contact = () => (
                 </h2>
 
                 <div className="contact__actions">
-                    <a href="https://wa.me/96176412978" className="contact__button" target="_blank" rel="noopener noreferrer" data-magnetic>
-                        <WhatsAppIcon /> WhatsApp David
-                    </a>
-                    <a href="mailto:david@gehalb.com" className="contact__button contact__button--ghost" data-magnetic>
+                    <a href="mailto:david@gehalb.com" className="contact__button" data-magnetic>
                         Start a project
                     </a>
                 </div>

@@ -56,11 +56,15 @@ html.js .hero__word-inner { transform: translateY(110%); animation: name-failsaf
   height: min(84svh, 58rem); aspect-ratio: 1; max-width: 100%;
   pointer-events: none;
 }
+/* the photo is 3:4 with clear room above the head (the live site's file and address): it stands on the
+   stage's foot at the stage's width, so the head fills the stage and the clear top rises out of it */
 .hero__portrait {
-  display: block; width: 100%; height: 100%; object-fit: contain; object-position: bottom;
-  -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent 99%);
-  mask-image: linear-gradient(to bottom, #000 70%, transparent 99%);
+  position: absolute; left: 0; bottom: 0; display: block; width: 100%; height: auto; aspect-ratio: 1049 / 1399;
+  background: url(/david_transparent.webp) bottom / 100% auto no-repeat;
+  -webkit-mask-image: linear-gradient(to bottom, #000 77.5%, transparent 99%);
+  mask-image: linear-gradient(to bottom, #000 77.5%, transparent 99%);
 }
+img.hero__portrait { background: none; }
 
 /* the copy: who and what bottom left, the ways to reach David bottom right */
 .hero__foot {
@@ -77,8 +81,8 @@ html.js .hero__word-inner { transform: translateY(110%); animation: name-failsaf
 .hero__subtitle br { display: none; }
 .hero__actions { grid-column: 3; grid-row: 1 / 3; align-self: end; justify-self: end; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.75rem; }
 .hero__btn { min-height: 3.25rem; font-size: var(--text-md); }
-.hero__btn:not(.hero__btn--wa) { background: rgba(242, 233, 230, 0.06); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-strong); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-.hero__btn:not(.hero__btn--wa):hover { background: var(--text); color: var(--room); }
+.hero__btn:not(.hero__btn--primary) { background: rgba(242, 233, 230, 0.06); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-strong); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.hero__btn:not(.hero__btn--primary):hover { background: var(--text); color: var(--room); }
 .hero__socials { grid-column: 3; grid-row: 3; justify-self: end; display: flex; flex-wrap: wrap; gap: 1.5rem; }
 .hero__social {
   display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.35rem 0;

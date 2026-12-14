@@ -15,7 +15,6 @@ tag('.section__head p, .prose.reveal, .toc__inner.reveal', 'data-anim', 'fade');
 tag('.reveal-stagger', 'data-anim', 'stagger');
 tag('.figure__frame, .card__media', 'data-reveal', 'img');
 tag('.band__frame img, .figure__frame img, .card__media img', 'data-parallax', '6');
-tag('.hero__media--portrait', 'data-portrait', '');
 tag('.cards', 'data-spotlight', '');
 tag('.answer-box', 'data-anim', 'fade');
 // the way-of-working rail gets the homepage's filling line (decoration only, hidden from readers)

@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { initMotion } from './motion/engine';
-import SiteHeader, { ContactDock } from './components/SiteHeader';
+import SiteHeader from './components/SiteHeader';
 import Header from './components/Header';
+import Marquee from './components/Marquee';
 import SelectedWork from './components/SelectedWork';
 import About from './components/About';
 import Services from './components/Services';
@@ -23,6 +24,7 @@ function App() {
       <SiteHeader />
       <main>
         <Header />
+        <Marquee />
         <FlowLine shape="a" />
         <SelectedWork />
         <About />
@@ -32,7 +34,6 @@ function App() {
         <FlowLine shape="b" />
         <Contact />
       </main>
-      <ContactDock />
     </div>
   );
 }

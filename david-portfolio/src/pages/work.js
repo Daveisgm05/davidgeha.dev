@@ -18,7 +18,7 @@ export default {
   ],
   "h1": "Case studies",
   "lead": "Each page shows what the work looked like before, what was built, and the measured result. Numbers come from the client's own systems.",
-  "body": "\n  <section class=\"section container\" id=\"studies\"><div class=\"cards cards--2\"><article class=\"card\"><h2><a href=\"/work/marketing-agency-ai-agent/\">5 roles in one AI agent for a 360° marketing agency using Claude</a></h2><p><strong>5</strong> roles one agent covers</p><p class=\"meta\">boutique 360° marketing agency · Claude, Railway, Gmail and Microsoft mail</p></article></div></section>",
+  "body": "\n  <section class=\"section container\" id=\"studies\"><div class=\"cards cards--2\"><article class=\"card\"><span class=\"num\">01</span><h2><a href=\"/work/marketing-agency-ai-agent/\">5 roles in one AI agent for a 360° marketing agency using Claude</a></h2><p><strong>5</strong> roles one agent covers</p><p class=\"meta\">boutique 360° marketing agency · Claude, Railway, Gmail and Microsoft mail</p></article></div></section>",
   "faq": [],
   "extraSchema": [
     {

@@ -102,6 +102,7 @@ export default {
     <div class="cards cards--2 reveal-stagger">
 ${solutions.map((s) => `      <article class="card" id="${s.id}">
         <div class="card__media">${s.media}</div>
+        <span class="num">${s.num}</span>
         <h3>${s.title}</h3>
         ${tags([s.time, s.for])}
         <p><strong>The problem.</strong> ${s.problem}</p>

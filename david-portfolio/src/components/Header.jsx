@@ -1,17 +1,12 @@
-import React, { useEffect, useLayoutEffect, useRef } from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { gsap } from '../motion/engine';
 import { dur, ease, stagger } from '../motion/tokens';
 import { HERO_BACKDROP } from './heroBackdrop';
 
-import { ArrowUpRight, WhatsAppIcon } from './SiteHeader';
+import { ArrowUpRight } from './SiteHeader';
 import { prefersReducedMotion } from '../lib/introGate';
 
 // The red glasses photo, cut out (keep in step with index.html's preload and static hero).
-const HERO_PHOTO = {
-    src: '/david-red-1024.webp',
-    srcSet: '/david-red-520.webp 520w, /david-red-780.webp 780w, /david-red-1024.webp 1024w',
-    sizes: '(max-width: 820px) 100vw, 84svh',
-};
 
 const InstagramIcon = () => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -55,14 +50,6 @@ const Header = () => {
     const nameRef = useRef(null);
     const stageRef = useRef(null);
     const footRef = useRef(null);
-
-    // the hero has its own WhatsApp and email buttons: the site's contact dock waits until it scrolls away
-    useEffect(() => {
-        const root = document.documentElement;
-        const io = new IntersectionObserver(([e]) => root.classList.toggle('hero-in-view', e.isIntersecting), { rootMargin: '0px 0px -45% 0px' });
-        io.observe(heroRef.current);
-        return () => { io.disconnect(); root.classList.remove('hero-in-view'); };
-    }, []);
 
     // before the first paint of the React hero, so it starts exactly where index.html's copy stood
     useLayoutEffect(() => {
@@ -123,7 +110,7 @@ const Header = () => {
                 </h1>
 
                 <div className="hero__stage" ref={stageRef}>
-                    <img className="hero__portrait" src={HERO_PHOTO.src} srcSet={HERO_PHOTO.srcSet} sizes={HERO_PHOTO.sizes} width="1024" height="1024" fetchPriority="high" alt="David Geha" />
+                    <img className="hero__portrait" src="/david_transparent.webp" width="1049" height="1399" fetchPriority="high" decoding="async" alt="David Geha" />
                 </div>
 
                 <div className="hero__foot" ref={footRef}>
@@ -136,10 +123,7 @@ const Header = () => {
                             AI consulting and custom AI solutions for teams in Beirut and across Lebanon.
                         </p>
                         <div className="hero__actions">
-                            <a href="https://wa.me/96176412978" className="hero__btn hero__btn--wa" target="_blank" rel="noopener noreferrer" data-magnetic>
-                                <WhatsAppIcon /> WhatsApp David
-                            </a>
-                            <a href="mailto:david@gehalb.com" className="hero__btn" data-magnetic>
+                            <a href="mailto:david@gehalb.com" className="hero__btn hero__btn--primary" data-magnetic>
                                 Let's collaborate <ArrowUpRight />
                             </a>
                         </div>
