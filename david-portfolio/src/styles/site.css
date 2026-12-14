@@ -296,6 +296,10 @@ a.nav__status:hover { color: var(--text); }
   .nav__status { margin-left: 3.1rem; font-size: 0.68rem; }
 }
 
+/* a label drawn by CSS: it shows on screen, but is not page text (WhatsAppButton in SiteHeader.jsx) */
+.drawn-label::before { content: attr(data-label); }
+button.hero__btn, button.contact__button { font-family: inherit; font-weight: inherit; letter-spacing: inherit; border: 0; cursor: pointer; }
+
 /* ---------------------------------------------------------------- marquee: the tools, one quiet line drifting past
    (the words stay on every page for search engines and the SEO engine; the look is only a thin line of text) */
 .marquee {

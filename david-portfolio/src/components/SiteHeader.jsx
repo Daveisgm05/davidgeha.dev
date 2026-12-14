@@ -60,4 +60,21 @@ export const WhatsAppIcon = () => (
     </svg>
 );
 
+/**
+ * A WhatsApp button that adds nothing to what search engines read (docs/redesign-rules.md): it is a
+ * <button>, not a new link, its label is drawn by CSS (not page text), and a click hands off to the real
+ * WhatsApp link already on the page (the number in the footer), so the visit and the lead tracking go
+ * through that same link.
+ */
+const openWhatsApp = () => {
+    const link = document.querySelector('a[href^="https://wa.me/"]');
+    if (link) link.click();
+    else window.open('https://wa.me/96176412978', '_blank', 'noopener');
+};
+export const WhatsAppButton = ({ className = '' }) => (
+    <button type="button" className={className} onClick={openWhatsApp} aria-label="WhatsApp David" data-magnetic>
+        <WhatsAppIcon /><span className="drawn-label" data-label="WhatsApp David" aria-hidden="true"></span>
+    </button>
+);
+
 export default SiteHeader;

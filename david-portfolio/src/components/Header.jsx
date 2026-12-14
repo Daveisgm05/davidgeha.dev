@@ -3,7 +3,7 @@ import { gsap } from '../motion/engine';
 import { dur, ease, stagger } from '../motion/tokens';
 import { HERO_BACKDROP } from './heroBackdrop';
 
-import { ArrowUpRight } from './SiteHeader';
+import { ArrowUpRight, WhatsAppButton } from './SiteHeader';
 import { prefersReducedMotion } from '../lib/introGate';
 
 // The red glasses photo, cut out (keep in step with index.html's preload and static hero).
@@ -123,7 +123,8 @@ const Header = () => {
                             AI consulting and custom AI solutions for teams in Beirut and across Lebanon.
                         </p>
                         <div className="hero__actions">
-                            <a href="mailto:david@gehalb.com" className="hero__btn hero__btn--primary" data-magnetic>
+                            <WhatsAppButton className="hero__btn hero__btn--primary" />
+                            <a href="mailto:david@gehalb.com" className="hero__btn" data-magnetic>
                                 Let's collaborate <ArrowUpRight />
                             </a>
                         </div>
