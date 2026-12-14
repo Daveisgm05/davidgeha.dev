@@ -117,13 +117,21 @@ function byLine(words) {
     }
     return [...rows.entries()].sort((a, b) => a[0] - b[0]).map(([, row]) => row);
 }
+
+// A trigger that plays once and then leaves. GSAP's own `once` kills the trigger inside the refresh that creates it
+// when its start is already passed (a reload part-way down the page restores the scroll first); that kill shortens
+// ScrollTrigger's list while the refresh is still walking it, which throws and stops every hook after it. So the
+// trigger leaves one frame later, its animation kept.
+const ONCE = { onEnter: (self) => requestAnimationFrame(() => self.kill(false, true)) };
+
 hook('[data-anim="lines"], [data-anim="tokens"]', (el) => {
     const s = splitWords(el);
     gsap.set(s.words, { yPercent: 110 });
     let tl;
     const st = ScrollTrigger.create({
-        trigger: el, start: 'top 88%', once: true,
-        onEnter: () => {
+        trigger: el, start: 'top 88%',
+        onEnter: (self) => {
+            ONCE.onEnter(self);
             tl = gsap.timeline();
             byLine(s.words).forEach((row, i) => tl.to(row, {
                 yPercent: 0, duration: dur.reveal, ease: ease.reveal, clearProps: 'transform',
@@ -138,7 +146,7 @@ hook('[data-anim="fade"]', (el) => {
     const t = gsap.from(el, {
         opacity: 0, y: 32, duration: dur.fadeIn, ease: ease.out,
         delay: (parseFloat(el.dataset.animDelay) || 0) / 1000,
-        scrollTrigger: { trigger: el, start: 'top 88%', once: true },
+        scrollTrigger: { trigger: el, start: 'top 88%', ...ONCE },
     });
     return () => { t.scrollTrigger?.kill(); t.kill(); gsap.set(el, { clearProps: 'opacity,transform' }); };
 });
@@ -160,7 +168,7 @@ hook('[data-anim="bar"]', (el) => {
     plate.className = 'bar-plate';
     plate.setAttribute('aria-hidden', 'true');
     el.appendChild(plate);
-    const tl = gsap.timeline({ scrollTrigger: { trigger: el, start: 'top 88%', once: true } })
+    const tl = gsap.timeline({ scrollTrigger: { trigger: el, start: 'top 88%', ...ONCE } })
         .fromTo(el, { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: dur.md, ease: ease.out })
         .fromTo(plate, { scaleX: 1 }, { scaleX: 0, duration: dur.md, ease: ease.inOut }, 0.3);
     return () => { tl.scrollTrigger?.kill(); tl.kill(); plate.remove(); gsap.set(el, { clearProps: 'clipPath' }); };
@@ -302,7 +310,7 @@ hook('[data-bg-to]', (el) => {
 hook('[data-anim="stagger"]', (el) => {
     const t = gsap.from(el.children, {
         opacity: 0, y: 20, duration: dur.lg, ease: ease.out, stagger: stagger.item * 1.5,
-        scrollTrigger: { trigger: el, start: 'top 90%', once: true },
+        scrollTrigger: { trigger: el, start: 'top 90%', ...ONCE },
     });
     return () => { t.scrollTrigger?.kill(); t.kill(); gsap.set(el.children, { clearProps: 'opacity,transform' }); };
 });
@@ -359,8 +367,15 @@ hook('[data-ribbon]', (el) => {
         const t = (y - ys[lo]) / Math.max(1e-6, ys[hi] - ys[lo]);
         return ls[lo] + (ls[hi] - ls[lo]) * t;
     };
+    // the line always draws in: the first time the zone is on screen it grows from nothing over ~1.4 s (however
+    // far the scroll already is, e.g. arriving through the laptop's hand-over or on a reload part-way down),
+    // and never runs ahead of the scroll; after that it is the scroll alone
+    let intro = 0, introOn = false;
     const draw = () => {
-        const shown = reduced() ? len : lengthAt(LEAD * window.innerHeight - layoutTop());
+        if (!introOn && layoutTop() < window.innerHeight * 0.9) introOn = true;
+        if (introOn && intro < 1) intro = Math.min(1, intro + Math.min(2, gsap.ticker.deltaRatio(60)) / (60 * 1.4));
+        const grow = 1 - Math.pow(1 - intro, 3);
+        const shown = reduced() ? len : Math.min(lengthAt(LEAD * window.innerHeight - layoutTop()), len * grow);
         const off = (len - shown).toFixed(1);
         if (path.style.strokeDashoffset !== off) path.style.strokeDashoffset = off;
     };
@@ -422,7 +437,7 @@ hook('[data-triptych]', (el) => {
         load();
         return clear;
     }
-    const sts = [ScrollTrigger.create({ trigger: el, start: 'top bottom+=900', once: true, onEnter: load })];
+    const sts = [ScrollTrigger.create({ trigger: el, start: 'top bottom+=900', onEnter: (self) => { load(); ONCE.onEnter(self); } })];
     if (phone) {
         panels.forEach((pn, i) => {
             set(i, 0, 70);
@@ -459,7 +474,7 @@ hook('[data-triptych]', (el) => {
     let markT;
     if (mark) {
         gsap.set(mark, { '--mark': '0%' });
-        markT = gsap.to(mark, { '--mark': '100%', duration: dur.reveal, ease: ease.reveal, scrollTrigger: { trigger: mark, start: 'top 80%', once: true } });
+        markT = gsap.to(mark, { '--mark': '100%', duration: dur.reveal, ease: ease.reveal, scrollTrigger: { trigger: mark, start: 'top 80%', ...ONCE } });
     }
     return () => {
         sts.forEach((st) => st.kill()); markT?.scrollTrigger?.kill(); markT?.kill();
@@ -536,7 +551,7 @@ hook('[data-parallax]', (el) => {
 hook('[data-reveal="img"]', (el) => {
     const img = el.querySelector('img');
     const zoom = img && !img.hasAttribute('data-parallax'); // a parallax picture already moves
-    const tl = gsap.timeline({ scrollTrigger: { trigger: el, start: 'top 85%', once: true } });
+    const tl = gsap.timeline({ scrollTrigger: { trigger: el, start: 'top 85%', ...ONCE } });
     tl.fromTo(el, { clipPath: 'inset(0% 0% 100% 0% round var(--radius))' }, {
         clipPath: 'inset(0% 0% 0% 0% round var(--radius))', duration: dur.xl, ease: ease.inOut,
     });
@@ -665,7 +680,7 @@ export function initMotion({ root = document, onLenis } = {}) {
 
     const refresh = () => ScrollTrigger.refresh();
     document.fonts?.ready.then(refresh);
-    window.addEventListener('load', refresh, { once: true });
+    window.addEventListener('load', refresh, { ...ONCE });
     // re-measure whenever the page's height changes after init (late styles, images, lazy sections), or every
     // scroll position measured before that would be off by the difference
     let lastH = document.documentElement.scrollHeight, rt = 0;
