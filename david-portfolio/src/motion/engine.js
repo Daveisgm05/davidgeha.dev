@@ -7,8 +7,8 @@
 // glows or follows the cursor; every reveal plays once, and reduced motion shows the page still.
 //
 // Hooks:
-//   data-anim="lines"      heading words rise out of a mask, one after another (Blu Edge P6, without the oval)
-//   data-anim="fade"       P7 fade-up (+ data-anim-delay ms); data-anim="stagger" fades the children
+//   data-anim="lines"      ADEL's house reveal: a heading's lines rise out of their masks, 0.1 s apart
+//   data-anim="fade"       ADEL's fade: rises 2rem and fades in (+ data-anim-delay ms); data-anim="stagger" fades the children
 //   data-header            P25 bar: a soft surface once the page moves, out of the way while reading down
 //   data-parallax="n"      P17 parallax: ±n yPercent across the parent's pass (the parent clips)
 //   data-reveal="img"      P11 image reveal: the frame opens from the top and the picture settles
@@ -76,30 +76,66 @@ export function splitWords(el) {
     return { words, revert };
 }
 
-// Words rise out of their masks, a beat apart (paused: the caller plays it).
+// A page-top heading's entrance (paused: the caller plays it): ADEL's hero beat, each line rising
+// out of its mask 0.1 s apart on a long expo ease-out (byLine is below, with the reveal hook).
 export function linesTimeline(words) {
     gsap.set(words, { yPercent: 110 });
-    return gsap.timeline({ paused: true }).to(words, {
-        yPercent: 0, duration: dur.lg, ease: ease.char, stagger: stagger.word, clearProps: 'transform',
-    });
+    const tl = gsap.timeline({ paused: true });
+    byLine(words).forEach((row, i) => tl.to(row, { yPercent: 0, duration: dur.reveal, ease: ease.reveal, clearProps: 'transform' }, i * stagger.revealLine));
+    return tl;
+}
+
+// Every title and paragraph that declares no motion of its own gets ADEL's: titles rise line by line,
+// paragraphs fade up. Not the hero (its own entrance; its copy is the page's largest paint), not the
+// sideways gallery (it moves on its own), not closed FAQ answers, and nothing inside an animated block.
+const AUTO_SKIP = '.hero, header, nav, footer, [data-htrack], [data-anim], details > :not(summary), .dock, .sr-only, [aria-hidden="true"]';
+function autoTag(root) {
+    const main = root.querySelector('main') || root;
+    const free = (el) => !el.hasAttribute('data-anim') && !el.parentElement.closest(AUTO_SKIP) && el.textContent.trim();
+    main.querySelectorAll('h2, h3').forEach((el) => { if (free(el)) el.setAttribute('data-anim', 'lines'); });
+    main.querySelectorAll('p').forEach((el) => { if (free(el)) el.setAttribute('data-anim', 'fade'); });
 }
 
 // ------------------------------------------------------------------ hooks
 const hooks = [];
 const hook = (selector, fn, { essential = false } = {}) => hooks.push({ selector, fn, essential });
 
+// ADEL's house reveal (ADEL Website, components/motion/motion-provider.tsx): a heading's lines rise
+// out of their masks, 0.1 s apart, on a long expo ease-out, once, as it comes into view. Words are
+// wrapped (text untouched, see splitWords) and grouped by the line they sit on, so a whole line
+// moves as one and the words stay whole for crawlers.
+function byLine(words) {
+    const rows = new Map();
+    for (const w of words) {
+        const top = Math.round(w.parentNode.getBoundingClientRect().top);
+        const key = [...rows.keys()].find((k) => Math.abs(k - top) < 4) ?? top;
+        if (!rows.has(key)) rows.set(key, []);
+        rows.get(key).push(w);
+    }
+    return [...rows.entries()].sort((a, b) => a[0] - b[0]).map(([, row]) => row);
+}
 hook('[data-anim="lines"], [data-anim="tokens"]', (el) => {
     const s = splitWords(el);
-    const tl = linesTimeline(s.words);
-    const st = ScrollTrigger.create({ trigger: el, start: 'top 90%', once: true, onEnter: () => tl.play() });
-    return () => { st.kill(); tl.kill(); gsap.set(s.words, { clearProps: 'all' }); s.revert(); };
+    gsap.set(s.words, { yPercent: 110 });
+    let tl;
+    const st = ScrollTrigger.create({
+        trigger: el, start: 'top 88%', once: true,
+        onEnter: () => {
+            tl = gsap.timeline();
+            byLine(s.words).forEach((row, i) => tl.to(row, {
+                yPercent: 0, duration: dur.reveal, ease: ease.reveal, clearProps: 'transform',
+            }, i * stagger.revealLine + (parseFloat(el.dataset.animDelay) || 0) / 1000));
+        },
+    });
+    return () => { st.kill(); tl?.kill(); gsap.set(s.words, { clearProps: 'all' }); s.revert(); };
 });
 
+// ADEL's fade: the text rises 2rem and fades in, once
 hook('[data-anim="fade"]', (el) => {
     const t = gsap.from(el, {
-        opacity: 0, y: 24, duration: dur.lg, ease: ease.out,
+        opacity: 0, y: 32, duration: dur.fadeIn, ease: ease.out,
         delay: (parseFloat(el.dataset.animDelay) || 0) / 1000,
-        scrollTrigger: { trigger: el, start: 'top 90%', once: true },
+        scrollTrigger: { trigger: el, start: 'top 88%', once: true },
     });
     return () => { t.scrollTrigger?.kill(); t.kill(); gsap.set(el, { clearProps: 'opacity,transform' }); };
 });
@@ -387,6 +423,7 @@ export function initMotion({ root = document, onLenis } = {}) {
     let lenis = null;
 
     if (!isStatic) {
+        autoTag(root);
         html.classList.add('motion');
         lenis = new Lenis({ lerp: knobs.lenisLerp, smoothWheel: true });
         lenis.on('scroll', ScrollTrigger.update);
