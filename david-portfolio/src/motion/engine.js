@@ -25,7 +25,7 @@
 //   data-fill              a line that fills as its block passes
 //   data-spot              the row in the middle of the screen is lit
 //   data-spotlight         a soft light follows the pointer across tiles
-//   data-develop           the light table: each frame develops as it nears the middle (--dev), a red line runs down (--scan)
+//   data-develop           the light table: each frame develops as it nears the middle (--dev)
 //   data-magnetic          a button leans toward the pointer
 //   data-bg-to="#hex"      P20 the page colour warms as the section arrives
 import gsap from 'gsap';
@@ -462,8 +462,7 @@ hook('[data-triptych]', (el) => {
 }, { essential: true });
 
 // The light table (Services, Recent Builds): each frame develops as it comes up to the middle of the
-// screen (--dev on the frame, 0 → 1, scrubbed both ways) and the enlarger's red line runs down the table
-// with the scroll (--scan on the table). CSS owns the look; without this hook every frame is developed.
+// screen (--dev on the frame, 0 → 1, scrubbed both ways). CSS owns the look; without this hook every frame is developed.
 hook('[data-develop]', (el) => {
     if (reduced() || lowTier()) return () => {};
     const frames = [...el.children];
@@ -472,11 +471,8 @@ hook('[data-develop]', (el) => {
         const set = put(f, '--dev');
         return ScrollTrigger.create({ trigger: f, start: 'top 92%', end: 'center 58%', onUpdate: set, onRefresh: set });
     });
-    const scan = put(el, '--scan');
-    sts.push(ScrollTrigger.create({ trigger: el, start: 'top 75%', end: 'bottom 35%', onUpdate: scan, onRefresh: scan }));
-    el.classList.add('is-developing');
     return () => {
-        sts.forEach((t) => t.kill()); el.classList.remove('is-developing'); el.style.removeProperty('--scan');
+        sts.forEach((t) => t.kill());
         frames.forEach((f) => f.style.removeProperty('--dev'));
     };
 });
