@@ -1,17 +1,21 @@
 import React from 'react';
 
-// A strand of the hero's red light carried down the page (P21, scrubbed): one even line, the same red
-// and the same thickness end to end, that draws itself as its section passes. Purely decorative: hidden
-// from readers, no words, no links.
-const SHAPES = {
-    a: 'M-20 150 C 240 40, 420 220, 720 120 S 1200 20, 1460 110',
-    b: 'M-20 60 C 300 200, 520 0, 820 110 S 1240 220, 1460 80',
-};
-
+// A ribbon of the hero's red light dropping down the page: one thick band with round ends that runs mostly
+// downward, loops over itself once and leaves at the bottom. Its width and draw-on follow the Blu Edge build's
+// ribbon (half-width 0.008 of the viewport diagonal, doubling towards 540 px wide; drawn on with the scroll over
+// 1.3 screens, eased in and out, starting as the zone enters); the path itself is this
+// site's own. Laid out and drawn by engine.js → [data-ribbon]. Purely decorative: hidden from readers, no words.
 const FlowLine = ({ shape = 'a' }) => (
-    <div className="flowline" aria-hidden="true">
-        <svg viewBox="0 0 1440 240" preserveAspectRatio="none" data-draw>
-            <path d={SHAPES[shape] || SHAPES.a} className="flowline__main" />
+    <div className={`flowline flowline--${shape}`} aria-hidden="true" data-ribbon={shape}>
+        <svg fill="none">
+            <defs>
+                <linearGradient id={`ribbon-${shape}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#7d1016" />
+                    <stop offset="0.55" stopColor="#d93134" />
+                    <stop offset="1" stopColor="#ff6b6e" />
+                </linearGradient>
+            </defs>
+            <path stroke={`url(#ribbon-${shape})`} strokeLinecap="round" strokeLinejoin="round" />
         </svg>
     </div>
 );

@@ -90,7 +90,7 @@ export function linesTimeline(words) {
 // Every title and paragraph that declares no motion of its own gets ADEL's: titles rise line by line,
 // paragraphs fade up. Not the hero (its own entrance; its copy is the page's largest paint), not the
 // sideways gallery (it moves on its own), not closed FAQ answers, and nothing inside an animated block.
-const AUTO_SKIP = '.hero, header, nav, footer, [data-htrack], [data-flypast], [data-anim], details > :not(summary), .dock, .sr-only, [aria-hidden="true"]';
+const AUTO_SKIP = '.hero, header, nav, footer, [data-htrack], [data-triptych], [data-flypast], [data-anim], details > :not(summary), .dock, .sr-only, [aria-hidden="true"]';
 function autoTag(root) {
     const main = root.querySelector('main') || root;
     const free = (el) => !el.hasAttribute('data-anim') && !el.parentElement.closest(AUTO_SKIP) && el.textContent.trim();
@@ -306,55 +306,113 @@ hook('[data-anim="stagger"]', (el) => {
     return () => { t.scrollTrigger?.kill(); t.kill(); gsap.set(el.children, { clearProps: 'opacity,transform' }); };
 });
 
-// The loop (About): a pulse goes round the ring with the scroll, lighting each step as it passes its node
-// (nodes at 0°, 120°, 240° from the top, clockwise), and the red trace follows it. Once the ring is closed it
-// keeps circling on its own, a beat ringing from the centre, until the page is scrolled back into the loop.
-// The phrase it is about ("run on their own") gets its red line as the statement arrives.
-// Reduced motion / low tier: the loop drawn closed, every step lit, nothing held.
-const NODE_DEG = [0, 120, 240];
-hook('[data-loop]', (el) => {
-    const steps = [...el.querySelectorAll('.loop__step')];
-    const nodes = [...el.querySelectorAll('.loop__node')];
+// The ribbon (between sections): a thick red band, mostly vertical, with one loop. Width and draw-on as in the
+// Blu Edge build: half-width 0.008 × the viewport diagonal (× 2 at ≤ 540 px wide, × 1 at ≥ 1920 px), drawn on
+// with quadInOut over 1.3 screens (here from when the zone enters, since this zone is one screen tall). The path is in fractions
+// of the zone (x of its width, y of its height); shape "b" is its mirror. Reduced motion: drawn in full.
+const RIBBON = [
+    [0.80, 0.03],
+    [0.72, 0.10, 0.22, 0.12, 0.26, 0.36],
+    [0.29, 0.58, 0.64, 0.60, 0.61, 0.43],
+    [0.58, 0.28, 0.34, 0.34, 0.42, 0.56],
+    [0.48, 0.78, 0.76, 0.84, 0.70, 1.04],
+];
+hook('[data-ribbon]', (el) => {
+    const svg = el.querySelector('svg'), path = el.querySelector('path'), grad = el.querySelector('linearGradient');
+    const mirror = el.dataset.ribbon === 'b';
+    const fit = (x, a, b, c, d) => c + (d - c) * Math.min(1, Math.max(0, (x - a) / (b - a)));
+    const quadInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+    let len = 1;
+    const layout = () => {
+        const vw = window.innerWidth, vh = window.innerHeight, D = Math.hypot(vw, vh);
+        const W = el.clientWidth, H = el.clientHeight;
+        const X = (x) => ((mirror ? 1 - x : x) * W).toFixed(1), Y = (y) => (y * H).toFixed(1);
+        const [m, ...cs] = RIBBON;
+        path.setAttribute('d', `M${X(m[0])} ${Y(m[1])}` + cs.map((c) => ` C${X(c[0])} ${Y(c[1])} ${X(c[2])} ${Y(c[3])} ${X(c[4])} ${Y(c[5])}`).join(''));
+        path.setAttribute('stroke-width', (2 * 0.008 * fit(vw, 540, 1920, 2, 1) * D).toFixed(2));
+        grad?.setAttribute('y1', Y(-0.06)); grad?.setAttribute('y2', Y(1.06));
+        svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+        len = path.getTotalLength();
+        path.style.strokeDasharray = `${len}`;
+    };
+    const draw = () => {
+        const vh = window.innerHeight, top = el.getBoundingClientRect().top;
+        const show = reduced() ? 1 : quadInOut(Math.min(1, Math.max(0, (0.95 * vh - top) / (1.3 * vh))));
+        const off = (len * (1 - show)).toFixed(1);
+        if (path.style.strokeDashoffset !== off) path.style.strokeDashoffset = off;
+    };
+    layout(); draw();
+    const st = ScrollTrigger.create({ trigger: el, start: 'top bottom', end: () => `+=${el.clientHeight + window.innerHeight * 1.8}`, onUpdate: draw, onRefresh: () => { layout(); draw(); } });
+    return () => { st.kill(); path.style.removeProperty('stroke-dasharray'); path.style.removeProperty('stroke-dashoffset'); };
+});
+
+// The triptych (About). Desktop: the stage holds while the wings swing open on their hinges (0–28% of the
+// hold), then each panel's drawing plays in turn, left to right (28–100%), the thread underneath filling with
+// them; once the last one has played, its rings keep beating on their own. Phones: no hold; each panel tips up
+// into place as it arrives and plays its drawing as it crosses the screen. The phrase the steps are about
+// ("run on their own") gets its red line as the statement arrives.
+// Reduced motion / low tier: open, every drawing complete, nothing held.
+hook('[data-triptych]', (el) => {
+    const panels = [...el.querySelectorAll('.tri__panel')];
+    const thread = el.querySelector('.tri__thread');
+    const tasks = [...el.querySelectorAll('.tri__task.is-repeat')];
     const mark = el.closest('section')?.querySelector('.about__mark');
-    const paint = (scrubDeg, angle, running) => {
-        el.style.setProperty('--angle', `${angle.toFixed(2)}deg`);
-        el.style.setProperty('--trace', (1 - Math.min(scrubDeg, 360) / 360).toFixed(4));
-        el.classList.toggle('is-running', running);
-        NODE_DEG.forEach((d, i) => {
-            const on = running || scrubDeg >= d - 4;
-            steps[i]?.classList.toggle('is-on', on);
-            nodes[i]?.classList.toggle('is-on', on);
-        });
+    const clamp = (x) => Math.min(1, Math.max(0, x));
+    const phone = window.matchMedia('(max-width: 760px)').matches;
+    const set = (i, p, fold) => {
+        const panel = panels[i];
+        if (!panel) return;
+        panel.style.setProperty('--p', p.toFixed(4));
+        if (fold !== undefined) {
+            panel.style.setProperty('--fold', `${fold.toFixed(2)}deg`);
+            if (i !== 1 || phone) panel.style.opacity = (1 - (fold / (phone ? 70 : 100)) * 0.75).toFixed(3);
+        }
+        if (i === 0) tasks.forEach((t) => t.classList.toggle('is-found', p * 5.4 > +t.dataset.row + 0.6));
+    };
+    const clear = () => {
+        panels.forEach((pn) => { pn.style.removeProperty('--p'); pn.style.removeProperty('--fold'); pn.style.removeProperty('opacity'); });
+        thread?.style.removeProperty('--thread');
+        tasks.forEach((t) => t.classList.remove('is-found'));
+        el.classList.remove('is-running', 'is-static');
     };
     if (reduced() || lowTier()) {
         el.classList.add('is-static');
-        paint(360, 0, false);
-        return () => el.classList.remove('is-static');
+        tasks.forEach((t) => t.classList.add('is-found'));
+        return clear;
     }
-    let scrubDeg = 0, auto = 0, running = false;
-    const st = ScrollTrigger.create({
-        trigger: el, start: 'top top', end: 'bottom bottom', scrub: true,
-        onUpdate: (self) => { scrubDeg = 360 * gsap.parseEase('power1.inOut')(self.progress); },
-    });
-    // the pulse runs on the ticker: scrubbed until the ring closes, on its own after
-    const tick = (_, delta) => {
-        const wasRunning = running;
-        running = st.progress >= 0.985;
-        if (running) auto += delta * 0.06;           // ≈ 60° a second
-        else auto += (Math.round(auto / 360) * 360 - auto) * 0.12;   // settle back onto the scrubbed angle
-        if (wasRunning !== running && !running) auto %= 360;
-        paint(scrubDeg, scrubDeg + auto, running);
-    };
-    gsap.ticker.add(tick);
+    const sts = [];
+    if (phone) {
+        panels.forEach((pn, i) => {
+            set(i, 0, 70);
+            sts.push(ScrollTrigger.create({
+                trigger: pn, start: 'top bottom', end: 'bottom 35%', scrub: true,
+                onUpdate: (self) => {
+                    const q = self.progress;
+                    set(i, clamp((q - 0.35) / 0.6), 70 * (1 - gsap.parseEase('power2.out')(clamp(q / 0.35))));
+                    el.classList.toggle('is-running', i === 2 && q > 0.95);
+                },
+            }));
+        });
+    } else {
+        const OPEN = 0.28, STEP = (1 - OPEN) / 3;
+        const paint = (P) => {
+            const fold = 100 * (1 - gsap.parseEase('power3.inOut')(clamp(P / OPEN)));
+            panels.forEach((_, i) => set(i, clamp((P - OPEN - i * STEP) / STEP), fold));
+            thread?.style.setProperty('--thread', clamp((P - OPEN) / (1 - OPEN)).toFixed(4));
+            el.classList.toggle('is-running', P > 0.985);
+        };
+        paint(0);
+        sts.push(ScrollTrigger.create({ trigger: el, start: 'top top', end: 'bottom bottom', scrub: true, onUpdate: (self) => paint(self.progress) }));
+    }
     let markT;
     if (mark) {
         gsap.set(mark, { '--mark': '0%' });
         markT = gsap.to(mark, { '--mark': '100%', duration: dur.reveal, ease: ease.reveal, scrollTrigger: { trigger: mark, start: 'top 80%', once: true } });
     }
     return () => {
-        gsap.ticker.remove(tick); st.kill(); markT?.scrollTrigger?.kill(); markT?.kill();
+        sts.forEach((st) => st.kill()); markT?.scrollTrigger?.kill(); markT?.kill();
         if (mark) gsap.set(mark, { clearProps: '--mark' });
-        el.classList.remove('is-running');
+        clear();
     };
 }, { essential: true });
 
