@@ -126,8 +126,9 @@ img.hero__portrait { background: none; }
 .work__film { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -3; }
 /* while the prints pass, the film steps back: soft focus and less light, so the prints read as the foreground
    (--depth, written by the fly-past: 0 while the lid opens and on the approach, 1 under the prints) */
-.work__film { filter: blur(calc(var(--depth, 0) * 7px)) brightness(calc(1 - var(--depth, 0) * 0.5)); }
-@media (max-width: 760px), (hover: none) { .work__film { filter: brightness(calc(1 - var(--depth, 0) * 0.55)); } }
+/* only while the prints pass (.is-deep): a filter on the full-screen film costs a pass on every frame, even at 0 */
+.is-deep > .work__film { filter: blur(calc(var(--depth, 0) * 7px)) brightness(calc(1 - var(--depth, 0) * 0.5)); }
+@media (max-width: 760px), (hover: none) { .is-deep > .work__film { filter: brightness(calc(1 - var(--depth, 0) * 0.55)); } }
 /* the dark of the room closing in at the edges, and the page's dark above and below the stage */
 .work__sticky::before {
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: var(--vignette, 1);
@@ -159,9 +160,10 @@ img.hero__portrait { background: none; }
   aspect-ratio: 4 / 3; padding: 7px;
   background: var(--glass-red), linear-gradient(160deg, #1a0b0d, #0b0507 70%);
   box-shadow:
-    inset 0 0 0 1px rgba(255, 140, 136, calc(0.14 + var(--near) * 0.16)),  /* the lamp's red at the edge */
-    0 34px 70px -18px rgba(0, 0, 0, 0.8),                                    /* it floats off the room */
-    0 18px 60px -20px rgba(217, 49, 52, calc(var(--near) * 0.5));            /* the safelight falling on it */
+    inset 0 0 0 1px rgba(255, 140, 136, 0.26),            /* the lamp's red at the edge */
+    0 34px 70px -18px rgba(0, 0, 0, 0.8),                  /* it floats off the room */
+    0 18px 60px -20px rgba(217, 49, 52, 0.38);             /* the safelight falling on it (fixed: a shadow that changes
+                                                               with the flight repaints its whole blur on every frame) */
 }
 .work-card__media img {
   width: 100%; height: 100%; object-fit: cover; border-radius: 4px;
@@ -216,7 +218,7 @@ img.hero__portrait { background: none; }
 }
 
 /* ---------------------------------------------------------------- about: one axis, the statement then the triptych */
-.about__statement { position: relative; isolation: isolate; overflow: clip; }
+.about__statement { position: relative; isolation: isolate; overflow-x: clip; overflow-y: visible; } /* the ribbon runs on down into the triptych */
 .about__statement > .container { position: relative; z-index: 1; }
 .about__grid { display: grid; justify-items: center; text-align: center; gap: clamp(1.6rem, 3vw, 2.6rem); }
 .about__title { font-size: clamp(2.8rem, 1.2rem + 5vw, 6.6rem); max-width: 14ch; text-wrap: balance; }

@@ -307,43 +307,61 @@ hook('[data-anim="stagger"]', (el) => {
     return () => { t.scrollTrigger?.kill(); t.kill(); gsap.set(el.children, { clearProps: 'opacity,transform' }); };
 });
 
-// The ribbon (between sections): a thick red band, mostly vertical, with one loop. Width and draw-on as in the
-// Blu Edge build: half-width 0.008 × the viewport diagonal (× 2 at ≤ 540 px wide, × 1 at ≥ 1920 px), drawn on
-// with quadInOut from when the zone's top is at 40% of the screen, over 1.3 screens. It runs behind About's statement. The path is in fractions
-// of the zone (x of its width, y of its height); shape "b" is its mirror. Reduced motion: drawn in full.
+// The ribbon (between sections): a thick red band, mostly vertical, with one loop. Width as in the Blu Edge build:
+// half-width 0.008 × the viewport diagonal (× 2 at ≤ 540 px wide, × 1 at ≥ 1920 px). It runs behind About's
+// statement and on down into the triptych, ending behind its middle panel. It is drawn on ahead of the scroll: its
+// tip rides at LEAD of the screen's height, so the line leads the eye down rather than trailing at the top. The path
+// is in fractions of the zone (x of its width, y of its height; past 1 is below it); shape "b" is its mirror.
+// Reduced motion: drawn in full.
 const RIBBON = [
     [0.80, 0.03],
     [0.72, 0.10, 0.22, 0.12, 0.26, 0.36],
     [0.29, 0.58, 0.64, 0.60, 0.61, 0.43],
     [0.58, 0.28, 0.34, 0.34, 0.42, 0.56],
-    [0.48, 0.78, 0.76, 0.84, 0.70, 1.04],
+    [0.48, 0.78, 0.72, 0.86, 0.62, 1.0],
 ];
+const LEAD = 0.72;
 hook('[data-ribbon]', (el) => {
     const svg = el.querySelector('svg'), path = el.querySelector('path'), grad = el.querySelector('linearGradient');
     const mirror = el.dataset.ribbon === 'b';
     const fit = (x, a, b, c, d) => c + (d - c) * Math.min(1, Math.max(0, (x - a) / (b - a)));
-    const quadInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
-    let len = 1;
+    // where the line ends: behind the triptych's middle panel, measured in the zone's own pixels below its foot
+    const target = el.closest('section')?.querySelector('.tri__panel--2');
+    let len = 1, extra = 0, ys = [], ls = [];
     const layout = () => {
         const vw = window.innerWidth, vh = window.innerHeight, D = Math.hypot(vw, vh);
         const W = el.clientWidth, H = el.clientHeight;
+        extra = target ? target.offsetTop + Math.min(target.offsetHeight * 0.4, vh * 0.3) : 0;
+        const end = 1 + extra / H;
         const X = (x) => ((mirror ? 1 - x : x) * W).toFixed(1), Y = (y) => (y * H).toFixed(1);
         const [m, ...cs] = RIBBON;
-        path.setAttribute('d', `M${X(m[0])} ${Y(m[1])}` + cs.map((c) => ` C${X(c[0])} ${Y(c[1])} ${X(c[2])} ${Y(c[3])} ${X(c[4])} ${Y(c[5])}`).join(''));
+        const tail = extra > 0 ? [[0.56, 1 + (end - 1) * 0.35, 0.5, 1 + (end - 1) * 0.7, 0.5, end]] : [];
+        path.setAttribute('d', `M${X(m[0])} ${Y(m[1])}` + [...cs, ...tail].map((c) => ` C${X(c[0])} ${Y(c[1])} ${X(c[2])} ${Y(c[3])} ${X(c[4])} ${Y(c[5])}`).join(''));
         path.setAttribute('stroke-width', (2 * 0.008 * fit(vw, 540, 1920, 2, 1) * D).toFixed(2));
-        grad?.setAttribute('y1', Y(-0.06)); grad?.setAttribute('y2', Y(1.06));
+        grad?.setAttribute('y1', Y(-0.06)); grad?.setAttribute('y2', Y(end + 0.02));
         svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
         len = path.getTotalLength();
         path.style.strokeDasharray = `${len}`;
+        // how far down the path has reached at each length (the lowest point so far), so the tip can be put at a height
+        ys = []; ls = [];
+        let low = -Infinity;
+        for (let i = 0; i <= 240; i++) { const l = (len * i) / 240; low = Math.max(low, path.getPointAtLength(l).y); ys.push(low); ls.push(l); }
     };
     // the zone's top in the page's layout, not on screen: while the stage hands over, About is held in the laptop's
     // screen by a transform (media.js → enterScreen), so its on-screen top stands still while the page scrolls; the
     // layout top keeps moving with the scroll, so the ribbon draws on in one continuous motion through the hand-over
     const layoutTop = () => { let y = 0; for (let n = el; n; n = n.offsetParent) y += n.offsetTop; return y - window.scrollY; };
+    const lengthAt = (y) => {
+        if (y <= ys[0]) return 0;
+        if (y >= ys[ys.length - 1]) return len;
+        let lo = 0, hi = ys.length - 1;
+        while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (ys[mid] < y) lo = mid; else hi = mid; }
+        const t = (y - ys[lo]) / Math.max(1e-6, ys[hi] - ys[lo]);
+        return ls[lo] + (ls[hi] - ls[lo]) * t;
+    };
     const draw = () => {
-        const vh = window.innerHeight, top = layoutTop();
-        const show = reduced() ? 1 : quadInOut(Math.min(1, Math.max(0, (0.4 * vh - top) / (1.3 * vh))));
-        const off = (len * (1 - show)).toFixed(1);
+        const shown = reduced() ? len : lengthAt(LEAD * window.innerHeight - layoutTop());
+        const off = (len - shown).toFixed(1);
         if (path.style.strokeDashoffset !== off) path.style.strokeDashoffset = off;
     };
     layout(); draw();
@@ -351,11 +369,12 @@ hook('[data-ribbon]', (el) => {
     let w = window.innerWidth, h = el.clientHeight;
     const tick = () => {
         if (window.innerWidth !== w || el.clientHeight !== h) { w = window.innerWidth; h = el.clientHeight; layout(); }
-        const r = el.getBoundingClientRect();
-        if (r.bottom > -50 && r.top < window.innerHeight + 50) draw();
+        const top = layoutTop();
+        if (top + h + extra > -50 && top < window.innerHeight * 1.5) draw();
     };
     gsap.ticker.add(tick);
-    return () => { gsap.ticker.remove(tick); path.style.removeProperty('stroke-dasharray'); path.style.removeProperty('stroke-dashoffset'); };
+    ScrollTrigger.addEventListener('refresh', layout);
+    return () => { gsap.ticker.remove(tick); ScrollTrigger.removeEventListener('refresh', layout); path.style.removeProperty('stroke-dasharray'); path.style.removeProperty('stroke-dashoffset'); };
 });
 
 // The triptych (About). Desktop: the stage holds while the wings swing open on their hinges (0–28% of the

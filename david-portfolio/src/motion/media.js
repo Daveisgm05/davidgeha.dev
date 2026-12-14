@@ -58,7 +58,9 @@ export function sequence(el) {
         canvas.width = Math.round(canvas.clientWidth * dpr());
         canvas.height = Math.round(canvas.clientHeight * dpr());
         ctx.imageSmoothingEnabled = true;   // a resize resets the context: set the resampling again
-        ctx.imageSmoothingQuality = 'high';
+        // bilinear: the frames are drawn at about their own size (≤ 1.25×), where 'high' looks the same and costs
+        // ≈ 6× more on every frame change (measured: 48 ms against 8 ms for a 2560 px frame on a 2880 px canvas)
+        ctx.imageSmoothingQuality = 'low';
         current = -1; draw(want);
     };
     const nearestDecoded = (i) => {
@@ -80,7 +82,7 @@ export function sequence(el) {
             }
             if (next < 0) return;
             pending.add(next);
-            createImageBitmap(blobs[next]).then((bmp) => {
+            createImageBitmap(blobs[next]).then(withGrain).then((bmp) => {
                 if (dead) return bmp.close();
                 bitmaps.set(next, bmp);
                 if (current < 0 || Math.abs(next - want) < Math.abs(current - want)) { current = -1; draw(want); }
@@ -98,7 +100,24 @@ export function sequence(el) {
             px.data[p + 3] = 255;
         }
         g.putImageData(px, 0, 0);
-        return (noise = ctx.createPattern(tile, 'repeat'));
+        return (noise = tile);
+    };
+    // the render's dither, put back: lossy frames turn a dark gradient into faint steps. Laid over each frame once,
+    // as it is decoded (off the scroll's path), never on every draw (soft-light over the whole canvas: ≈ 17 ms a frame)
+    let bake;
+    const withGrain = (bmp) => {
+        if (typeof OffscreenCanvas === 'undefined') return bmp;
+        bake = bake || new OffscreenCanvas(bmp.width, bmp.height);
+        if (bake.width !== bmp.width || bake.height !== bmp.height) { bake.width = bmp.width; bake.height = bmp.height; }
+        const b = bake.getContext('2d');
+        b.globalCompositeOperation = 'source-over';
+        b.drawImage(bmp, 0, 0);
+        b.globalCompositeOperation = 'soft-light';
+        b.fillStyle = b.createPattern(grain(), 'repeat');
+        b.fillRect(0, 0, bmp.width, bmp.height);
+        b.globalCompositeOperation = 'source-over';
+        bmp.close();
+        return bake.transferToImageBitmap();
     };
     function draw(i) {
         want = i;
@@ -116,11 +135,6 @@ export function sequence(el) {
         const lift = cw / ch < 1 ? ch * LIFT : 0;
         const x = (cw - w) * bias, y = (ch - h) / 2 - lift;
         ctx.drawImage(img, x, y, w, h);
-        // the render's dither, put back: lossy frames turn a dark gradient into faint steps
-        ctx.globalCompositeOperation = 'soft-light';
-        ctx.fillStyle = grain();
-        ctx.fillRect(x, y, w, h);
-        ctx.globalCompositeOperation = 'source-over';
     }
     const load = (i) => {
         if (asked[i]) return Promise.resolve();
@@ -207,7 +221,7 @@ export function flypast(el) {
         // card i is nearest (scale 1) at p ≈ (i + 0.714 × FLIGHT) / slots
         counter?.style.setProperty('--n', Math.min(cards.length, Math.max(1, Math.round(p * slots - FLIGHT * 0.714) + 1)));
         const depth = Math.round(Math.min(smooth((raw - FROM + 0.04) / 0.07), 1 - smooth((raw - TO + 0.06) / 0.07)) * 100) / 100;
-        if (depth !== lastDepth) { lastDepth = depth; stage.style.setProperty('--depth', depth); }
+        if (depth !== lastDepth) { lastDepth = depth; stage.style.setProperty('--depth', depth); stage.classList.toggle('is-deep', depth > 0); }
     };
     el.classList.add('is-flying');
     const st = ScrollTrigger.create({
@@ -216,7 +230,7 @@ export function flypast(el) {
     });
     write(0);
     return () => {
-        st.kill(); el.classList.remove('is-flying'); stage.style.removeProperty('--depth');
+        st.kill(); el.classList.remove('is-flying'); stage.style.removeProperty('--depth'); stage.classList.remove('is-deep');
         cards.forEach((c) => c.style.removeProperty('--flypast-p'));
     };
 }
