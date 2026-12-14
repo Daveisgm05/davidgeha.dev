@@ -82,6 +82,8 @@ export function sequence(el) {
         const k = nearestDecoded(i);
         if (k < 0 || k === current) return;
         current = k;
+        el.dataset.frame = k;
+        el.dispatchEvent(new CustomEvent('sequence:frame', { detail: k }));
         const img = bitmaps.get(k), cw = canvas.width, ch = canvas.height;
         const s = Math.max(cw / img.width, ch / img.height);
         const w = img.width * s, h = img.height * s;
@@ -191,68 +193,88 @@ export function flypast(el) {
 // (data-screen-x / -y: the screen's centre in the last frame, as fractions; -phone for the portrait set)
 // until its light fills the view, then the room's dark closes over it and the next section begins.
 export function enterScreen(el, gsap) {
-    // The film ends square-on to the laptop. Its screen is a window onto the real next section: About sits
-    // under the stage (pulled up beneath its last screen, CSS: .work:has(.is-entering) + .about), drawn into
-    // the screen's rectangle; it switches on, then the laptop and the section grow together until the screen
-    // is the viewport and About is simply where it is on the page. data-screen-rect: the display's edges in the
-    // last frame, x0,y0,x1,y1 as fractions of the frame (data-frame-size its pixel size).
+    // One continuous move, no cut: the lid opens and the camera squares up to the dark screen (the film);
+    // over the film's last frames the screen switches on as a window onto the real next section, following
+    // the glass frame by frame; then the laptop and the section grow together, evenly, until the screen is the
+    // viewport and About is simply where it is on the page. About sits under the stage (pulled up beneath its
+    // last screen, CSS: .work:has(.is-entering) + .about).
+    // data-screen-track: the glass's edges [x0,y0,x1,y1] (fractions of the frame, data-frame-size) on every
+    // frame from data-screen-from to the last; -phone: the same for the portrait film.
     const canvas = el.querySelector('[data-sequence-canvas]');
     const sticky = canvas?.parentElement;
     const next = el.closest('section')?.nextElementSibling;
-    const fade = el.querySelectorAll('[data-enter-fade]');
+    const fade = [...el.querySelectorAll('[data-enter-fade]')];
+    const scene = el.querySelector('[data-flypast]');   // the prints: they leave as the screen lights up
     if (!canvas || !next || reduced() || lowTier()) return () => {};
     el.classList.add('is-entering');
     const END = parseFloat(el.dataset.sequenceEnd) || 1;
     const LIFT = parseFloat(el.dataset.sequenceLift ?? '0.17');
-    const screen = () => {   // the screen's rectangle on the canvas, in px
-        const phone = window.matchMedia('(max-width: 760px)').matches;
-        const [iw, ih] = ((phone && el.dataset.frameSizePhone) || el.dataset.frameSize).split('x').map(Number);
-        const [x0, y0, x1, y1] = ((phone && el.dataset.screenRectPhone) || el.dataset.screenRect).split(',').map(Number);
+    const total = parseInt(el.dataset.frames, 10);
+    const FROM = parseInt(el.dataset.screenFrom, 10) || 0;
+    const ON0 = FROM + 12, ON1 = total - 14;         // frames over which the screen switches on
+    const GROW = END * (ON1 / (total - 1));           // and the growth starts as it's fully on, while the film still runs
+    const FADE0 = FROM + 2, FADE1 = FROM + 14;        // and over which the heading and frame count leave
+    const phone = () => window.matchMedia('(max-width: 760px)').matches;
+    const track = () => JSON.parse((phone() && el.dataset.screenTrackPhone) || el.dataset.screenTrack);
+    let T = track();
+    const toPx = ([x0, y0, x1, y1]) => {   // a rectangle of the frame, in px on the canvas (the player's cover fit)
+        const [iw, ih] = ((phone() && el.dataset.frameSizePhone) || el.dataset.frameSize).split('x').map(Number);
         const cw = canvas.clientWidth, ch = canvas.clientHeight;
         const sc = Math.max(cw / iw, ch / ih), w = iw * sc, h = ih * sc;
         const ox = (cw - w) / 2, oy = (ch - h) / 2 - (cw / ch < 1 ? ch * LIFT : 0);
-        return { x: ox + x0 * w, y: oy + y0 * h, w: (x1 - x0) * w, h: (y1 - y0) * h, cw, ch };
+        return { x: ox + x0 * w, y: oy + y0 * h, w: (x1 - x0) * w, h: (y1 - y0) * h };
     };
-    const state = { on: 0, grow: 0 };
-    let S = screen();
-    const ease = gsap.parseEase('power2.inOut');
+    const glassAt = (f) => toPx(T[Math.max(0, Math.min(T.length - 1, f - FROM))]);
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+    const smooth = (v) => { v = clamp01(v); return v * v * (3 - 2 * v); };
+    const grow = gsap.parseEase('power2.inOut');
+    let p = 0;
+
     const paint = () => {
-        const g = ease(state.grow), W = S.cw, H = S.ch;
-        // the screen's rectangle now: an even zoom (never stretched) that carries the screen's centre to the
-        // viewport's and ends with the screen covering it
-        const K = Math.max(W / S.w, H / S.h), k = 1 + (K - 1) * g;
-        const cx = S.x + S.w / 2 + (W / 2 - S.x - S.w / 2) * g, cy = S.y + S.h / 2 + (H / 2 - S.y - S.h / 2) * g;
-        const r = { w: S.w * k, h: S.h * k, x: cx - (S.w * k) / 2, y: cy - (S.h * k) / 2 };
-        gsap.set(canvas, { transformOrigin: '0 0', x: r.x - S.x * k, y: r.y - S.y * k, scale: k });
-        // a hole in the stage where the screen is, so the page under it shows through
-        const hole = `polygon(evenodd, 0 0, ${W}px 0, ${W}px ${H}px, 0 ${H}px, 0 0, ${r.x}px ${r.y}px, ${r.x + r.w}px ${r.y}px, ${r.x + r.w}px ${r.y + r.h}px, ${r.x}px ${r.y + r.h}px, ${r.x}px ${r.y}px)`;
-        const live = state.on > 0 || g > 0;
-        sticky.style.clipPath = live && g < 1 ? hole : '';
-        // About, drawn into that rectangle: its own top is `d` below the viewport's until the stage lets go
+        const W = canvas.clientWidth, H = canvas.clientHeight;
+        const fp = Math.min(1, p / END) * (total - 1);                  // where the film is, continuously
+        const drawn = parseInt(el.dataset.frame ?? '0', 10);            // the frame on the canvas now
+        const on = smooth((fp - ON0) / (ON1 - ON0));
+        const g = p > GROW ? grow(clamp01((p - GROW) / (1 - GROW))) : 0;
+        const away = 1 - smooth((fp - FADE0) / (FADE1 - FADE0));
+        fade.forEach((f) => { f.style.opacity = String(away); });
+        if (scene) scene.style.opacity = String(1 - smooth((fp - ON0) / 8));
+        sticky.style.setProperty('--vignette', String(away));
+        // the glass: where the film has it, then an even zoom (never stretched) from the last frame's glass that
+        // carries its centre to the viewport's and ends with it covering the viewport
+        const B = glassAt(drawn);
+        const K = Math.max(W / B.w, H / B.h), k = 1 + (K - 1) * g;
+        const cx = B.x + B.w / 2 + (W / 2 - B.x - B.w / 2) * g, cy = B.y + B.h / 2 + (H / 2 - B.y - B.h / 2) * g;
+        const r = { w: B.w * k, h: B.h * k, x: cx - (B.w * k) / 2, y: cy - (B.h * k) / 2 };
+        gsap.set(canvas, { transformOrigin: '0 0', x: r.x - B.x * k, y: r.y - B.y * k, scale: k });
+        const live = on > 0 || g > 0;
+        // a hole in the stage where the glass is, so the page under it shows through
+        sticky.style.clipPath = live && g < 1
+            ? `polygon(evenodd, 0 0, ${W}px 0, ${W}px ${H}px, 0 ${H}px, 0 0, ${r.x}px ${r.y}px, ${r.x + r.w}px ${r.y}px, ${r.x + r.w}px ${r.y + r.h}px, ${r.x}px ${r.y + r.h}px, ${r.x}px ${r.y}px)`
+            : '';
+        // About in the glass: evenly scaled to the glass's width, its top at the glass's top, growing to its real
+        // size; its own top is `d` below the viewport's until the stage lets go
         const d = el.getBoundingClientRect().bottom - window.innerHeight;
+        const s0 = Math.min(1, B.w / W), sc = s0 + (1 - s0) * g;
         next.style.transformOrigin = '0 0';
-        // the page fills the screen's width (evenly scaled), its top at the glass's top, and grows to its real size
-        const s0 = Math.min(1, S.w / W), sc = s0 + (1 - s0) * g;
-        next.style.transform = g >= 1 ? '' : `translate(${r.x + (r.w - W * sc) / 2}px, ${S.y * (1 - g) - d}px) scale(${sc})`;
-        next.style.opacity = live ? String(Math.min(1, state.on)) : '0';
+        next.style.transform = g >= 1 ? '' : `translate(${r.x + (r.w - W * sc) / 2}px, ${B.y * (1 - g) - d}px) scale(${sc})`;
+        next.style.opacity = g > 0 ? '1' : String(on);
         sticky.style.pointerEvents = g >= 1 ? 'none' : '';
         sticky.style.opacity = g >= 1 ? '0' : '';   // opacity, never visibility: the copy stays readable (redesign rules)
     };
-    const tl = gsap.timeline({
-        scrollTrigger: {
-            trigger: el, start: () => `top+=${(el.offsetHeight - window.innerHeight) * END} top`, end: 'bottom bottom', scrub: 0.5,
-            onRefresh: () => { S = screen(); paint(); },
-            onUpdate: paint,
-        },
+    const st = ScrollTrigger.create({
+        trigger: el, start: 'top top', end: 'bottom bottom', scrub: 0.4,
+        onRefresh: (self) => { T = track(); p = self.progress; paint(); },
+        onUpdate: (self) => { p = self.progress; paint(); },
     });
-    tl.to(fade, { opacity: 0, duration: 0.15, ease: 'none' }, 0)
-        .to(sticky, { '--vignette': 0, duration: 0.3, ease: 'none' }, 0)
-        .to(state, { on: 1, duration: 0.3, ease: 'power1.in', onUpdate: paint }, 0.05)   // the screen switches on
-        .to(state, { grow: 1, duration: 0.65, ease: 'none', onUpdate: paint }, 0.35);    // and becomes the page
+    el.addEventListener('sequence:frame', paint);
     paint();
     return () => {
-        tl.scrollTrigger?.kill(); tl.kill(); el.classList.remove('is-entering');
-        gsap.set([canvas, ...fade], { clearProps: 'all' });
+        st.kill(); el.removeEventListener('sequence:frame', paint); el.classList.remove('is-entering');
+        gsap.set(canvas, { clearProps: 'all' });
+        fade.forEach((f) => { f.style.opacity = ''; });
+        if (scene) scene.style.opacity = '';
+        sticky.style.removeProperty('--vignette');
         sticky.style.clipPath = sticky.style.pointerEvents = sticky.style.opacity = '';
         next.style.transform = next.style.opacity = next.style.transformOrigin = '';
     };

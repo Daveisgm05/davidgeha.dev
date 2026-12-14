@@ -19,11 +19,12 @@
 .hero__bg { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--room); }
 .hero__backdrop-wrap { position: absolute; inset: -4%; }
 .hero__backdrop { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-/* the lamp fades into the page below: a long eased fade (even steps of opacity look like a band) */
-.hero__bg::after { content: ""; position: absolute; inset: auto 0 0; height: 55%; background: linear-gradient(to bottom, rgba(8, 4, 6, 0) 0%, rgba(8, 4, 6, 0.02) 10%, rgba(8, 4, 6, 0.07) 20%, rgba(8, 4, 6, 0.15) 30%, rgba(8, 4, 6, 0.26) 40%, rgba(8, 4, 6, 0.39) 50%, rgba(8, 4, 6, 0.53) 60%, rgba(8, 4, 6, 0.67) 70%, rgba(8, 4, 6, 0.8) 80%, rgba(8, 4, 6, 0.91) 90%, rgba(8, 4, 6, 1) 100%); }
+/* the lamp fades into the page below: a long eased fade that reaches the room's colour well before the
+   hero ends, so the band and the section below meet one even dark (no step) */
+.hero__bg::after { content: ""; position: absolute; inset: auto 0 0; height: 70%; background: linear-gradient(to bottom, rgba(8, 4, 6, 0.000) 0.0%, rgba(8, 4, 6, 0.002) 5.0%, rgba(8, 4, 6, 0.016) 10.0%, rgba(8, 4, 6, 0.049) 15.0%, rgba(8, 4, 6, 0.104) 20.0%, rgba(8, 4, 6, 0.180) 25.0%, rgba(8, 4, 6, 0.275) 30.0%, rgba(8, 4, 6, 0.384) 35.0%, rgba(8, 4, 6, 0.500) 40.0%, rgba(8, 4, 6, 0.616) 45.0%, rgba(8, 4, 6, 0.725) 50.0%, rgba(8, 4, 6, 0.820) 55.0%, rgba(8, 4, 6, 0.896) 60.0%, rgba(8, 4, 6, 0.951) 65.0%, rgba(8, 4, 6, 0.984) 70.0%, rgba(8, 4, 6, 0.998) 75.0%, rgba(8, 4, 6, 1.000) 80.0%, rgba(8, 4, 6, 1) 100%); }
 
 /* a fade over the head's feet: as the head lags on scroll it sinks into the room, never into a hard edge */
-.hero::after { content: ""; position: absolute; inset: auto 0 0; height: 34%; z-index: 2; pointer-events: none; background: linear-gradient(to bottom, rgba(8, 4, 6, 0) 0%, rgba(8, 4, 6, 0.02) 10%, rgba(8, 4, 6, 0.07) 20%, rgba(8, 4, 6, 0.15) 30%, rgba(8, 4, 6, 0.26) 40%, rgba(8, 4, 6, 0.39) 50%, rgba(8, 4, 6, 0.53) 60%, rgba(8, 4, 6, 0.67) 70%, rgba(8, 4, 6, 0.8) 80%, rgba(8, 4, 6, 0.91) 90%, rgba(8, 4, 6, 1) 100%); }
+.hero::after { content: ""; position: absolute; inset: auto 0 0; height: 48%; z-index: 2; pointer-events: none; background: linear-gradient(to bottom, rgba(8, 4, 6, 0.000) 0.0%, rgba(8, 4, 6, 0.002) 5.0%, rgba(8, 4, 6, 0.016) 10.0%, rgba(8, 4, 6, 0.049) 15.0%, rgba(8, 4, 6, 0.104) 20.0%, rgba(8, 4, 6, 0.180) 25.0%, rgba(8, 4, 6, 0.275) 30.0%, rgba(8, 4, 6, 0.384) 35.0%, rgba(8, 4, 6, 0.500) 40.0%, rgba(8, 4, 6, 0.616) 45.0%, rgba(8, 4, 6, 0.725) 50.0%, rgba(8, 4, 6, 0.820) 55.0%, rgba(8, 4, 6, 0.896) 60.0%, rgba(8, 4, 6, 0.951) 65.0%, rgba(8, 4, 6, 0.984) 70.0%, rgba(8, 4, 6, 0.998) 75.0%, rgba(8, 4, 6, 1.000) 80.0%, rgba(8, 4, 6, 1) 100%); }
 .hero__inner { position: relative; height: 100svh; min-height: 40rem; max-height: 70rem; max-width: none; padding: 0; }
 
 /* the name: huge and centred, behind the head */

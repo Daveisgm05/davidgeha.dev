@@ -168,11 +168,25 @@ hook('[data-anim="bar"]', (el) => {
 // P21 a drawn line, scrubbed with the scroll: the stroke grows as its section passes
 hook('[data-draw]', (el) => {
     const paths = [...el.querySelectorAll('path')];
-    const lens = paths.map((p) => p.getTotalLength());
-    paths.forEach((p, i) => gsap.set(p, { strokeDasharray: lens[i], strokeDashoffset: lens[i] }));
-    const t = gsap.to(paths, {
-        strokeDashoffset: 0, ease: 'none', stagger: 0.08,
-        scrollTrigger: { trigger: el, start: 'top 90%', end: 'bottom 35%', scrub: true },
+    // an even stroke (vector-effect: non-scaling-stroke) dashes in screen pixels: measure the path as drawn
+    const onScreen = (p) => {
+        const m = p.getScreenCTM(), n = 80, L = p.getTotalLength();
+        if (!m || getComputedStyle(p).vectorEffect !== 'non-scaling-stroke') return L;
+        let len = 0, prev = null;
+        for (let i = 0; i <= n; i++) {
+            const q = p.getPointAtLength((L * i) / n), x = m.a * q.x + m.c * q.y + m.e, y = m.b * q.x + m.d * q.y + m.f;
+            if (prev) len += Math.hypot(x - prev[0], y - prev[1]);
+            prev = [x, y];
+        }
+        return Math.ceil(len) + 2;
+    };
+    let lens = [];
+    const measure = () => { lens = paths.map(onScreen); paths.forEach((p, i) => { p.style.strokeDasharray = lens[i]; }); };
+    measure();
+    // a resize changes the drawn length: measure again and restart from the new length
+    const t = gsap.fromTo(paths, { strokeDashoffset: (i) => lens[i] }, {
+        strokeDashoffset: 0, ease: 'none', stagger: 0.08, immediateRender: true,
+        scrollTrigger: { trigger: el, start: 'top 90%', end: 'bottom 35%', scrub: true, invalidateOnRefresh: true, onRefreshInit: measure },
     });
     return () => { t.scrollTrigger?.kill(); t.kill(); gsap.set(paths, { clearProps: 'all' }); };
 });
