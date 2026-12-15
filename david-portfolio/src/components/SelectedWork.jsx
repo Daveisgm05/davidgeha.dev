@@ -16,6 +16,7 @@ const SelectedWork = () => (
     <section className="work" id="work">
         <div className="work__stage" data-sequence data-frames="121" data-src="/film/laptop-v4/hd/{i}.webp" data-src-phone="/film/laptop-v4/m/{i}.webp"
             data-src-xl="/film/laptop-v4/xl/{i}.webp" data-sequence-lift="0"
+            data-sequence-pack="/film/laptop-v4/light.pack" data-sequence-pack-phone="/film/laptop-v4/light-m.pack"
             data-sequence-end="0.86" data-enter
             data-sequence-map="0:0,0.22:60,0.7:92,0.86:120" data-flypast-from="0.22" data-flypast-to="0.62"
             data-frame-size="2560x1440" data-frame-size-phone="1080x1920" data-screen-from="79"
