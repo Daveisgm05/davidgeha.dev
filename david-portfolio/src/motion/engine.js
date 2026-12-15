@@ -484,7 +484,7 @@ hook('[data-triptych]', (el) => {
         return { disconnect: off };
     };
     const clear = () => {
-        panels.forEach((pn) => { pn.style.removeProperty('--p'); pn.style.removeProperty('--fold'); pn.style.removeProperty('opacity'); });
+        panels.forEach((pn) => { pn.style.removeProperty('--p'); pn.style.removeProperty('--fold'); pn.style.removeProperty('--rise'); pn.style.removeProperty('opacity'); });
         thread?.style.removeProperty('--thread');
         photos.forEach((ph) => ph.style.removeProperty('--photo'));
         el.classList.remove('is-running', 'is-static');
@@ -498,15 +498,25 @@ hook('[data-triptych]', (el) => {
     const io = nearLoad();
     const sts = [];
     if (phone) {
+        // phones: each card rises a little and fades up as it enters (its first 30% of the way), and its photo
+        // develops as it crosses the screen; transforms and opacity only, written when they change
+        const rise = gsap.parseEase('power2.out');
+        const last = panels.map(() => '');
+        const put = (i, q) => {
+            const r = 1 - rise(clamp(q / 0.3)), p = clamp((q - 0.25) / 0.45);
+            const key = `${r.toFixed(3)}:${p.toFixed(3)}`;
+            if (key === last[i]) return;
+            last[i] = key;
+            panels[i].style.setProperty('--rise', r.toFixed(3));
+            panels[i].style.setProperty('--p', p.toFixed(3));
+            panels[i].style.opacity = (1 - r * 0.8).toFixed(3);
+        };
         panels.forEach((pn, i) => {
-            set(i, 0, 70);
+            put(i, 0);
             sts.push(ScrollTrigger.create({
-                trigger: pn, start: 'top bottom', end: 'bottom 35%', scrub: true,
-                onUpdate: (self) => {
-                    const q = self.progress;
-                    set(i, clamp((q - 0.35) / 0.6), 70 * (1 - gsap.parseEase('power2.out')(clamp(q / 0.35))));
-                    el.classList.toggle('is-running', i === 2 && q > 0.95);
-                },
+                trigger: pn, start: 'top bottom', end: 'bottom 40%', scrub: true,
+                onUpdate: (self) => { put(i, self.progress); el.classList.toggle('is-running', i === 2 && self.progress > 0.95); },
+                onRefresh: (self) => put(i, self.progress),
             }));
         });
     } else {

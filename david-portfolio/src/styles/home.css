@@ -270,12 +270,22 @@ html.js .hero__word-inner { transform: translateY(110%); animation: name-failsaf
 .tri.is-static .tri__thread span { transform: none; }
 
 @media (max-width: 760px) {
-  .tri { height: auto; padding-block: 2rem 6rem; }
-  .tri__pin { position: relative; height: auto; overflow: visible; perspective: 1200px; }
-  .tri__row { grid-template-columns: minmax(0, 1fr); width: min(26rem, 88vw); gap: 1rem; }
-  /* each panel tips up into place on its top edge as it arrives */
-  .tri__panel, .tri__panel--1, .tri__panel--3 { transform-origin: 50% 0%; transform: rotateX(var(--fold)); }
-  .tri__photo { max-height: none; filter: brightness(calc(0.22 + var(--p) * 0.78)); }
+  /* phones: three compact cards that fit about one screen together (a wide photo, the step under it), each rising
+     a little into place as it arrives while its photo develops. No blur behind the glass (Safari redraws it on
+     every scroll frame) and no held layers: a solid dark glass reads the same over the page */
+  .tri { height: auto; padding-block: 1.5rem 2.5rem; }
+  .tri__pin { position: relative; height: auto; overflow: visible; perspective: none; }
+  .tri__row { grid-template-columns: minmax(0, 1fr); width: min(30rem, 90vw); gap: 0.85rem; transform-style: flat; }
+  .tri__panel, .tri__panel--1, .tri__panel--3 {
+    --rise: 0;
+    padding: 0.7rem 0.7rem 1rem; gap: 0; border-radius: 1.1rem;
+    background: linear-gradient(to bottom, rgba(217, 49, 52, 0.08), rgba(217, 49, 52, 0.03)), #0d0708;
+    -webkit-backdrop-filter: none; backdrop-filter: none; will-change: auto; backface-visibility: visible;
+    transform-origin: 50% 100%; transform: translateY(calc(var(--rise) * 2.2rem)) scale(calc(1 - var(--rise) * 0.04));
+  }
+  .tri__photo { aspect-ratio: 16 / 10; max-height: none; margin-bottom: 0.8rem; border-radius: 0.75rem; background-position: center 45%;
+    filter: brightness(calc(0.22 + var(--p) * 0.78)); }
+  .tri__label { font-size: clamp(1.25rem, 1rem + 1.4vw, 1.6rem); }
   .tri__thread { display: none; }
 }
 
