@@ -396,7 +396,11 @@ hook('[data-ribbon]', (el) => {
     // resize, never every frame: offsetTop after the frame's style writes forced a style pass each frame)
     let pageY = null;
     const layoutTop = () => {
-        if (pageY === null) { pageY = 0; for (let n = el; n; n = n.offsetParent) pageY += n.offsetTop; }
+        if (pageY === null) {
+            pageY = 0;
+            // About may be held on the screen during the laptop's hand-over (media.js): its place's offset is on it
+            for (let n = el; n; n = n.offsetParent) { if (n.dataset?.flowTop) { pageY += +n.dataset.flowTop; break; } pageY += n.offsetTop; }
+        }
         return pageY - window.scrollY;
     };
     const lengthAt = (y) => {
@@ -469,7 +473,7 @@ hook('[data-triptych]', (el) => {
     // the screen with a transform from the start, so it always looks "visible") comes within ~900 px, checked on
     // scroll once the pinned stages above have their full length (ScrollTrigger's first refresh, or 2 s)
     const nearLoad = () => {
-        const layoutTop = () => { let y = 0; for (let n = el; n; n = n.offsetParent) y += n.offsetTop; return y; };
+        const layoutTop = () => { let y = 0; for (let n = el; n; n = n.offsetParent) { if (n.dataset?.flowTop) return y + +n.dataset.flowTop; y += n.offsetTop; } return y; };
         let started = false, done = false;
         const check = () => {
             if (done || !started) return;
