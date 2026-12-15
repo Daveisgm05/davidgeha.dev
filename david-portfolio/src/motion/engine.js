@@ -432,6 +432,24 @@ hook('[data-triptych]', (el) => {
         const w = window.innerWidth * Math.min(window.devicePixelRatio || 1, 2) / (phone ? 1 : 3) > 500 ? 760 : 480;
         photos.forEach((ph) => ph.style.setProperty('--photo', `url("${ph.dataset.photo}-${w}.webp")`));
     };
+    // loads when the section's place in the page's layout (not on screen: the laptop's hand-over parks About inside
+    // the screen with a transform from the start, so it always looks "visible") comes within ~900 px, checked on
+    // scroll once the pinned stages above have their full length (ScrollTrigger's first refresh, or 2 s)
+    const nearLoad = () => {
+        const layoutTop = () => { let y = 0; for (let n = el; n; n = n.offsetParent) y += n.offsetTop; return y; };
+        let started = false, done = false;
+        const check = () => {
+            if (done || !started) return;
+            const y = layoutTop() - window.scrollY;
+            if (y < window.innerHeight + 900 && y + el.offsetHeight > -900) { done = true; load(); off(); }
+        };
+        const start = () => { if (started) return; started = true; ScrollTrigger.removeEventListener('refresh', start); check(); };
+        const off = () => { clearTimeout(t); ScrollTrigger.removeEventListener('refresh', start); window.removeEventListener('scroll', check); };
+        ScrollTrigger.addEventListener('refresh', start);
+        window.addEventListener('scroll', check, { passive: true });
+        const t = setTimeout(start, 2000);
+        return { disconnect: off };
+    };
     const clear = () => {
         panels.forEach((pn) => { pn.style.removeProperty('--p'); pn.style.removeProperty('--fold'); pn.style.removeProperty('opacity'); });
         thread?.style.removeProperty('--thread');
@@ -441,11 +459,11 @@ hook('[data-triptych]', (el) => {
     if (reduced() || lowTier()) {
         // still loaded only when near: a low-tier phone (and Google's lab test) shouldn't fetch them at startup
         el.classList.add('is-static');
-        const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { load(); io.disconnect(); } }, { rootMargin: '900px 0px' }) : null;
-        if (io) io.observe(el); else load();
+        const io = nearLoad();
         return () => { io?.disconnect(); clear(); };
     }
-    const sts = [ScrollTrigger.create({ trigger: el, start: 'top bottom+=900', onEnter: (self) => { load(); ONCE.onEnter(self); } })];
+    const io = nearLoad();
+    const sts = [];
     if (phone) {
         panels.forEach((pn, i) => {
             set(i, 0, 70);
@@ -485,7 +503,7 @@ hook('[data-triptych]', (el) => {
         markT = gsap.to(mark, { '--mark': '100%', duration: dur.reveal, ease: ease.reveal, scrollTrigger: { trigger: mark, start: 'top 80%', ...ONCE } });
     }
     return () => {
-        sts.forEach((st) => st.kill()); markT?.scrollTrigger?.kill(); markT?.kill();
+        io?.disconnect(); sts.forEach((st) => st.kill()); markT?.scrollTrigger?.kill(); markT?.kill();
         if (mark) gsap.set(mark, { clearProps: '--mark' });
         clear();
     };
