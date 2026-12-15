@@ -382,7 +382,9 @@ html:not(.motion) .marquee__track { animation: marquee-css 60s linear infinite; 
 
 /* ---------------------------------------------------------------- reveals: words rise out of a mask (engine: linesTimeline) */
 .tk { display: inline-block; overflow: clip; vertical-align: top; padding-bottom: 0.14em; margin-bottom: -0.14em; }
-.tk__i { display: inline-block; will-change: transform; }
+/* no will-change: ~130 words held on layers of their own cost every scroll frame (Layerize); GSAP promotes each
+   word only while it moves (force3D auto) */
+.tk__i { display: inline-block; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }

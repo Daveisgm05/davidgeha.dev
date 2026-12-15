@@ -297,6 +297,16 @@ export function sequence(el) {
         gsap.ticker.add(tick);
         await Promise.race([pack, new Promise((r) => setTimeout(r, 3000))]);
         if (dead) return;
+        // phones: the canvas is held to 2× density, which the light portrait frames (720×1280) all but fill, so the
+        // sharp set (≈ 5 MB more, and a decode per frame while the lid moves) is fetched only if the light pass
+        // failed to arrive whole
+        if (phone && el.dataset.sequencePackPhone) {
+            await pack;
+            if (dead) return;
+            let have = 0;
+            for (let i = 0; i < total; i++) if (lows[i]) have++;
+            if (have === total) return;
+        }
         const order = [];
         for (let step = 8; step >= 1; step = step === 1 ? 0 : Math.max(1, step >> 1)) {
             for (let i = 0; i < total; i += step) if (!order.includes(i)) order.push(i);
@@ -410,11 +420,18 @@ export function enterScreen(el, gsap) {
     const GROW = progressAt(el, total, ON1);          // and the growth starts as it's fully on, while the film still runs
     const FADE0 = FROM + 2, FADE1 = FROM + 14;        // and over which the heading and frame count leave
     const phone = () => window.matchMedia('(max-width: 760px)').matches;
-    const track = () => JSON.parse((phone() && el.dataset.screenTrackPhone) || el.dataset.screenTrack);
-    let T = track();
+    // sizes are measured on refresh and resize only, never inside the per-frame paint (a read there, after the
+    // paint's own style writes, forced a style pass every frame)
+    let T, IW, IH, CW = 1, CH = 1;
+    const measure = () => {
+        const ph = phone();
+        T = JSON.parse((ph && el.dataset.screenTrackPhone) || el.dataset.screenTrack);
+        [IW, IH] = ((ph && el.dataset.frameSizePhone) || el.dataset.frameSize).split('x').map(Number);
+        CW = canvas.clientWidth || 1; CH = canvas.clientHeight || 1;
+    };
+    measure();
     const toPx = ([x0, y0, x1, y1]) => {   // a rectangle of the frame, in px on the canvas (the player's cover fit)
-        const [iw, ih] = ((phone() && el.dataset.frameSizePhone) || el.dataset.frameSize).split('x').map(Number);
-        const cw = canvas.clientWidth, ch = canvas.clientHeight;
+        const iw = IW, ih = IH, cw = CW, ch = CH;
         const sc = Math.max(cw / iw, ch / ih), w = iw * sc, h = ih * sc;
         const ox = (cw - w) / 2, oy = (ch - h) / 2 - (cw / ch < 1 ? ch * LIFT : 0);
         return { x: ox + x0 * w, y: oy + y0 * h, w: (x1 - x0) * w, h: (y1 - y0) * h };
@@ -424,17 +441,22 @@ export function enterScreen(el, gsap) {
     const smooth = (v) => { v = clamp01(v); return v * v * (3 - 2 * v); };
     const grow = gsap.parseEase('power2.inOut');
     let p = 0;
+    // style writes only when the value changes
+    const put = (node, prop, v) => { if (node.style[prop] !== v) node.style[prop] = v; };
+    let lastVig = '';
 
     const paint = () => {
-        const W = canvas.clientWidth, H = canvas.clientHeight;
+        const W = CW, H = CH;
+        const d = el.getBoundingClientRect().bottom - window.innerHeight;   // the one read, before any write
         const fp = frameAt(el, total, p);                               // where the film is, continuously
         const drawn = parseInt(el.dataset.frame ?? '0', 10);            // the frame on the canvas now
         const on = smooth((fp - ON0) / (ON1 - ON0));
         const g = p > GROW ? grow(clamp01((p - GROW) / (1 - GROW))) : 0;
         const away = 1 - smooth((fp - FADE0) / (FADE1 - FADE0));
-        fade.forEach((f) => { f.style.opacity = String(away); });
-        if (scene) scene.style.opacity = String(1 - smooth((fp - ON0) / 8));
-        sticky.style.setProperty('--vignette', String(away));
+        const aw = String(away);
+        fade.forEach((f) => put(f, 'opacity', aw));
+        if (scene) put(scene, 'opacity', String(1 - smooth((fp - ON0) / 8)));
+        if (aw !== lastVig) { lastVig = aw; sticky.style.setProperty('--vignette', aw); }
         // the glass: where the film has it, then an even zoom (never stretched) from the last frame's glass that
         // carries its centre to the viewport's and ends with it covering the viewport
         const B = glassAt(drawn);
@@ -444,28 +466,31 @@ export function enterScreen(el, gsap) {
         gsap.set(canvas, { transformOrigin: '0 0', x: r.x - B.x * k, y: r.y - B.y * k, scale: k });
         const live = on > 0 || g > 0;
         // a hole in the stage where the glass is, so the page under it shows through
-        sticky.style.clipPath = live && g < 1
+        put(sticky, 'clipPath', live && g < 1
             ? `polygon(evenodd, 0 0, ${W}px 0, ${W}px ${H}px, 0 ${H}px, 0 0, ${r.x}px ${r.y}px, ${r.x + r.w}px ${r.y}px, ${r.x + r.w}px ${r.y + r.h}px, ${r.x}px ${r.y + r.h}px, ${r.x}px ${r.y}px)`
-            : '';
+            : '');
         // About in the glass: evenly scaled to the glass's width, its top at the glass's top, growing to its real
         // size; its own top is `d` below the viewport's until the stage lets go
-        const d = el.getBoundingClientRect().bottom - window.innerHeight;
         const s0 = Math.min(1, B.w / W), sc = s0 + (1 - s0) * g;
-        next.style.transformOrigin = '0 0';
-        next.style.transform = g >= 1 ? '' : `translate(${r.x + (r.w - W * sc) / 2}px, ${B.y * (1 - g) - d}px) scale(${sc})`;
-        next.style.opacity = g > 0 ? '1' : String(on);
-        sticky.style.pointerEvents = g >= 1 ? 'none' : '';
-        sticky.style.opacity = g >= 1 ? '0' : '';   // opacity, never visibility: the copy stays readable (redesign rules)
+        put(next, 'transformOrigin', '0 0');
+        put(next, 'transform', g >= 1 ? '' : `translate(${r.x + (r.w - W * sc) / 2}px, ${B.y * (1 - g) - d}px) scale(${sc})`);
+        put(next, 'opacity', g > 0 ? '1' : String(on));
+        put(sticky, 'pointerEvents', g >= 1 ? 'none' : '');
+        put(sticky, 'opacity', g >= 1 ? '0' : '');   // opacity, never visibility: the copy stays readable (redesign rules)
     };
+    // a scroll update and a new film frame often land in the same display frame: paint once, at the end of it
+    let queued = false;
+    const later = () => { queued = false; paint(); };
+    const schedule = () => { if (!queued) { queued = true; gsap.ticker.add(later, true); } };
     const st = ScrollTrigger.create({
         trigger: el, start: 'top top', end: 'bottom bottom', scrub: 0.4,
-        onRefresh: (self) => { T = track(); p = self.progress; paint(); },
-        onUpdate: (self) => { p = self.progress; paint(); },
+        onRefresh: (self) => { measure(); p = self.progress; paint(); },
+        onUpdate: (self) => { p = self.progress; schedule(); },
     });
-    el.addEventListener('sequence:frame', paint);
+    el.addEventListener('sequence:frame', schedule);
     paint();
     return () => {
-        st.kill(); el.removeEventListener('sequence:frame', paint); el.classList.remove('is-entering');
+        st.kill(); gsap.ticker.remove(later); el.removeEventListener('sequence:frame', schedule); el.classList.remove('is-entering');
         gsap.set(canvas, { clearProps: 'all' });
         fade.forEach((f) => { f.style.opacity = ''; });
         if (scene) scene.style.opacity = '';
