@@ -367,24 +367,12 @@ hook('[data-ribbon]', (el) => {
         const t = (y - ys[lo]) / Math.max(1e-6, ys[hi] - ys[lo]);
         return ls[lo] + (ls[hi] - ls[lo]) * t;
     };
-    // The line draws with the scroll, and only once its section is really in place. While the laptop hands over
-    // (media.js → enterScreen, [data-enter].is-entering), About already sits inside the screen under the film, so
-    // it is held at nothing until the stage has finished, then grows from nothing with the scroll after it. On a
-    // page loaded part-way down (already past that point) it grows in over ~1.4 s rather than appearing at once.
-    let intro = 0;
-    const pageTop = (n) => { let y = 0; for (; n; n = n.offsetParent) y += n.offsetTop; return y; };
+    // The line is the scroll and nothing else: its tip rides at LEAD of the screen's height, measured from the zone's
+    // layout top. Through the laptop's hand-over that top keeps moving with the scroll (About is held in the screen
+    // by a transform, not by layout), so the line draws on gradually during the hand-over and carries on after it.
+    // No timers: it never draws while the page is still, and never runs behind the scroll.
     const draw = () => {
-        const stage = document.querySelector('[data-enter].is-entering');
-        let target = lengthAt(LEAD * window.innerHeight - layoutTop());
-        if (stage) {
-            // from the landing it grows faster than the scroll and joins the normal pace as you read down
-            const after = window.scrollY - (pageTop(stage) + stage.offsetHeight - window.innerHeight);
-            target = after <= 0 ? 0 : Math.min(target, lengthAt(after * 1.1));
-        }
-        if (target > 0 && intro < 1) intro = Math.min(1, intro + Math.min(2, gsap.ticker.deltaRatio(60)) / (60 * 1.4));
-        if (target <= 0 && !stage) intro = 0;
-        const grow = 1 - Math.pow(1 - intro, 3);
-        const shown = reduced() ? len : Math.min(target, len * grow);
+        const shown = reduced() ? len : lengthAt(LEAD * window.innerHeight - layoutTop());
         const off = (len - shown).toFixed(1);
         if (path.style.strokeDashoffset !== off) path.style.strokeDashoffset = off;
     };
