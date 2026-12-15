@@ -26,8 +26,12 @@ const DITHER = 6;   // ± grey levels of the fixed noise laid over each frame (s
 // The film's pace along the stage: data-sequence-map "p:frame, …" (stage progress → frame, linear between
 // the points), so one stage can give the lid its own beat, slow the film under the prints and keep the
 // approach for the end. Without it the film runs evenly over [0, data-sequence-end].
+// Phones may have a longer film of their own (data-frames-phone, data-sequence-map-phone): the laptop film plus a
+// push into the screen until it fills the portrait frame, so the hand-over to the page needs almost no zoom.
+const onPhone = () => window.matchMedia('(max-width: 760px)').matches;
+export const filmFrames = (el) => parseInt((onPhone() && el.dataset.framesPhone) || el.dataset.frames, 10);
 const filmMap = (el, total) => {
-    const raw = el.dataset.sequenceMap;
+    const raw = (onPhone() && el.dataset.sequenceMapPhone) || el.dataset.sequenceMap;
     if (!raw) { const END = parseFloat(el.dataset.sequenceEnd) || 1; return [[0, 0], [END, total - 1]]; }
     return raw.split(',').map((pair) => pair.split(':').map(Number));
 };
@@ -50,7 +54,7 @@ export const progressAt = (el, total, f) => {
 export function sequence(el) {
     const canvas = el.querySelector('[data-sequence-canvas]');
     const ctx = canvas.getContext('2d');
-    const total = parseInt(el.dataset.frames, 10);
+    const total = filmFrames(el);
     const LIFT = parseFloat(el.dataset.sequenceLift ?? '0.17');   // portrait screens: share of the height the frame is raised
     const phone = window.matchMedia('(max-width: 760px)').matches;
     const dpr = () => Math.min(window.devicePixelRatio || 1, 2);
@@ -424,10 +428,13 @@ export function enterScreen(el, gsap) {
     if (!canvas || !next || reduced() || lowTier()) return () => {};
     el.classList.add('is-entering');
     const LIFT = parseFloat(el.dataset.sequenceLift ?? '0.17');
-    const total = parseInt(el.dataset.frames, 10);
+    const base = parseInt(el.dataset.frames, 10);     // the laptop film (desktop's whole film)
+    const total = filmFrames(el);                      // phones: plus the push into the screen
     const FROM = parseInt(el.dataset.screenFrom, 10) || 0;
-    const ON0 = FROM + 12, ON1 = total - 14;         // frames over which the screen switches on
-    const GROW = progressAt(el, total, ON1);          // and the growth starts as it's fully on, while the film still runs
+    const ON0 = FROM + 12, ON1 = base - 14;          // frames over which the screen switches on
+    // the growth starts as the screen is fully on, while the film still runs; where the film itself pushes into
+    // the screen (phones), only once it has: the rest of the way is a residual zoom of a few per cent
+    const GROW = progressAt(el, total, total > base ? total - 1 : ON1);
     const FADE0 = FROM + 2, FADE1 = FROM + 14;        // and over which the heading and frame count leave
     const phone = () => window.matchMedia('(max-width: 760px)').matches;
     // sizes are measured on refresh and resize only, never inside the per-frame paint (a read there, after the
