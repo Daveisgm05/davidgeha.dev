@@ -8,16 +8,16 @@ import { whenNear } from './gl.js';
 // [data-sequence] (a tall stage) > [data-sequence-canvas] on a sticky layer. A Blender
 // render (Cycles), one frame per scroll step: scroll position → frame. The set matches the
 // canvas: phones a portrait set, a canvas over XL_PX wide (Retina, 1440p and up) the large
-// set. Two passes: a light pass, every frame small and packed into ONE file (data-sequence-pack, built by
-// scripts/film-pack.mjs: ≈ 1.6 MB, one request, so the whole film is there within a second or two and the
-// scroll never waits on 121 downloads), then the sharp frames, 6 at a time, the ones just ahead of the
-// playhead first; each sharp frame replaces its light one as it lands. Frames are kept compressed; only the
-// frames within WINDOW of the playhead are decoded (in a worker, film-decode.worker.js) and the rest are
-// let go, so a draw never waits on a decode and memory stays bounded. Static profile: the poster frame only.
+// set. Frames are fetched 12 at a time: first every 8th frame of the whole film (so a frame near the
+// playhead is never far, however fast the visitor scrolls), then the missing frames just ahead of the
+// playhead, then the rest coarse to fine. They are kept compressed; only the frames within WINDOW of the
+// playhead are decoded, off the main
+// thread (createImageBitmap), and the rest are let go — so a draw never waits on a decode
+// and memory stays bounded however long the film. Static profile: the poster frame only.
 const XL_PX = 2000;
 const WINDOW = 8;   // decoded frames kept either side of the playhead
-const AHEAD = 24;   // sharp frames ahead of the playhead fetched before the rest
-const FETCHERS = 6; // parallel sharp downloads (one connection: more only split the bandwidth)
+const AHEAD = 24;   // frames ahead of the playhead fetched before anything else
+const FETCHERS = 12; // parallel downloads: each frame is small, so the time is the round trip, not the bandwidth
 const BRIDGE = 4;   // a gap of up to this many missing frames is crossfaded across instead of jumped
 const DITHER = 6;   // ± grey levels of the fixed noise laid over each frame (soft-light): ≈ ±3 levels in the darks
 // The film's pace along the stage: data-sequence-map "p:frame, …" (stage progress → frame, linear between
@@ -54,10 +54,7 @@ export function sequence(el) {
     const pattern = (phone && el.dataset.srcPhone)
         || (el.dataset.srcXl && canvas.clientWidth * dpr() > XL_PX && el.dataset.srcXl) || el.dataset.src;
     const url = (i) => pattern.replace('{i}', String(i + 1).padStart(3, '0'));
-    const blobs = new Array(total);          // compressed sharp frames, ≈ 30–70 KB each
-    const lows = new Array(total);           // the light pass, from the pack (≈ 13 KB each)
-    const sharp = new Set();                 // decoded frames that are sharp (the rest are light, waiting for theirs)
-    const packUrl = (phone && el.dataset.sequencePackPhone) || el.dataset.sequencePack;
+    const blobs = new Array(total);          // compressed frames, ≈ 30–50 KB each
     const asked = new Array(total).fill(false);
     const bitmaps = new Map();               // decoded frames near the playhead: frame → ImageBitmap
     const pending = new Set();
@@ -82,19 +79,12 @@ export function sequence(el) {
     };
     // decode the nearest missing frames around the playhead (four at a time in the worker, two on the page); let go of the far ones
     const decodeAround = () => {
-        for (const [k, bmp] of bitmaps) if (Math.abs(k - want) > WINDOW && k !== current) { bmp.close(); bitmaps.delete(k); sharp.delete(k); }
-        const src = (k) => blobs[k] || lows[k];
+        for (const [k, bmp] of bitmaps) if (Math.abs(k - want) > WINDOW && k !== current) { bmp.close(); bitmaps.delete(k); }
         while (pending.size < (decoder ? 4 : 2)) {
             let next = -1;
-            // first the frames near the playhead that have nothing decoded, then the light ones whose sharp frame came
             for (let d = 0; d <= WINDOW && next < 0; d++) {
                 for (const k of [want + d, want - d]) {
-                    if (k >= 0 && k < total && src(k) && !bitmaps.has(k) && !pending.has(k)) { next = k; break; }
-                }
-            }
-            for (let d = 0; d <= WINDOW && next < 0; d++) {
-                for (const k of [want + d, want - d]) {
-                    if (k >= 0 && k < total && blobs[k] && bitmaps.has(k) && !sharp.has(k) && !pending.has(k)) { next = k; break; }
+                    if (k >= 0 && k < total && blobs[k] && !bitmaps.has(k) && !pending.has(k)) { next = k; break; }
                 }
             }
             if (next < 0) {
@@ -105,21 +95,15 @@ export function sequence(el) {
                 if (near >= 0 && Math.abs(near - want) <= WINDOW) return;
                 for (let d = WINDOW + 1; d < total && next < 0; d++) {
                     for (const k of [want + d, want - d]) {
-                        if (k >= 0 && k < total && src(k) && !bitmaps.has(k) && !pending.has(k)) { next = k; break; }
+                        if (k >= 0 && k < total && blobs[k] && !bitmaps.has(k) && !pending.has(k)) { next = k; break; }
                     }
                 }
                 if (next < 0 || (near >= 0 && Math.abs(near - want) <= Math.abs(next - want))) return;
             }
             pending.add(next);
-            const isSharp = !!blobs[next];
-            decode(src(next)).then((bmp) => {
+            decode(blobs[next]).then((bmp) => {
                 if (dead) return bmp.close();
-                const old = bitmaps.get(next);
-                if (old && (sharp.has(next) || !isSharp)) { bmp.close(); return; }   // a sharper one is already there
-                if (old) old.close();
                 bitmaps.set(next, bmp);
-                if (isSharp) sharp.add(next); else sharp.delete(next);
-                if (old && Math.abs(next - want) <= 1) { lastKey = ''; draw(lastF); }
                 if (current < 0 || Math.abs(next - want) <= Math.abs(current - want) + 1) { lastKey = ''; draw(lastF); }
             }).catch(() => {}).finally(() => { pending.delete(next); if (!dead) decodeAround(); });
         }
@@ -224,22 +208,7 @@ export function sequence(el) {
             .then((blob) => { if (blob && !dead) { blobs[i] = blob; if (Math.abs(i - want) <= WINDOW) decodeAround(); } })
             .catch(() => {});
     };
-    const stop = () => { dead = true; if (decoder) decoder.terminate(); for (const bmp of bitmaps.values()) bmp.close(); bitmaps.clear(); sharp.clear(); };
-    // the light pass: one file, every frame (uint32 count, count × uint32 lengths, then the WebP files)
-    const loadPack = () => (packUrl ? fetch(packUrl)
-        .then((r) => (r.ok ? r.arrayBuffer() : null))
-        .then((buf) => {
-            if (!buf || dead) return;
-            const v = new DataView(buf), n = Math.min(total, v.getUint32(0, true));
-            let at = 4 * (v.getUint32(0, true) + 1);
-            for (let i = 0; i < n; i++) {
-                const len = v.getUint32(4 * (i + 1), true);
-                lows[i] = new Blob([new Uint8Array(buf, at, len)], { type: 'image/webp' });
-                at += len;
-            }
-            lastKey = ''; decodeAround();
-        })
-        .catch(() => {}) : Promise.resolve());
+    const stop = () => { dead = true; if (decoder) decoder.terminate(); for (const bmp of bitmaps.values()) bmp.close(); bitmaps.clear(); };
 
     const isStatic = reduced() || lowTier();
     if (isStatic) {
@@ -259,24 +228,20 @@ export function sequence(el) {
     });
     Promise.all([firstMove, whenNear(el, '1200px')]).then(async () => {
         if (dead) return;
-        // the light pass and the first sharp frame together; the other sharp frames once the light pass is in (or
-        // 3 s, if it is slow), so they don't split its bandwidth
-        const pack = loadPack();
         await load(want);
         fit();
         gsap.ticker.add(tick);
-        await Promise.race([pack, new Promise((r) => setTimeout(r, 3000))]);
-        if (dead) return;
         const order = [];
         for (let step = 8; step >= 1; step = step === 1 ? 0 : Math.max(1, step >> 1)) {
             for (let i = 0; i < total; i += step) if (!order.includes(i)) order.push(i);
             if (step === 1) break;
         }
-        // the next sharp frame to fetch: (without a light pass, every 8th frame first, so a frame near the playhead is
-        // never far) the first missing one just ahead of the playhead, then just behind it, then the rest coarse to fine
+        // the next frame to fetch: every 8th frame of the film first (one round of downloads), then the first missing
+        // one just ahead of the playhead (then just behind it), so the frames the visitor is about to see come next;
+        // then the rest, coarse to fine
         let o = 0;
         const next = () => {
-            if (!lows[0]) for (let i = 0; i < total; i += 8) if (!asked[i]) return i;
+            for (let i = 0; i < total; i += 8) if (!asked[i]) return i;
             for (let d = 0; d <= AHEAD; d++) { const k = want + d; if (k < total && !asked[k]) return k; }
             for (let d = 1; d <= 4; d++) { const k = want - d; if (k >= 0 && !asked[k]) return k; }
             while (o < order.length && asked[order[o]]) o++;
