@@ -439,9 +439,11 @@ hook('[data-triptych]', (el) => {
         el.classList.remove('is-running', 'is-static');
     };
     if (reduced() || lowTier()) {
+        // still loaded only when near: a low-tier phone (and Google's lab test) shouldn't fetch them at startup
         el.classList.add('is-static');
-        load();
-        return clear;
+        const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { load(); io.disconnect(); } }, { rootMargin: '900px 0px' }) : null;
+        if (io) io.observe(el); else load();
+        return () => { io?.disconnect(); clear(); };
     }
     const sts = [ScrollTrigger.create({ trigger: el, start: 'top bottom+=900', onEnter: (self) => { load(); ONCE.onEnter(self); } })];
     if (phone) {
@@ -491,6 +493,16 @@ hook('[data-triptych]', (el) => {
 
 // The light table (Services, Recent Builds): each frame develops as it comes up to the middle of the
 // screen (--dev on the frame, 0 → 1, scrubbed both ways). CSS owns the look; without this hook every frame is developed.
+// Service card photos are set only once a card comes within ~1.5 screens: none download at startup, where they would
+// compete with the hero photo (the page's largest paint). Decorative backgrounds: no words, nothing for crawlers.
+hook('[data-shot]', (el) => {
+    const set = () => el.style.setProperty('--shot', `url("${el.dataset.shot}")`);
+    if (!('IntersectionObserver' in window)) { set(); return () => el.style.removeProperty('--shot'); }
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { set(); io.disconnect(); } }, { rootMargin: '150% 0px' });
+    io.observe(el);
+    return () => { io.disconnect(); el.style.removeProperty('--shot'); };
+}, { essential: true });
+
 hook('[data-develop]', (el) => {
     if (reduced() || lowTier()) return () => {};
     const frames = [...el.children];

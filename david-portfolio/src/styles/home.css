@@ -61,15 +61,11 @@ html.js .hero__word-inner { transform: translateY(110%); animation: name-failsaf
    stage's foot at the stage's width, so the head fills the stage and the clear top rises out of it */
 .hero__portrait {
   position: absolute; left: 0; bottom: 0; display: block; width: 100%; height: auto; aspect-ratio: 1049 / 1399;
-  background: url(/david_transparent.webp) bottom / 100% auto no-repeat;
-  /* Retina desktops: the 2200 px cut of the 4K upscale (phones keep the preloaded 1049 px file) */
   -webkit-mask-image: linear-gradient(to bottom, #000 77.5%, transparent 99%);
   mask-image: linear-gradient(to bottom, #000 77.5%, transparent 99%);
 }
-img.hero__portrait { background: none; }
-@media (min-width: 761px) and (min-resolution: 1.5dppx) {
-  div.hero__portrait { background-image: url(/david_transparent-2200.webp); }
-}
+/* the painted box holds the same picture at the size the preload chose (Retina desktops: the 2200 px cut) */
+.hero__portrait-pic { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: bottom; }
 
 /* the copy: who and what bottom left, the ways to reach David bottom right */
 .hero__foot {
@@ -312,7 +308,8 @@ img.hero__portrait { background: none; }
 }
 .neg__shot {
   position: absolute; inset: 0; z-index: -2;
-  background: var(--shot) center 0 / 100% auto no-repeat #120709;
+  background: center 0 / 100% auto no-repeat #120709;
+  background-image: var(--shot, none);
   filter: grayscale(calc(1 - var(--dev) * 0.6)) contrast(calc(1.12 - var(--dev) * 0.08)) brightness(calc(0.45 + var(--dev) * 0.45));
   transform: scale(calc(1.06 - var(--dev) * 0.04));
   transition: transform var(--dur-lg, 0.9s) var(--ease-out);

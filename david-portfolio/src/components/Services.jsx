@@ -35,7 +35,7 @@ const Services = () => (
 
             <div className="services__rows light-table" data-develop>
                 {services.map(({ num, title, href, page, cta }, i) => (
-                    <article className="service neg" key={num} style={{ '--shot': `url("${PICTURES[i % PICTURES.length]}")` }}>
+                    <article className="service neg" key={num} data-shot={PICTURES[i % PICTURES.length]}>
                         <span className="neg__shot" aria-hidden="true"></span>
                         <h3 className="service__title" data-anim="bar">{title}</h3>
                         <div className="service__body">
