@@ -432,7 +432,9 @@ export function enterScreen(el, gsap) {
     const phone = () => window.matchMedia('(max-width: 760px)').matches;
     // sizes are measured on refresh and resize only, never inside the per-frame paint (a read there, after the
     // paint's own style writes, forced a style pass every frame)
-    let T, IW, IH, CW = 1, CH = 1, PH = false, IT = 0, IHH = 0, AN = false;
+    let T, IW, IH, CW = 1, CH = 1, PH = false, TT = 0, TH = 0, TW = 0, AN = false;
+    // phones: the heading alone fills the laptop's screen; the rest of the intro joins it as the screen grows
+    const title = next.querySelector('.about__title'), rest = next.querySelector('.about__text');
     const measure = () => {
         const ph = phone();
         // touch screens scroll natively, on the compositor: About is then held on the screen (position: fixed) while it
@@ -441,14 +443,13 @@ export function enterScreen(el, gsap) {
         T = JSON.parse((ph && el.dataset.screenTrackPhone) || el.dataset.screenTrack);
         [IW, IH] = ((ph && el.dataset.frameSizePhone) || el.dataset.frameSize).split('x').map(Number);
         CW = canvas.clientWidth || 1; CH = canvas.clientHeight || 1;
-        // phones: About's intro (title, text, link), measured in About's own layout (offsets: never the transformed
-        // box), so it can be fitted inside the laptop's screen, which on a phone is a wide, short band
+        // phones: About's heading, measured in About's own layout (offsets: never the transformed box), so it can
+        // fill the laptop's screen, which on a phone is a wide, short band a whole phone column can't fill
         PH = ph;
-        const intro = next.querySelector('.about__grid');
-        if (intro) {
+        if (title) {
             let y = 0;
-            for (let n = intro; n && n !== next; n = n.offsetParent) y += n.offsetTop;
-            IT = y; IHH = intro.offsetHeight;
+            for (let n = title; n && n !== next; n = n.offsetParent) y += n.offsetTop;
+            TT = y; TH = title.offsetHeight; TW = title.offsetWidth;
         }
     };
     measure();
@@ -541,14 +542,14 @@ export function enterScreen(el, gsap) {
         // About in the glass: evenly scaled to the glass's width, its top at the glass's top, growing to its real
         // size; its own top is `d` below the viewport's until the stage lets go
         let sc, top;
-        if (PH && IHH > 0) {
-            // phones: the intro is fitted inside the screen (width and height, with a margin) and centred in it, then
-            // zooms with the screen as it grows, so no line is ever cut by the laptop's body; over the last part of
-            // the growth it settles onto its place at the top of the page
-            const pad = 0.12;
-            const s0 = Math.min(1, (B.w * (1 - pad)) / W, (B.h * (1 - pad)) / IHH);
+        if (PH && TH > 0) {
+            // phones: the heading fills the screen (its width and height, with a margin), centred in it, and zooms
+            // with the screen; it moves to its place in the page evenly over the growth, while the text and link
+            // under it fade in, so the page builds up in the screen as the screen becomes the page
+            const pad = 0.14;
+            const s0 = Math.min(1, (B.w * (1 - pad)) / TW, (B.h * (1 - pad)) / TH);
             sc = Math.min(1, s0 * k);
-            const centred = r.y + (r.h - IHH * sc) / 2 - IT * sc;
+            const centred = r.y + (r.h - TH * sc) / 2 - TT * sc;
             // it stays centred in the screen as it grows, and moves to its place in the page evenly over the growth
             const e = smooth(g);
             top = centred * (1 - e);
@@ -564,6 +565,7 @@ export function enterScreen(el, gsap) {
         put(next, 'transformOrigin', '0 0');
         put(next, 'transform', g >= 1 ? '' : `translate(${r.x + (r.w - W * sc) / 2}px, ${hold ? top : top - d}px) scale(${sc})`);
         put(next, 'opacity', live ? '1' : '0');
+        if (rest) put(rest, 'opacity', PH && g < 1 ? String(Math.round(smooth((g - 0.15) / 0.6) * 1000) / 1000) : '');
         put(sticky, 'pointerEvents', g >= 1 ? 'none' : '');
         put(sticky, 'opacity', g >= 1 ? '0' : '');   // opacity, never visibility: the copy stays readable (redesign rules)
     };
@@ -597,5 +599,6 @@ export function enterScreen(el, gsap) {
         sticky.style.pointerEvents = sticky.style.opacity = '';
         for (const k of [...Object.keys(MASK), '-webkit-mask-image', 'mask-image', '-webkit-mask-position', 'mask-position', '-webkit-mask-size', 'mask-size']) sticky.style.removeProperty(k);
         next.style.transform = next.style.opacity = next.style.transformOrigin = '';
+        if (rest) rest.style.opacity = '';
     };
 }
