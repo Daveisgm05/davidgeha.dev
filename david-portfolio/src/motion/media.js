@@ -429,12 +429,21 @@ export function enterScreen(el, gsap) {
     const phone = () => window.matchMedia('(max-width: 760px)').matches;
     // sizes are measured on refresh and resize only, never inside the per-frame paint (a read there, after the
     // paint's own style writes, forced a style pass every frame)
-    let T, IW, IH, CW = 1, CH = 1;
+    let T, IW, IH, CW = 1, CH = 1, PH = false, IT = 0, IHH = 0;
     const measure = () => {
         const ph = phone();
         T = JSON.parse((ph && el.dataset.screenTrackPhone) || el.dataset.screenTrack);
         [IW, IH] = ((ph && el.dataset.frameSizePhone) || el.dataset.frameSize).split('x').map(Number);
         CW = canvas.clientWidth || 1; CH = canvas.clientHeight || 1;
+        // phones: About's intro (title, text, link), measured in About's own layout (offsets: never the transformed
+        // box), so it can be fitted inside the laptop's screen, which on a phone is a wide, short band
+        PH = ph;
+        const intro = next.querySelector('.about__grid');
+        if (intro) {
+            let y = 0;
+            for (let n = intro; n && n !== next; n = n.offsetParent) y += n.offsetTop;
+            IT = y; IHH = intro.offsetHeight;
+        }
     };
     measure();
     const toPx = ([x0, y0, x1, y1]) => {   // a rectangle of the frame, in px on the canvas (the player's cover fit)
@@ -478,9 +487,24 @@ export function enterScreen(el, gsap) {
             : '');
         // About in the glass: evenly scaled to the glass's width, its top at the glass's top, growing to its real
         // size; its own top is `d` below the viewport's until the stage lets go
-        const s0 = Math.min(1, B.w / W), sc = s0 + (1 - s0) * g;
+        let sc, top;
+        if (PH && IHH > 0) {
+            // phones: the intro is fitted inside the screen (width and height, with a margin) and centred in it, then
+            // zooms with the screen as it grows, so no line is ever cut by the laptop's body; over the last part of
+            // the growth it settles onto its place at the top of the page
+            const pad = 0.12;
+            const s0 = Math.min(1, (B.w * (1 - pad)) / W, (B.h * (1 - pad)) / IHH);
+            sc = Math.min(1, s0 * k);
+            const centred = r.y + (r.h - IHH * sc) / 2 - IT * sc;
+            const e = smooth((g - 0.6) / 0.4);
+            top = centred * (1 - e);
+        } else {
+            const s0 = Math.min(1, B.w / W);
+            sc = s0 + (1 - s0) * g;
+            top = B.y * (1 - g);
+        }
         put(next, 'transformOrigin', '0 0');
-        put(next, 'transform', g >= 1 ? '' : `translate(${r.x + (r.w - W * sc) / 2}px, ${B.y * (1 - g) - d}px) scale(${sc})`);
+        put(next, 'transform', g >= 1 ? '' : `translate(${r.x + (r.w - W * sc) / 2}px, ${top - d}px) scale(${sc})`);
         put(next, 'opacity', g > 0 ? '1' : String(on));
         put(sticky, 'pointerEvents', g >= 1 ? 'none' : '');
         put(sticky, 'opacity', g >= 1 ? '0' : '');   // opacity, never visibility: the copy stays readable (redesign rules)
