@@ -8,12 +8,17 @@ import { whenNear } from './gl.js';
 // [data-sequence] (a tall stage) > [data-sequence-canvas] on a sticky layer. A Blender
 // render (Cycles), one frame per scroll step: scroll position → frame. The set matches the
 // canvas: phones a portrait set, a canvas over XL_PX wide (Retina, 1440p and up) the large
-// set. Frames are fetched coarse-to-fine (every 8th first) at low priority and kept
-// compressed; only the frames within WINDOW of the playhead are decoded, off the main
+// set. Frames are fetched 12 at a time: first every 8th frame of the whole film (so a frame near the
+// playhead is never far, however fast the visitor scrolls), then the missing frames just ahead of the
+// playhead, then the rest coarse to fine. They are kept compressed; only the frames within WINDOW of the
+// playhead are decoded, off the main
 // thread (createImageBitmap), and the rest are let go — so a draw never waits on a decode
 // and memory stays bounded however long the film. Static profile: the poster frame only.
 const XL_PX = 2000;
 const WINDOW = 8;   // decoded frames kept either side of the playhead
+const AHEAD = 24;   // frames ahead of the playhead fetched before anything else
+const FETCHERS = 12; // parallel downloads: each frame is small, so the time is the round trip, not the bandwidth
+const BRIDGE = 4;   // a gap of up to this many missing frames is crossfaded across instead of jumped
 const DITHER = 6;   // ± grey levels of the fixed noise laid over each frame (soft-light): ≈ ±3 levels in the darks
 // The film's pace along the stage: data-sequence-map "p:frame, …" (stage progress → frame, linear between
 // the points), so one stage can give the lid its own beat, slow the film under the prints and keep the
@@ -72,19 +77,31 @@ export function sequence(el) {
         }
         return -1;
     };
-    // decode the nearest missing frames around the playhead, two at a time; let go of the far ones
+    // decode the nearest missing frames around the playhead (four at a time in the worker, two on the page); let go of the far ones
     const decodeAround = () => {
         for (const [k, bmp] of bitmaps) if (Math.abs(k - want) > WINDOW && k !== current) { bmp.close(); bitmaps.delete(k); }
-        while (pending.size < 2) {
+        while (pending.size < (decoder ? 4 : 2)) {
             let next = -1;
             for (let d = 0; d <= WINDOW && next < 0; d++) {
                 for (const k of [want + d, want - d]) {
                     if (k >= 0 && k < total && blobs[k] && !bitmaps.has(k) && !pending.has(k)) { next = k; break; }
                 }
             }
-            if (next < 0) return;
+            if (next < 0) {
+                // nothing loaded near the playhead yet (a fast scroll outran the downloads): decode the nearest
+                // frame that is loaded, wherever it is, so the picture follows instead of holding an old frame
+                let near = -1;
+                for (const [k] of bitmaps) if (near < 0 || Math.abs(k - want) < Math.abs(near - want)) near = k;
+                if (near >= 0 && Math.abs(near - want) <= WINDOW) return;
+                for (let d = WINDOW + 1; d < total && next < 0; d++) {
+                    for (const k of [want + d, want - d]) {
+                        if (k >= 0 && k < total && blobs[k] && !bitmaps.has(k) && !pending.has(k)) { next = k; break; }
+                    }
+                }
+                if (next < 0 || (near >= 0 && Math.abs(near - want) <= Math.abs(next - want))) return;
+            }
             pending.add(next);
-            createImageBitmap(blobs[next]).then(withGrain).then((bmp) => {
+            decode(blobs[next]).then((bmp) => {
                 if (dead) return bmp.close();
                 bitmaps.set(next, bmp);
                 if (current < 0 || Math.abs(next - want) <= Math.abs(current - want) + 1) { lastKey = ''; draw(lastF); }
@@ -121,6 +138,25 @@ export function sequence(el) {
         bmp.close();
         return bake.transferToImageBitmap();
     };
+    // the decode runs in a worker (film-decode.worker.js: off the scroll's thread in every browser); where a worker
+    // can't run, here, as before
+    let decoder = null, seq = 0;
+    const waits = new Map();
+    const decode = (blob) => {
+        if (decoder === null) {
+            try {
+                decoder = new Worker(new URL('./film-decode.worker.js', import.meta.url), { type: 'module' });
+                decoder.onmessage = ({ data }) => {
+                    const w = waits.get(data.id);
+                    waits.delete(data.id);
+                    if (w) (data.error ? w.reject : w.resolve)(data.bmp);
+                };
+                decoder.onerror = () => { decoder.terminate(); decoder = false; for (const w of waits.values()) w.reject(); waits.clear(); };
+            } catch { decoder = false; }
+        }
+        if (!decoder) return createImageBitmap(blob).then(withGrain);
+        return new Promise((resolve, reject) => { const id = ++seq; waits.set(id, { resolve, reject }); decoder.postMessage({ id, blob, dither: DITHER }); });
+    };
     // f: a fractional frame. Where the film runs slower than one frame per scroll step (under the prints it
     // gets ~7 frames a screen), drawing only whole frames holds each one and then jumps; so the two frames
     // either side are blended by the fraction, and the film glides between them.
@@ -131,7 +167,16 @@ export function sequence(el) {
         decodeAround();
         const a = Math.floor(f), b = Math.min(total - 1, a + 1), t = f - a;
         let k0 = a, k1 = b, mix = t;
-        if (!bitmaps.has(a) || (t > 0.004 && !bitmaps.has(b))) { k0 = nearestDecoded(want); k1 = k0; mix = 0; }
+        if (!bitmaps.has(a) || (t > 0.004 && !bitmaps.has(b))) {
+            // frames still on their way: crossfade between the nearest decoded frames either side when they are
+            // close (the film keeps moving instead of holding a frame and then jumping), else show the nearest
+            let lo = -1, hi = -1;
+            for (let i = a; i >= Math.max(0, a - BRIDGE); i--) if (bitmaps.has(i)) { lo = i; break; }
+            for (let i = Math.max(a + 1, Math.ceil(f)); i <= Math.min(total - 1, a + 1 + BRIDGE); i++) if (bitmaps.has(i)) { hi = i; break; }
+            if (lo >= 0 && hi > lo && hi - lo <= BRIDGE + 1) { k0 = lo; k1 = hi; mix = (f - lo) / (hi - lo); }
+            else if (lo >= 0 && bitmaps.has(a) && t <= 0.004) { k0 = a; k1 = a; mix = 0; }
+            else { k0 = nearestDecoded(want); k1 = k0; mix = 0; }
+        }
         if (k0 < 0) return;
         const key = `${k0}:${k1}:${mix.toFixed(2)}:${canvas.width}`;
         if (key === lastKey) return;
@@ -163,7 +208,7 @@ export function sequence(el) {
             .then((blob) => { if (blob && !dead) { blobs[i] = blob; if (Math.abs(i - want) <= WINDOW) decodeAround(); } })
             .catch(() => {});
     };
-    const stop = () => { dead = true; for (const bmp of bitmaps.values()) bmp.close(); bitmaps.clear(); };
+    const stop = () => { dead = true; if (decoder) decoder.terminate(); for (const bmp of bitmaps.values()) bmp.close(); bitmaps.clear(); };
 
     const isStatic = reduced() || lowTier();
     if (isStatic) {
@@ -191,10 +236,19 @@ export function sequence(el) {
             for (let i = 0; i < total; i += step) if (!order.includes(i)) order.push(i);
             if (step === 1) break;
         }
-        // a few at a time, so the first coarse pass lands quickly
-        const queue = order.slice();
-        const worker = async () => { while (queue.length && !dead) await load(queue.shift()); };
-        Promise.all([worker(), worker(), worker(), worker()]);
+        // the next frame to fetch: every 8th frame of the film first (one round of downloads), then the first missing
+        // one just ahead of the playhead (then just behind it), so the frames the visitor is about to see come next;
+        // then the rest, coarse to fine
+        let o = 0;
+        const next = () => {
+            for (let i = 0; i < total; i += 8) if (!asked[i]) return i;
+            for (let d = 0; d <= AHEAD; d++) { const k = want + d; if (k < total && !asked[k]) return k; }
+            for (let d = 1; d <= 4; d++) { const k = want - d; if (k >= 0 && !asked[k]) return k; }
+            while (o < order.length && asked[order[o]]) o++;
+            return o < order.length ? order[o] : -1;
+        };
+        const worker = async () => { for (let k = next(); k >= 0 && !dead; k = next()) await load(k); };
+        for (let n = 0; n < FETCHERS; n++) worker();
     });
     // the playhead follows the stage's live position on every display frame (never a stored start/end, and
     // never only when a scroll event happens to arrive), eased so a wheel's coarse steps become one glide
