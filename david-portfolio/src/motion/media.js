@@ -222,6 +222,9 @@ export function sequence(el) {
         paint(bitmaps.get(k0), 1);
         if (mix > 0.004 && k1 !== k0) paint(bitmaps.get(k1), mix);
         ctx.globalAlpha = 1;
+        // what is on the canvas now, exactly (two frames and their blend), for the hand-over's glass
+        el._film = { k0, k1, mix: mix > 0.004 && k1 !== k0 ? mix : 0 };
+        el._onFilmDraw?.();
     }
     const load = (i) => {
         if (asked[i]) return Promise.resolve();
@@ -429,9 +432,12 @@ export function enterScreen(el, gsap) {
     const phone = () => window.matchMedia('(max-width: 760px)').matches;
     // sizes are measured on refresh and resize only, never inside the per-frame paint (a read there, after the
     // paint's own style writes, forced a style pass every frame)
-    let T, IW, IH, CW = 1, CH = 1, PH = false, IT = 0, IHH = 0;
+    let T, IW, IH, CW = 1, CH = 1, PH = false, IT = 0, IHH = 0, AN = false;
     const measure = () => {
         const ph = phone();
+        // touch screens scroll natively, on the compositor: About is then held on the screen (position: fixed) while it
+        // is in the glass, never placed against the scroll position, which reached it a frame late and shook it
+        AN = window.matchMedia('(hover: none), (pointer: coarse)').matches;
         T = JSON.parse((ph && el.dataset.screenTrackPhone) || el.dataset.screenTrack);
         [IW, IH] = ((ph && el.dataset.frameSizePhone) || el.dataset.frameSize).split('x').map(Number);
         CW = canvas.clientWidth || 1; CH = canvas.clientHeight || 1;
@@ -453,6 +459,37 @@ export function enterScreen(el, gsap) {
         return { x: ox + x0 * w, y: oy + y0 * h, w: (x1 - x0) * w, h: (y1 - y0) * h };
     };
     const glassAt = (f) => toPx(T[Math.max(0, Math.min(T.length - 1, f - FROM))]);
+    // the glass of what is drawn: the two frames' glasses blended as the frames are, so it glides with the film
+    // instead of stepping a frame at a time
+    const glassNow = () => {
+        const f = el._film;
+        if (!f) return glassAt(parseInt(el.dataset.frame ?? '0', 10));
+        const a = glassAt(f.k0);
+        if (!f.mix) return a;
+        const b = glassAt(f.k1), m = f.mix;
+        return { x: a.x + (b.x - a.x) * m, y: a.y + (b.y - a.y) * m, w: a.w + (b.w - a.w) * m, h: a.h + (b.h - a.h) * m };
+    };
+    // About held on the screen: a spacer keeps its place in the page (same height, same pull-up), and its place's
+    // page offset is left on it (data-flow-top) for code that measures it by offsets (the ribbon, the photos)
+    let fixed = false, spacer = null, refreshing = false;
+    const fix = (on) => {
+        if (on === fixed) return;
+        fixed = on;
+        if (on) {
+            const mt = getComputedStyle(next).marginTop, h = next.offsetHeight;
+            if (!spacer) { spacer = document.createElement('div'); spacer.setAttribute('aria-hidden', 'true'); }
+            spacer.style.cssText = `height:${h}px;margin-top:${mt};pointer-events:none;`;
+            next.before(spacer);
+            let y = 0;
+            for (let n = spacer; n; n = n.offsetParent) y += n.offsetTop;
+            next.dataset.flowTop = String(y);
+            Object.assign(next.style, { position: 'fixed', top: '0px', left: '0px', right: '0px', marginTop: '0px', zIndex: '0' });
+        } else {
+            spacer?.remove();
+            delete next.dataset.flowTop;
+            for (const k of ['position', 'top', 'left', 'right', 'marginTop', 'zIndex']) next.style[k] = '';
+        }
+    };
     const clamp01 = (v) => Math.max(0, Math.min(1, v));
     const smooth = (v) => { v = clamp01(v); return v * v * (3 - 2 * v); };
     const grow = gsap.parseEase('power2.inOut');
@@ -465,7 +502,6 @@ export function enterScreen(el, gsap) {
         const W = CW, H = CH;
         const d = el.getBoundingClientRect().bottom - window.innerHeight;   // the one read, before any write
         const fp = frameAt(el, total, p);                               // where the film is, continuously
-        const drawn = parseInt(el.dataset.frame ?? '0', 10);            // the frame on the canvas now
         const on = smooth((fp - ON0) / (ON1 - ON0));
         const g = p > GROW ? grow(clamp01((p - GROW) / (1 - GROW))) : 0;
         const away = 1 - smooth((fp - FADE0) / (FADE1 - FADE0));
@@ -475,7 +511,7 @@ export function enterScreen(el, gsap) {
         if (aw !== lastVig) { lastVig = aw; sticky.style.setProperty('--vignette', aw); }
         // the glass: where the film has it, then an even zoom (never stretched) from the last frame's glass that
         // carries its centre to the viewport's and ends with it covering the viewport
-        const B = glassAt(drawn);
+        const B = glassNow();
         const K = Math.max(W / B.w, H / B.h), k = 1 + (K - 1) * g;
         const cx = B.x + B.w / 2 + (W / 2 - B.x - B.w / 2) * g, cy = B.y + B.h / 2 + (H / 2 - B.y - B.h / 2) * g;
         const r = { w: B.w * k, h: B.h * k, x: cx - (B.w * k) / 2, y: cy - (B.h * k) / 2 };
@@ -503,8 +539,12 @@ export function enterScreen(el, gsap) {
             sc = s0 + (1 - s0) * g;
             top = B.y * (1 - g);
         }
+        // touch: held on the screen while the stage holds (no scroll term at all); it rejoins the page at the end,
+        // where its own place is exactly the top of the screen (d = 0), so the hand-back has no jump
+        const hold = AN && !refreshing && p > 0 && p < 1 && g < 1;
+        fix(hold);
         put(next, 'transformOrigin', '0 0');
-        put(next, 'transform', g >= 1 ? '' : `translate(${r.x + (r.w - W * sc) / 2}px, ${top - d}px) scale(${sc})`);
+        put(next, 'transform', g >= 1 ? '' : `translate(${r.x + (r.w - W * sc) / 2}px, ${hold ? top : top - d}px) scale(${sc})`);
         put(next, 'opacity', g > 0 ? '1' : String(on));
         put(sticky, 'pointerEvents', g >= 1 ? 'none' : '');
         put(sticky, 'opacity', g >= 1 ? '0' : '');   // opacity, never visibility: the copy stays readable (redesign rules)
@@ -513,15 +553,25 @@ export function enterScreen(el, gsap) {
     let queued = false;
     const later = () => { queued = false; paint(); };
     const schedule = () => { if (!queued) { queued = true; gsap.ticker.add(later, true); } };
+    // ScrollTrigger measures every trigger on the page with About back in the page's flow, then it is held again
+    const onInit = () => { refreshing = true; fix(false); };
+    const onDone = () => { refreshing = false; measure(); paint(); };
+    ScrollTrigger.addEventListener('refreshInit', onInit);
+    ScrollTrigger.addEventListener('refresh', onDone);
     const st = ScrollTrigger.create({
         trigger: el, start: 'top top', end: 'bottom bottom', scrub: 0.4,
         onRefresh: (self) => { measure(); p = self.progress; paint(); },
         onUpdate: (self) => { p = self.progress; schedule(); },
     });
-    el.addEventListener('sequence:frame', schedule);
+    el._onFilmDraw = schedule;
+    // the canvas and About change size without a ScrollTrigger refresh too (a phone's address bar): measured again
+    const ro = new ResizeObserver(() => { if (spacer && fixed) spacer.style.height = `${next.offsetHeight}px`; if (!refreshing) { measure(); schedule(); } });
+    ro.observe(canvas); ro.observe(next);
     paint();
     return () => {
-        st.kill(); gsap.ticker.remove(later); el.removeEventListener('sequence:frame', schedule); el.classList.remove('is-entering');
+        st.kill(); gsap.ticker.remove(later); ro.disconnect(); el._onFilmDraw = null; fix(false);
+        ScrollTrigger.removeEventListener('refreshInit', onInit); ScrollTrigger.removeEventListener('refresh', onDone);
+        el.classList.remove('is-entering');
         gsap.set(canvas, { clearProps: 'all' });
         fade.forEach((f) => { f.style.opacity = ''; });
         if (scene) scene.style.opacity = '';
