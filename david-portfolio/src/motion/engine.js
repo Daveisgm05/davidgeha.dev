@@ -387,13 +387,15 @@ hook('[data-ribbon]', (el) => {
     const tick = () => {
         const top = layoutTop();
         if (!ready && top > window.innerHeight * 2) return;
-        if (dirty) { dirty = false; ready = true; h = el.clientHeight; layout(); }
+        // a fresh measurement is drawn in the same frame (never a new length with an old offset), and the line
+        // becomes visible only after that first draw
+        if (dirty) { dirty = false; h = el.clientHeight; layout(); draw(); if (!ready) { ready = true; el.classList.add('is-ready'); } return; }
         if (top + h + extra > -50 && top < window.innerHeight * 1.5) draw();
     };
     gsap.ticker.add(tick);
     const relayout = () => { dirty = true; };
     ScrollTrigger.addEventListener('refresh', relayout);
-    return () => { gsap.ticker.remove(tick); ro.disconnect(); window.removeEventListener('resize', onResize); ScrollTrigger.removeEventListener('refresh', relayout); path.style.removeProperty('stroke-dasharray'); path.style.removeProperty('stroke-dashoffset'); };
+    return () => { gsap.ticker.remove(tick); ro.disconnect(); window.removeEventListener('resize', onResize); ScrollTrigger.removeEventListener('refresh', relayout); el.classList.remove('is-ready'); path.style.removeProperty('stroke-dasharray'); path.style.removeProperty('stroke-dashoffset'); };
 });
 
 // The triptych (About). Desktop: the stage holds while the wings swing open on their hinges (0–28% of the

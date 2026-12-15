@@ -377,6 +377,8 @@ html:not(.motion) .marquee__track { animation: marquee-css 60s linear infinite; 
 /* the ribbon runs behind its section's content, never in a band of its own */
 .flowline { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 .flowline svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+/* nothing shows until the engine has measured the line and set how much of it is drawn (no flash of the whole line) */
+.flowline:not(.is-ready) svg { visibility: hidden; }
 
 /* ---------------------------------------------------------------- reveals: words rise out of a mask (engine: linesTimeline) */
 .tk { display: inline-block; overflow: clip; vertical-align: top; padding-bottom: 0.14em; margin-bottom: -0.14em; }
