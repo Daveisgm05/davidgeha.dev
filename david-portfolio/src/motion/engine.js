@@ -329,6 +329,8 @@ const RIBBON = [
     [0.48, 0.78, 0.72, 0.86, 0.62, 1.0],
 ];
 const LEAD = 0.72;
+// how much the line's drawing follows its length rather than its depth (0 = depth only: loops jump; 1 = length only)
+const FLOW = 0.55;
 hook('[data-ribbon]', (el) => {
     const svg = el.querySelector('svg'), path = el.querySelector('path'), grad = el.querySelector('linearGradient');
     const mirror = el.dataset.ribbon === 'b';
@@ -354,6 +356,11 @@ hook('[data-ribbon]', (el) => {
         ys = []; ls = [];
         let low = -Infinity;
         for (let i = 0; i <= 240; i++) { const l = (len * i) / 240; low = Math.max(low, path.getPointAtLength(l).y); ys.push(low); ls.push(l); }
+        // where the curve loops back up, the lowest point stands still, so by height alone the whole loop drew in a
+        // single step (25% of the line in 8 px of scroll). Blending in the distance along the line gives every part
+        // of the curve its share of the scroll: the worst step is ~2% (even pace ~1%), the tip still near LEAD
+        const y0 = ys[0], y1 = ys[ys.length - 1];
+        for (let i = 0; i < ys.length; i++) ys[i] = (1 - FLOW) * ys[i] + FLOW * (y0 + (y1 - y0) * (ls[i] / len));
     };
     // the zone's top in the page's layout, not on screen: while the stage hands over, About is held in the laptop's
     // screen by a transform (media.js → enterScreen), so its on-screen top stands still while the page scrolls; the
