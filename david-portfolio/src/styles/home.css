@@ -328,6 +328,33 @@ html.js .hero__word-inner { transform: translateY(110%); animation: name-failsaf
 .service.neg { min-height: clamp(22rem, 32vw, 30rem); }
 .service.neg::before { background: linear-gradient(180deg, rgba(10, 4, 6, 0) 55%, rgba(10, 4, 6, 0.8) 74%, #0a0406 92%); }
 .service .neg__shot { background-size: cover; background-position: center 35%; }
+/* the description: in the page at all times, folded away at rest. It opens over the picture on hover or keyboard
+   focus (pointer devices) or with the card's + button (touch), the title and link lifting to make room, and a deeper
+   dark rises behind it so it reads */
+.service__fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.55s var(--ease-out), opacity 0.4s var(--ease-out); }
+.service__fold > .service__text { min-height: 0; overflow: hidden; margin: 0; color: color-mix(in srgb, var(--text) 82%, transparent); font-size: var(--text-sm); line-height: 1.65; max-width: 34rem; }
+.service__shade {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 0.5s var(--ease-out);
+  background: linear-gradient(180deg, rgba(10, 4, 6, 0.25) 0%, rgba(10, 4, 6, 0.82) 38%, #0a0406 70%);
+}
+.service.is-open .service__fold { grid-template-rows: 1fr; opacity: 1; }
+.service.is-open .service__shade { opacity: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .service:hover .service__fold, .service:focus-within .service__fold { grid-template-rows: 1fr; opacity: 1; }
+  .service:hover .service__shade, .service:focus-within .service__shade { opacity: 1; }
+  .service__more { display: none; }
+}
+.service__more {
+  position: absolute; top: 1rem; right: 1rem; z-index: 2; display: grid; place-items: center;
+  width: 2.6rem; height: 2.6rem; padding: 0; border-radius: 999px; cursor: pointer; color: var(--text);
+  background: rgba(20, 8, 10, 0.45); border: 1px solid rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.service__more svg { transition: transform 0.4s var(--ease-out); }
+.service.is-open .service__more svg { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) {
+  .service__fold, .service__shade, .service__more svg { transition: none; }
+}
 
 /* ---------------------------------------------------------------- services: a split band, then the table */
 .services .container { display: grid; gap: clamp(2.5rem, 6vw, 4.5rem); }

@@ -60,7 +60,7 @@ const noscript = `<noscript>
 
     <h2>AI consulting &amp; AI solutions in Lebanon</h2>
     <p>${esc(servicesIntro)}</p>
-${services.map(({ title }) => `    <h3>${esc(title)}</h3>`).join('\n')}
+${services.map(({ title, text }) => `    <h3>${esc(title)}</h3>\n    <p>${esc(text)}</p>`).join('\n')}
 
     <h2>Selected work</h2>
     <ul>

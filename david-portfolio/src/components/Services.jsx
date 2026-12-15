@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId, useState } from 'react';
 import { services, servicesIntro } from '../content/services';
 import { siteLinks } from '../content/site-links';
 
@@ -15,9 +15,33 @@ const PICTURES = [1, 2, 3, 4, 5, 6].map((n) => `/img/service-0${n}-800.webp`);
  * Each frame carries its service's picture (the live site's series, drawn as a background: aria-hidden, so the
  * page's pictures stay the live site's, docs/redesign-rules.md rule 6) and develops as it comes up to the middle
  * of the screen: from a red safelight duotone to its own tones (--dev, engine.js → data-develop), while the
- * enlarger's red line runs down the table. Each card carries only its title and its link (David, 2026-12-14: the
- * descriptions crowded the design; each service is explained on /ai-solutions-lebanon/ and its own page). Phones: one strip.
+ * enlarger's red line runs down the table. At rest a card shows its title and its link (David, 2026-12-14: the
+ * descriptions crowded the design). Its description is still in the page, word for word as on the live site
+ * (docs/redesign-rules.md rule 1), and opens over the picture: on hover or keyboard focus with a pointer, on a tap
+ * of the card's + button on a phone. Phones: one strip.
  */
+const ServiceCard = ({ title, text, link, cta, shot }) => {
+    const [open, setOpen] = useState(false);
+    const id = useId();
+    return (
+        <article className={`service neg${open ? ' is-open' : ''}`} data-shot={shot}>
+            <span className="neg__shot" aria-hidden="true"></span>
+            <span className="service__shade" aria-hidden="true"></span>
+            <button type="button" className="service__more" aria-expanded={open} aria-controls={id} aria-label={`${title}: ${open ? 'hide' : 'show'} the description`} onClick={() => setOpen((v) => !v)}>
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" fill="none" /></svg>
+            </button>
+            <h3 className="service__title" data-anim="bar">{title}</h3>
+            <div className="service__fold" id={id}>
+                <p className="service__text">{text}</p>
+            </div>
+            <div className="service__body">
+                {link && <a className="service__link" href={link}>{cta} →</a>}
+            </div>
+        </article>
+    );
+};
+
+
 const Services = () => (
     <section className="services section-pad" id="services">
         <div className="container">
@@ -34,14 +58,9 @@ const Services = () => (
             </div>
 
             <div className="services__rows light-table" data-develop>
-                {services.map(({ num, title, href, page, cta }, i) => (
-                    <article className="service neg" key={num} data-shot={PICTURES[i % PICTURES.length]}>
-                        <span className="neg__shot" aria-hidden="true"></span>
-                        <h3 className="service__title" data-anim="bar">{title}</h3>
-                        <div className="service__body">
-                            {href && <a className="service__link" href={page && live.has(page) ? page : href}>{cta} →</a>}
-                        </div>
-                    </article>
+                {services.map(({ num, title, text, href, page, cta }, i) => (
+                    <ServiceCard key={num} title={title} text={text} cta={cta} shot={PICTURES[i % PICTURES.length]}
+                        link={href ? (page && live.has(page) ? page : href) : null} />
                 ))}
             </div>
             {/* the live site's decorative service picture (alt=""), kept in the page so pictures match
