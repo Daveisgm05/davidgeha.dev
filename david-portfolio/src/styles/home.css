@@ -62,10 +62,14 @@ html.js .hero__word-inner { transform: translateY(110%); animation: name-failsaf
 .hero__portrait {
   position: absolute; left: 0; bottom: 0; display: block; width: 100%; height: auto; aspect-ratio: 1049 / 1399;
   background: url(/david_transparent.webp) bottom / 100% auto no-repeat;
+  /* Retina desktops: the 2200 px cut of the 4K upscale (phones keep the preloaded 1049 px file) */
   -webkit-mask-image: linear-gradient(to bottom, #000 77.5%, transparent 99%);
   mask-image: linear-gradient(to bottom, #000 77.5%, transparent 99%);
 }
 img.hero__portrait { background: none; }
+@media (min-width: 761px) and (min-resolution: 1.5dppx) {
+  div.hero__portrait { background-image: url(/david_transparent-2200.webp); }
+}
 
 /* the copy: who and what bottom left, the ways to reach David bottom right */
 .hero__foot {
