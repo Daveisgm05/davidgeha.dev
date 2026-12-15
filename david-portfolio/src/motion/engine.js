@@ -125,6 +125,18 @@ function byLine(words) {
 const ONCE = { onEnter: (self) => requestAnimationFrame(() => self.kill(false, true)) };
 
 hook('[data-anim="lines"], [data-anim="tokens"]', (el) => {
+    // headings more than a screen below are wrapped only as they come within a screen of view: wrapping and
+    // hiding every heading's words at once held a phone's main thread for ~0.1 s right after the page appeared
+    if (el.getBoundingClientRect().top > window.innerHeight * 2) {
+        let off = null;
+        const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); off = linesReveal(el); } },
+            { rootMargin: '0px 0px 100% 0px' });
+        io.observe(el);
+        return () => { io.disconnect(); off?.(); };
+    }
+    return linesReveal(el);
+});
+function linesReveal(el) {
     const s = splitWords(el);
     gsap.set(s.words, { yPercent: 110 });
     let tl;
@@ -139,7 +151,7 @@ hook('[data-anim="lines"], [data-anim="tokens"]', (el) => {
         },
     });
     return () => { st.kill(); tl?.kill(); gsap.set(s.words, { clearProps: 'all' }); s.revert(); };
-});
+}
 
 // ADEL's fade: the text rises 2rem and fades in, once
 hook('[data-anim="fade"]', (el) => {
@@ -346,16 +358,31 @@ hook('[data-ribbon]', (el) => {
         const X = (x) => ((mirror ? 1 - x : x) * W).toFixed(1), Y = (y) => (y * H).toFixed(1);
         const [m, ...cs] = RIBBON;
         const tail = extra > 0 ? [[0.56, 1 + (end - 1) * 0.35, 0.5, 1 + (end - 1) * 0.7, 0.5, end]] : [];
-        path.setAttribute('d', `M${X(m[0])} ${Y(m[1])}` + [...cs, ...tail].map((c) => ` C${X(c[0])} ${Y(c[1])} ${X(c[2])} ${Y(c[3])} ${X(c[4])} ${Y(c[5])}`).join(''));
+        const segs = [...cs, ...tail];
+        path.setAttribute('d', `M${X(m[0])} ${Y(m[1])}` + segs.map((c) => ` C${X(c[0])} ${Y(c[1])} ${X(c[2])} ${Y(c[3])} ${X(c[4])} ${Y(c[5])}`).join(''));
         path.setAttribute('stroke-width', (2 * 0.008 * fit(vw, 540, 1920, 2, 1) * D).toFixed(2));
         grad?.setAttribute('y1', Y(-0.06)); grad?.setAttribute('y2', Y(end + 0.02));
         svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
         len = path.getTotalLength();
         path.style.strokeDasharray = `${len}`;
-        // how far down the path has reached at each length (the lowest point so far), so the tip can be put at a height
+        // how far down the path has reached at each length (the lowest point so far), so the tip can be put at a height.
+        // The curves are this hook's own, so they're walked directly (48 steps per curve, from the same rounded
+        // points as the path) instead of 240 getPointAtLength calls, which took ~150 ms on a phone; the walked
+        // length is scaled to the browser's own so the dash still ends exactly at the line's end
         ys = []; ls = [];
-        let low = -Infinity;
-        for (let i = 0; i <= 240; i++) { const l = (len * i) / 240; low = Math.max(low, path.getPointAtLength(l).y); ys.push(low); ls.push(l); }
+        let low = -Infinity, run = 0, px = +X(m[0]), py = +Y(m[1]);
+        ys.push((low = py)); ls.push(0);
+        for (const c of segs) {
+            const x0 = px, y0 = py, x1 = +X(c[0]), y1 = +Y(c[1]), x2 = +X(c[2]), y2 = +Y(c[3]), x3 = +X(c[4]), y3 = +Y(c[5]);
+            for (let k = 1; k <= 48; k++) {
+                const t = k / 48, u = 1 - t, a = u * u * u, b = 3 * u * u * t, d = 3 * u * t * t, e = t * t * t;
+                const nx = a * x0 + b * x1 + d * x2 + e * x3, ny = a * y0 + b * y1 + d * y2 + e * y3;
+                run += Math.hypot(nx - px, ny - py); px = nx; py = ny;
+                low = Math.max(low, ny); ys.push(low); ls.push(run);
+            }
+        }
+        const k = run > 0 ? len / run : 1;
+        for (let i = 0; i < ls.length; i++) ls[i] *= k;
         // where the curve loops back up, the lowest point stands still, so by height alone the whole loop drew in a
         // single step (25% of the line in 8 px of scroll). Blending in the distance along the line gives every part
         // of the curve its share of the scroll: the worst step is ~2% (even pace ~1%), the tip still near LEAD
@@ -365,7 +392,13 @@ hook('[data-ribbon]', (el) => {
     // the zone's top in the page's layout, not on screen: while the stage hands over, About is held in the laptop's
     // screen by a transform (media.js → enterScreen), so its on-screen top stands still while the page scrolls; the
     // layout top keeps moving with the scroll, so the ribbon draws on in one continuous motion through the hand-over
-    const layoutTop = () => { let y = 0; for (let n = el; n; n = n.offsetParent) y += n.offsetTop; return y - window.scrollY; };
+    // (the page offset is summed once per layout change: on ScrollTrigger's refresh, a resize or the zone's own
+    // resize, never every frame: offsetTop after the frame's style writes forced a style pass each frame)
+    let pageY = null;
+    const layoutTop = () => {
+        if (pageY === null) { pageY = 0; for (let n = el; n; n = n.offsetParent) pageY += n.offsetTop; }
+        return pageY - window.scrollY;
+    };
     const lengthAt = (y) => {
         if (y <= ys[0]) return 0;
         if (y >= ys[ys.length - 1]) return len;
@@ -387,9 +420,9 @@ hook('[data-ribbon]', (el) => {
     // only once the zone comes within two screens (240 samples along it: never part of the first load), and
     // again when the zone or the window changes size
     let ready = false, dirty = true, h = 0;
-    const ro = new ResizeObserver(() => { dirty = true; });
+    const ro = new ResizeObserver(() => { dirty = true; pageY = null; });
     ro.observe(el);
-    const onResize = () => { dirty = true; };
+    const onResize = () => { dirty = true; pageY = null; };
     window.addEventListener('resize', onResize);
     const tick = () => {
         const top = layoutTop();
@@ -400,7 +433,7 @@ hook('[data-ribbon]', (el) => {
         if (top + h + extra > -50 && top < window.innerHeight * 1.5) draw();
     };
     gsap.ticker.add(tick);
-    const relayout = () => { dirty = true; };
+    const relayout = () => { dirty = true; pageY = null; };
     ScrollTrigger.addEventListener('refresh', relayout);
     return () => { gsap.ticker.remove(tick); ro.disconnect(); window.removeEventListener('resize', onResize); ScrollTrigger.removeEventListener('refresh', relayout); el.classList.remove('is-ready'); path.style.removeProperty('stroke-dasharray'); path.style.removeProperty('stroke-dashoffset'); };
 });

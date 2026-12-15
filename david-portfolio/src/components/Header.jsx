@@ -53,7 +53,7 @@ const plainPhoto = () => {
     try { return !document.createElement('canvas').getContext('webgl2'); } catch { return true; }
 };
 // Both forms choose from the same sizes as index.html's preload, so a phone downloads one 780 px file, not the 1049
-const PHOTO_SRCSET = '/david_transparent-520.webp 520w, /david_transparent-780.webp 780w, /david_transparent.webp 1049w, /david_transparent-2200.webp 2200w';
+const PHOTO_SRCSET = '/david_transparent-520.webp 520w, /david_transparent-780.webp 780w, /david_transparent.webp 1049w, /david_transparent-1400.webp 1400w, /david_transparent-2200.webp 2200w';
 const PHOTO_SIZES = '(max-width: 760px) 100vw, 768px';
 const HeroPhoto = () => {
     const [plain] = useState(plainPhoto);
