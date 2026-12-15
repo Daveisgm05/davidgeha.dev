@@ -345,7 +345,10 @@ export function sequence(el) {
     const tick = () => {
         const r = el.getBoundingClientRect();
         if (r.bottom < -100 || r.top > window.innerHeight + 100) return;
-        const target = Math.max(0, Math.min(1, -r.top / Math.max(1, el.offsetHeight - window.innerHeight)));
+        // the stage's own run: its sticky screen is the full screen (100lvh), which on a phone with the address bar
+        // showing is taller than innerHeight; the film runs until the screen lets go, as the hand-over does
+        const view = canvas.parentElement?.offsetHeight || window.innerHeight;
+        const target = Math.max(0, Math.min(1, -r.top / Math.max(1, el.offsetHeight - view)));
         P = P < 0 ? target : P + (target - P) * 0.22;
         if (Math.abs(target - P) < 0.00002) P = target;
         draw((lastF = frameAt(el, total, P)));
@@ -510,7 +513,7 @@ export function enterScreen(el, gsap) {
 
     const paint = () => {
         const W = CW, H = CH;
-        const d = el.getBoundingClientRect().bottom - window.innerHeight;   // the one read, before any write
+        const d = el.getBoundingClientRect().bottom - H;   // the one read, before any write (H: the sticky screen)
         const fp = frameAt(el, total, p);                               // where the film is, continuously
         const on = smooth((fp - ON0) / (ON1 - ON0));
         const g = p > GROW ? grow(clamp01((p - GROW) / (1 - GROW))) : 0;
@@ -575,7 +578,9 @@ export function enterScreen(el, gsap) {
     ScrollTrigger.addEventListener('refreshInit', onInit);
     ScrollTrigger.addEventListener('refresh', onDone);
     const st = ScrollTrigger.create({
-        trigger: el, start: 'top top', end: 'bottom bottom', scrub: 0.4,
+        // ends as the sticky screen lets go (its height, 100lvh, can exceed innerHeight on a phone), where About's
+        // own place is exactly the top of the screen
+        trigger: el, start: 'top top', end: () => `bottom top+=${sticky.offsetHeight || window.innerHeight}`, scrub: 0.4,
         onRefresh: (self) => { measure(); p = self.progress; paint(); },
         onUpdate: (self) => { p = self.progress; schedule(); },
     });
