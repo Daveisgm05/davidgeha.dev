@@ -3,6 +3,9 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { reduced, lowTier } from './tokens.js';
 import { whenNear } from './gl.js';
+// built into this file (a blob URL), never fetched: on a slow connection a separate worker file queued behind the
+// film's own downloads and never arrived, and the film drew nothing until it did
+import FilmDecoder from './film-decode.worker.js?worker&inline';
 
 // ------------------------------------------------------------------ P73 frame film
 // [data-sequence] (a tall stage) > [data-sequence-canvas] on a sticky layer. A Blender
@@ -156,18 +159,22 @@ export function sequence(el) {
     };
     // the decode runs in a worker (film-decode.worker.js: off the scroll's thread in every browser); where a worker
     // can't run, here, as before
-    let decoder = null, seq = 0;
+    let decoder = null, seq = 0, heard = false;
     const waits = new Map();
+    const fail = () => { if (decoder) decoder.terminate(); decoder = false; for (const w of waits.values()) w.reject(); waits.clear(); };
     const decode = (blob) => {
         if (decoder === null) {
             try {
-                decoder = new Worker(new URL('./film-decode.worker.js', import.meta.url), { type: 'module' });
+                decoder = new FilmDecoder();
                 decoder.onmessage = ({ data }) => {
+                    heard = true;
                     const w = waits.get(data.id);
                     waits.delete(data.id);
                     if (w) (data.error ? w.reject : w.resolve)(data.bmp);
                 };
-                decoder.onerror = () => { decoder.terminate(); decoder = false; for (const w of waits.values()) w.reject(); waits.clear(); };
+                decoder.onerror = fail;
+                // and if it never answers (blocked, or slow to start), the page decodes instead of waiting on it
+                setTimeout(() => { if (!heard && decoder) fail(); }, 1500);
             } catch { decoder = false; }
         }
         if (!decoder) return createImageBitmap(blob).then(withGrain);
