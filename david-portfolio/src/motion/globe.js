@@ -1,4 +1,4 @@
-// [data-globe]: a dot-matrix globe that turns to Beirut (inspired: P75's lit globe and marker
+// Restored from the live site; recoloured for the red room. // [data-globe]: a dot-matrix globe that turns to Beirut (inspired: P75's lit globe and marker
 // overlay, redrawn in the site's schematic language: land as square dots, a faint signal rim,
 // a pulsing marker on Beirut and packets travelling the arcs to the teams it works with).
 // Decorative (aria-hidden): the page's text already says "Beirut, Lebanon". Drag to spin;
@@ -19,7 +19,8 @@ const LINKS = [
     [51.5072, -0.1276],  // London
     [41.0082, 28.9784],  // Istanbul
 ];
-const INK = 0x0f1114, PAPER = [0.925, 0.92, 0.894], SIGNAL = [0.776, 0.957, 0.196];
+// in the darkroom: a body as dark as the room, land in warm paper, the signal in the safelight red
+const INK = 0x0b0507, PAPER = [0.86, 0.74, 0.7], SIGNAL = [0.95, 0.3, 0.3];
 
 const toVec = (three, lat, lon, r = 1) => {
     const phi = (90 - lat) * Math.PI / 180, th = (lon + 180) * Math.PI / 180;

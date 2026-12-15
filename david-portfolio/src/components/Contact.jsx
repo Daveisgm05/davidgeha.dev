@@ -1,23 +1,27 @@
 import React from 'react';
 import { siteLinks } from '../content/site-links';
+import { WhatsAppButton } from './SiteHeader';
 
 /**
- * Footer CTA: C70 adapted (DESIGN.md). The call line at impact size streams in, a signal
- * circle leans toward the pointer (V16 + magnetic), and everything practical sits in one
- * inset notched slab below it. Behind the call, a dot-matrix globe turns to Beirut (globe.js).
+ * Footer: the room warms toward the red light as it arrives (P20); the call line huge in the
+ * photo's light, WhatsApp (a button that hands off to the footer's WhatsApp link) and the call to start a project right under it,
+ * and everything practical in a quiet block below. Behind the call, the live site's dot-matrix globe,
+ * recoloured for the room: land in warm paper, Beirut and its arcs in the safelight red; it turns
+ * onto Beirut as the footer arrives and can be dragged (globe.js; aria-hidden, no words).
  */
 const Contact = () => (
-    <footer className="contact" id="contact" data-globe-scope>
+    <footer className="contact" id="contact" data-bg-to="#140406" data-globe-scope>
         <div className="contact__globe" data-globe aria-hidden="true"></div>
         <div className="container contact__content">
             <div className="contact__call">
-                <h2 className="contact__title" data-anim="tokens">
+                <h2 className="contact__title" data-anim="lines">
                     Let's automate the work <br />
                     you shouldn't be doing.
                 </h2>
 
                 <div className="contact__actions">
-                    <a href="mailto:david@gehalb.com" className="contact__button contact__button--circle" data-magnetic>
+                    <WhatsAppButton className="contact__button" />
+                    <a href="mailto:david@gehalb.com" className="contact__button contact__button--ghost" data-magnetic>
                         Start a project
                     </a>
                 </div>

@@ -1,8 +1,8 @@
-// Media hooks: the scrubbed 3D film (P73), looping films (P46) and the cursor.
-import gsap from 'gsap';
+// Media hooks: the scrubbed 3D film (P73) and the depth fly-past of captioned cards (P74).
+import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { reduced, lowTier } from './tokens.js';
 import { whenNear } from './gl.js';
-import { dur, ease, reduced, lowTier, finePointer } from './tokens.js';
 
 // ------------------------------------------------------------------ P73 frame film
 // [data-sequence] (a tall stage) > [data-sequence-canvas] on a sticky layer. A Blender
@@ -15,10 +15,35 @@ import { dur, ease, reduced, lowTier, finePointer } from './tokens.js';
 const XL_PX = 2000;
 const WINDOW = 8;   // decoded frames kept either side of the playhead
 const DITHER = 6;   // ± grey levels of the fixed noise laid over each frame (soft-light): ≈ ±3 levels in the darks
+// The film's pace along the stage: data-sequence-map "p:frame, …" (stage progress → frame, linear between
+// the points), so one stage can give the lid its own beat, slow the film under the prints and keep the
+// approach for the end. Without it the film runs evenly over [0, data-sequence-end].
+const filmMap = (el, total) => {
+    const raw = el.dataset.sequenceMap;
+    if (!raw) { const END = parseFloat(el.dataset.sequenceEnd) || 1; return [[0, 0], [END, total - 1]]; }
+    return raw.split(',').map((pair) => pair.split(':').map(Number));
+};
+export const frameAt = (el, total, p) => {
+    const m = filmMap(el, total);
+    if (p <= m[0][0]) return m[0][1];
+    for (let i = 1; i < m.length; i++) {
+        if (p <= m[i][0]) { const [p0, f0] = m[i - 1], [p1, f1] = m[i]; return f0 + ((p - p0) / (p1 - p0)) * (f1 - f0); }
+    }
+    return m[m.length - 1][1];
+};
+export const progressAt = (el, total, f) => {
+    const m = filmMap(el, total);
+    for (let i = 1; i < m.length; i++) {
+        if (f <= m[i][1]) { const [p0, f0] = m[i - 1], [p1, f1] = m[i]; return p0 + ((f - f0) / (f1 - f0 || 1)) * (p1 - p0); }
+    }
+    return m[m.length - 1][0];
+};
+
 export function sequence(el) {
     const canvas = el.querySelector('[data-sequence-canvas]');
     const ctx = canvas.getContext('2d');
     const total = parseInt(el.dataset.frames, 10);
+    const LIFT = parseFloat(el.dataset.sequenceLift ?? '0.17');   // portrait screens: share of the height the frame is raised
     const phone = window.matchMedia('(max-width: 760px)').matches;
     const dpr = () => Math.min(window.devicePixelRatio || 1, 2);
     const pattern = (phone && el.dataset.srcPhone)
@@ -34,9 +59,12 @@ export function sequence(el) {
         canvas.width = Math.round(canvas.clientWidth * dpr());
         canvas.height = Math.round(canvas.clientHeight * dpr());
         ctx.imageSmoothingEnabled = true;   // a resize resets the context: set the resampling again
-        ctx.imageSmoothingQuality = 'high';
-        current = -1; draw(want);
+        // bilinear: the frames are drawn at about their own size (≤ 1.25×), where 'high' looks the same and costs
+        // ≈ 6× more on every frame change (measured: 48 ms against 8 ms for a 2560 px frame on a 2880 px canvas)
+        ctx.imageSmoothingQuality = 'low';
+        current = -1; lastKey = ''; draw(lastF);
     };
+    let lastF = want;
     const nearestDecoded = (i) => {
         for (let d = 0; d < total; d++) {
             if (bitmaps.has(i - d)) return i - d;
@@ -56,10 +84,10 @@ export function sequence(el) {
             }
             if (next < 0) return;
             pending.add(next);
-            createImageBitmap(blobs[next]).then((bmp) => {
+            createImageBitmap(blobs[next]).then(withGrain).then((bmp) => {
                 if (dead) return bmp.close();
                 bitmaps.set(next, bmp);
-                if (current < 0 || Math.abs(next - want) < Math.abs(current - want)) { current = -1; draw(want); }
+                if (current < 0 || Math.abs(next - want) <= Math.abs(current - want) + 1) { lastKey = ''; draw(lastF); }
             }).catch(() => {}).finally(() => { pending.delete(next); if (!dead) decodeAround(); });
         }
     };
@@ -74,27 +102,58 @@ export function sequence(el) {
             px.data[p + 3] = 255;
         }
         g.putImageData(px, 0, 0);
-        return (noise = ctx.createPattern(tile, 'repeat'));
+        return (noise = tile);
     };
-    function draw(i) {
-        want = i;
+    // the render's dither, put back: lossy frames turn a dark gradient into faint steps. Laid over each frame once,
+    // as it is decoded (off the scroll's path), never on every draw (soft-light over the whole canvas: ≈ 17 ms a frame)
+    let bake;
+    const withGrain = (bmp) => {
+        if (typeof OffscreenCanvas === 'undefined') return bmp;
+        bake = bake || new OffscreenCanvas(bmp.width, bmp.height);
+        if (bake.width !== bmp.width || bake.height !== bmp.height) { bake.width = bmp.width; bake.height = bmp.height; }
+        const b = bake.getContext('2d');
+        b.globalCompositeOperation = 'source-over';
+        b.drawImage(bmp, 0, 0);
+        b.globalCompositeOperation = 'soft-light';
+        b.fillStyle = b.createPattern(grain(), 'repeat');
+        b.fillRect(0, 0, bmp.width, bmp.height);
+        b.globalCompositeOperation = 'source-over';
+        bmp.close();
+        return bake.transferToImageBitmap();
+    };
+    // f: a fractional frame. Where the film runs slower than one frame per scroll step (under the prints it
+    // gets ~7 frames a screen), drawing only whole frames holds each one and then jumps; so the two frames
+    // either side are blended by the fraction, and the film glides between them.
+    let lastKey = '';
+    function draw(f) {
+        f = Math.max(0, Math.min(total - 1, f));
+        want = Math.round(f);
         decodeAround();
-        const k = nearestDecoded(i);
-        if (k < 0 || k === current) return;
-        current = k;
-        const img = bitmaps.get(k), cw = canvas.width, ch = canvas.height;
-        const s = Math.max(cw / img.width, ch / img.height);
-        const w = img.width * s, h = img.height * s;
-        const bias = 0.5;
-        // phones: lift the core into the open top half, above the copy
-        const lift = cw / ch < 1 ? ch * 0.17 : 0;
-        const x = (cw - w) * bias, y = (ch - h) / 2 - lift;
-        ctx.drawImage(img, x, y, w, h);
-        // the render's dither, put back: lossy frames turn a dark gradient into faint steps
-        ctx.globalCompositeOperation = 'soft-light';
-        ctx.fillStyle = grain();
-        ctx.fillRect(x, y, w, h);
-        ctx.globalCompositeOperation = 'source-over';
+        const a = Math.floor(f), b = Math.min(total - 1, a + 1), t = f - a;
+        let k0 = a, k1 = b, mix = t;
+        if (!bitmaps.has(a) || (t > 0.004 && !bitmaps.has(b))) { k0 = nearestDecoded(want); k1 = k0; mix = 0; }
+        if (k0 < 0) return;
+        const key = `${k0}:${k1}:${mix.toFixed(2)}:${canvas.width}`;
+        if (key === lastKey) return;
+        lastKey = key;
+        const shown = mix >= 0.5 ? k1 : k0;
+        if (shown !== current) {
+            current = shown;
+            el.dataset.frame = shown;
+            el.dispatchEvent(new CustomEvent('sequence:frame', { detail: shown }));
+        }
+        const cw = canvas.width, ch = canvas.height;
+        const paint = (img, alpha) => {
+            const s = Math.max(cw / img.width, ch / img.height);
+            const w = img.width * s, h = img.height * s;
+            // phones: lift the core into the open top half, above the copy (data-sequence-lift; 0 = centred)
+            const lift = cw / ch < 1 ? ch * LIFT : 0;
+            ctx.globalAlpha = alpha;
+            ctx.drawImage(img, (cw - w) * 0.5, (ch - h) / 2 - lift, w, h);
+        };
+        paint(bitmaps.get(k0), 1);
+        if (mix > 0.004 && k1 !== k0) paint(bitmaps.get(k1), mix);
+        ctx.globalAlpha = 1;
     }
     const load = (i) => {
         if (asked[i]) return Promise.resolve();
@@ -115,10 +174,18 @@ export function sequence(el) {
     }
 
     let st;
-    whenNear(el, '1200px').then(async () => {
+    // the film is never part of the first load (docs/redesign-rules.md rule 10, page weight): it starts
+    // downloading on the visitor's first scroll, touch or key, once the stage is near
+    const firstMove = new Promise((res) => {
+        if (window.scrollY > 0) return res();
+        const go = () => { ['scroll', 'wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((t) => window.removeEventListener(t, go)); res(); };
+        ['scroll', 'wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((t) => window.addEventListener(t, go, { passive: true }));
+    });
+    Promise.all([firstMove, whenNear(el, '1200px')]).then(async () => {
         if (dead) return;
         await load(want);
         fit();
+        gsap.ticker.add(tick);
         const order = [];
         for (let step = 8; step >= 1; step = step === 1 ? 0 : Math.max(1, step >> 1)) {
             for (let i = 0; i < total; i += step) if (!order.includes(i)) order.push(i);
@@ -129,77 +196,162 @@ export function sequence(el) {
         const worker = async () => { while (queue.length && !dead) await load(queue.shift()); };
         Promise.all([worker(), worker(), worker(), worker()]);
     });
-    st = ScrollTrigger.create({
-        trigger: el, start: 'top top', end: 'bottom bottom', scrub: 0.4,
-        onUpdate: (self) => draw(Math.round(self.progress * (total - 1))),
-    });
+    // the playhead follows the stage's live position on every display frame (never a stored start/end, and
+    // never only when a scroll event happens to arrive), eased so a wheel's coarse steps become one glide
+    let P = -1;
+    const tick = () => {
+        const r = el.getBoundingClientRect();
+        if (r.bottom < -100 || r.top > window.innerHeight + 100) return;
+        const target = Math.max(0, Math.min(1, -r.top / Math.max(1, el.offsetHeight - window.innerHeight)));
+        P = P < 0 ? target : P + (target - P) * 0.22;
+        if (Math.abs(target - P) < 0.00002) P = target;
+        draw((lastF = frameAt(el, total, P)));
+    };
+    // started with the film (first move, stage near): nothing runs on the first load
+    st = { kill: () => gsap.ticker.remove(tick) };
     // before the stage pins, ease the first frames in as it rises (no dead first screen)
     const ro = new ResizeObserver(fit);
     ro.observe(canvas);
     return () => { stop(); st?.kill(); ro.disconnect(); };
 }
 
-// ------------------------------------------------------------------ P46 looping film
-// <video data-film data-src="…"> muted, looping, inline; loads near the viewport, plays only
-// while visible. Static profile: the poster stays.
-export function film(video) {
-    if (reduced() || lowTier()) return;
-    let dead = false;
-    const io = new IntersectionObserver(([e]) => {
-        if (dead) return;
-        if (e.isIntersecting) video.play().catch(() => {});
-        else video.pause();
-    }, { threshold: 0.05 });
-    whenNear(video, '800px').then(() => {
-        if (dead) return;
-        video.src = video.dataset.src;
-        video.load();
-        io.observe(video);
+
+// ------------------------------------------------------------------ P74 depth fly-past
+// [data-flypast] (a full-screen scene layer on a sticky stage) > [data-flypast-card]. The cards
+// come out of the far distance near the centre and rush past along the sides, left and right in
+// turn, strictly with the scroll of the stage ([data-flypast-track], default the closest
+// [data-sequence]): the stage is cut into `slots` steps, card i flies over [i/slots, (i+3)/slots].
+// The engine only writes each card's progress (--flypast-p); CSS owns the transform and opacity.
+// Static profile: no flight (CSS lays the cards out as a grid under .is-static).
+export function flypast(el) {
+    const cards = [...el.querySelectorAll('[data-flypast-card]')];
+    const track = el.closest('[data-flypast-track]') || el.closest('[data-sequence]') || el.parentElement;
+    if (reduced() || lowTier()) { el.classList.add('is-static'); return () => el.classList.remove('is-static'); }
+    const FLIGHT = 3; // slots per card's flight: with the CSS opacity curve, about one print in full view at a time
+    // the prints fly inside a window of the stage (data-flypast-from / -to), not over all of it: the film has
+    // its own beats before (the lid opens alone) and after (the approach into the screen)
+    const FROM = parseFloat(track.dataset.flypastFrom ?? '0');
+    const TO = parseFloat(track.dataset.flypastTo ?? (track.dataset.sequenceEnd || '1'));
+    const slots = Math.max(cards.length + FLIGHT - 1, parseInt(el.dataset.flypastSlots, 10) || 8);
+    cards.forEach((c, i) => { c.dataset.flypastSide = i % 2 ? 'right' : 'left'; });
+    const last = new Array(cards.length).fill(-1);
+    // the frame counter ([data-flypast] ~ .work__frame and the like) reads the card nearest the viewer
+    const counter = el.parentElement.querySelector('.work__frame');
+    counter?.style.setProperty('--total', cards.length);
+    const stage = el.parentElement;   // --depth: the film drops back (soft focus, darker) while the prints pass
+    const smooth = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+    let lastDepth = -1;
+    const write = (raw) => {
+        const p = Math.max(0, Math.min(1, (raw - FROM) / (TO - FROM)));
+        cards.forEach((c, i) => {
+            const v = Math.round(Math.min(1, Math.max(0, (p * slots - i) / FLIGHT)) * 1000) / 1000;
+            if (v !== last[i]) { last[i] = v; c.style.setProperty('--flypast-p', v); }
+        });
+        // card i is nearest (scale 1) at p ≈ (i + 0.714 × FLIGHT) / slots
+        counter?.style.setProperty('--n', Math.min(cards.length, Math.max(1, Math.round(p * slots - FLIGHT * 0.714) + 1)));
+        const depth = Math.round(Math.min(smooth((raw - FROM + 0.04) / 0.07), 1 - smooth((raw - TO + 0.06) / 0.07)) * 100) / 100;
+        if (depth !== lastDepth) { lastDepth = depth; stage.style.setProperty('--depth', depth); stage.classList.toggle('is-deep', depth > 0); }
+    };
+    el.classList.add('is-flying');
+    const st = ScrollTrigger.create({
+        trigger: track, start: 'top top', end: 'bottom bottom',
+        onUpdate: (self) => write(self.progress), onRefresh: (self) => write(self.progress),
     });
-    const t = gsap.fromTo(video, { scale: 1.12 }, {
-        scale: 1, ease: 'none',
-        scrollTrigger: { trigger: video.parentElement, start: 'top bottom', end: 'bottom top', scrub: true },
-    });
-    return () => { dead = true; io.disconnect(); video.pause(); t.scrollTrigger?.kill(); t.kill(); };
+    write(0);
+    return () => {
+        st.kill(); el.classList.remove('is-flying'); stage.style.removeProperty('--depth'); stage.classList.remove('is-deep');
+        cards.forEach((c) => c.style.removeProperty('--flypast-p'));
+    };
 }
 
-// ------------------------------------------------------------------ cursor
-// A signal dot on the pointer and a ring that lags behind it: the ring opens over links
-// and buttons, and turns into a grab ring over the globe. Fine pointers only; the native
-// pointer stays (this is an accent, not a replacement).
-export function cursor() {
-    if (!finePointer() || reduced() || lowTier()) return null;
-    const dot = document.createElement('div');
-    const ring = document.createElement('div');
-    dot.className = 'cursor-dot'; ring.className = 'cursor-ring';
-    dot.setAttribute('aria-hidden', 'true'); ring.setAttribute('aria-hidden', 'true');
-    document.body.append(ring, dot);
-    gsap.set([dot, ring], { xPercent: -50, yPercent: -50, opacity: 0 });
-    const dx = gsap.quickTo(dot, 'x', { duration: 0.08, ease: ease.out });
-    const dy = gsap.quickTo(dot, 'y', { duration: 0.08, ease: ease.out });
-    const rx = gsap.quickTo(ring, 'x', { duration: dur.sm, ease: ease.out });
-    const ry = gsap.quickTo(ring, 'y', { duration: dur.sm, ease: ease.out });
-    let shown = false;
-    const onMove = (e) => {
-        if (!shown) { shown = true; gsap.set([dot, ring], { x: e.clientX, y: e.clientY }); gsap.to([dot, ring], { opacity: 1, duration: dur.xs }); }
-        dx(e.clientX); dy(e.clientY); rx(e.clientX); ry(e.clientY);
-        const t = e.target;
-        ring.classList.toggle('is-link', !!t.closest?.('a, button, summary, [data-magnetic]'));
-        ring.classList.toggle('is-grab', !!t.closest?.('.is-draggable'));
-        ring.classList.toggle('is-light', !!t.closest?.('.about, .service:hover'));
+// ------------------------------------------------------------------ into the screen
+// [data-enter] (the film's stage, with data-sequence-end < 1): once the film has played, the rest of the
+// stage pushes the camera into the laptop's screen: the canvas scales up about the screen's centre
+// (data-screen-x / -y: the screen's centre in the last frame, as fractions; -phone for the portrait set)
+// until its light fills the view, then the room's dark closes over it and the next section begins.
+export function enterScreen(el, gsap) {
+    // One continuous move, no cut: the lid opens and the camera squares up to the dark screen (the film);
+    // over the film's last frames the screen switches on as a window onto the real next section, following
+    // the glass frame by frame; then the laptop and the section grow together, evenly, until the screen is the
+    // viewport and About is simply where it is on the page. About sits under the stage (pulled up beneath its
+    // last screen, CSS: .work:has(.is-entering) + .about).
+    // data-screen-track: the glass's edges [x0,y0,x1,y1] (fractions of the frame, data-frame-size) on every
+    // frame from data-screen-from to the last; -phone: the same for the portrait film.
+    const canvas = el.querySelector('[data-sequence-canvas]');
+    const sticky = canvas?.parentElement;
+    const next = el.closest('section')?.nextElementSibling;
+    const fade = [...el.querySelectorAll('[data-enter-fade]')];
+    const scene = el.querySelector('[data-flypast]');   // the prints: they leave as the screen lights up
+    if (!canvas || !next || reduced() || lowTier()) return () => {};
+    el.classList.add('is-entering');
+    const LIFT = parseFloat(el.dataset.sequenceLift ?? '0.17');
+    const total = parseInt(el.dataset.frames, 10);
+    const FROM = parseInt(el.dataset.screenFrom, 10) || 0;
+    const ON0 = FROM + 12, ON1 = total - 14;         // frames over which the screen switches on
+    const GROW = progressAt(el, total, ON1);          // and the growth starts as it's fully on, while the film still runs
+    const FADE0 = FROM + 2, FADE1 = FROM + 14;        // and over which the heading and frame count leave
+    const phone = () => window.matchMedia('(max-width: 760px)').matches;
+    const track = () => JSON.parse((phone() && el.dataset.screenTrackPhone) || el.dataset.screenTrack);
+    let T = track();
+    const toPx = ([x0, y0, x1, y1]) => {   // a rectangle of the frame, in px on the canvas (the player's cover fit)
+        const [iw, ih] = ((phone() && el.dataset.frameSizePhone) || el.dataset.frameSize).split('x').map(Number);
+        const cw = canvas.clientWidth, ch = canvas.clientHeight;
+        const sc = Math.max(cw / iw, ch / ih), w = iw * sc, h = ih * sc;
+        const ox = (cw - w) / 2, oy = (ch - h) / 2 - (cw / ch < 1 ? ch * LIFT : 0);
+        return { x: ox + x0 * w, y: oy + y0 * h, w: (x1 - x0) * w, h: (y1 - y0) * h };
     };
-    const onLeave = () => { shown = false; gsap.to([dot, ring], { opacity: 0, duration: dur.xs }); };
-    const onDown = () => ring.classList.add('is-down');
-    const onUp = () => ring.classList.remove('is-down');
-    window.addEventListener('pointermove', onMove, { passive: true });
-    document.documentElement.addEventListener('pointerleave', onLeave);
-    window.addEventListener('pointerdown', onDown);
-    window.addEventListener('pointerup', onUp);
+    const glassAt = (f) => toPx(T[Math.max(0, Math.min(T.length - 1, f - FROM))]);
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+    const smooth = (v) => { v = clamp01(v); return v * v * (3 - 2 * v); };
+    const grow = gsap.parseEase('power2.inOut');
+    let p = 0;
+
+    const paint = () => {
+        const W = canvas.clientWidth, H = canvas.clientHeight;
+        const fp = frameAt(el, total, p);                               // where the film is, continuously
+        const drawn = parseInt(el.dataset.frame ?? '0', 10);            // the frame on the canvas now
+        const on = smooth((fp - ON0) / (ON1 - ON0));
+        const g = p > GROW ? grow(clamp01((p - GROW) / (1 - GROW))) : 0;
+        const away = 1 - smooth((fp - FADE0) / (FADE1 - FADE0));
+        fade.forEach((f) => { f.style.opacity = String(away); });
+        if (scene) scene.style.opacity = String(1 - smooth((fp - ON0) / 8));
+        sticky.style.setProperty('--vignette', String(away));
+        // the glass: where the film has it, then an even zoom (never stretched) from the last frame's glass that
+        // carries its centre to the viewport's and ends with it covering the viewport
+        const B = glassAt(drawn);
+        const K = Math.max(W / B.w, H / B.h), k = 1 + (K - 1) * g;
+        const cx = B.x + B.w / 2 + (W / 2 - B.x - B.w / 2) * g, cy = B.y + B.h / 2 + (H / 2 - B.y - B.h / 2) * g;
+        const r = { w: B.w * k, h: B.h * k, x: cx - (B.w * k) / 2, y: cy - (B.h * k) / 2 };
+        gsap.set(canvas, { transformOrigin: '0 0', x: r.x - B.x * k, y: r.y - B.y * k, scale: k });
+        const live = on > 0 || g > 0;
+        // a hole in the stage where the glass is, so the page under it shows through
+        sticky.style.clipPath = live && g < 1
+            ? `polygon(evenodd, 0 0, ${W}px 0, ${W}px ${H}px, 0 ${H}px, 0 0, ${r.x}px ${r.y}px, ${r.x + r.w}px ${r.y}px, ${r.x + r.w}px ${r.y + r.h}px, ${r.x}px ${r.y + r.h}px, ${r.x}px ${r.y}px)`
+            : '';
+        // About in the glass: evenly scaled to the glass's width, its top at the glass's top, growing to its real
+        // size; its own top is `d` below the viewport's until the stage lets go
+        const d = el.getBoundingClientRect().bottom - window.innerHeight;
+        const s0 = Math.min(1, B.w / W), sc = s0 + (1 - s0) * g;
+        next.style.transformOrigin = '0 0';
+        next.style.transform = g >= 1 ? '' : `translate(${r.x + (r.w - W * sc) / 2}px, ${B.y * (1 - g) - d}px) scale(${sc})`;
+        next.style.opacity = g > 0 ? '1' : String(on);
+        sticky.style.pointerEvents = g >= 1 ? 'none' : '';
+        sticky.style.opacity = g >= 1 ? '0' : '';   // opacity, never visibility: the copy stays readable (redesign rules)
+    };
+    const st = ScrollTrigger.create({
+        trigger: el, start: 'top top', end: 'bottom bottom', scrub: 0.4,
+        onRefresh: (self) => { T = track(); p = self.progress; paint(); },
+        onUpdate: (self) => { p = self.progress; paint(); },
+    });
+    el.addEventListener('sequence:frame', paint);
+    paint();
     return () => {
-        window.removeEventListener('pointermove', onMove);
-        document.documentElement.removeEventListener('pointerleave', onLeave);
-        window.removeEventListener('pointerdown', onDown);
-        window.removeEventListener('pointerup', onUp);
-        dot.remove(); ring.remove();
+        st.kill(); el.removeEventListener('sequence:frame', paint); el.classList.remove('is-entering');
+        gsap.set(canvas, { clearProps: 'all' });
+        fade.forEach((f) => { f.style.opacity = ''; });
+        if (scene) scene.style.opacity = '';
+        sticky.style.removeProperty('--vignette');
+        sticky.style.clipPath = sticky.style.pointerEvents = sticky.style.opacity = '';
+        next.style.transform = next.style.opacity = next.style.transformOrigin = '';
     };
 }

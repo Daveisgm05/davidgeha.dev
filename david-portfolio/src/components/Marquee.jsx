@@ -13,7 +13,7 @@ const STACK = [
     'AI Web Design',
 ];
 
-// P14 velocity-reactive marquee with V10's outline row (every other name is stroked).
+// The tools, drifting slowly past in light type (a constant marquee, no speed tricks).
 const Marquee = () => {
     // Duplicated once so the -50% translate loops seamlessly.
     const items = [...STACK, ...STACK];
@@ -27,7 +27,6 @@ const Marquee = () => {
                         aria-hidden={i >= STACK.length ? 'true' : undefined}
                     >
                         {tool}
-                        <span className="marquee__sep" aria-hidden="true">✦</span>
                     </span>
                 ))}
             </div>

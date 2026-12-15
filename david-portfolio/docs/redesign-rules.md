@@ -66,3 +66,11 @@ page (what Googlebot reads), plus mobile speed. Any difference fails.
 - Real-visitor speed (Chrome field data) can differ a little from lab Lighthouse; watch it for 28 days.
 - A redesign commit that touches `index.html`, `src/content/*` or `scripts/build-pages.mjs` makes the engine log a
   hand edit on those pages and start its 35-day measurement window; it does not undo anything.
+
+## Differences David approved
+
+- **2026-12-14, small labels removed.** David asked for every small decorative label to be removed site-wide ("these small words, remove them completely"). The parity check reports these words as removed, and nothing else:
+  - home: the project count "(6)" beside Selected Work, the frame counter "FRAME 01 / 06", the card numbers 01–06, the step numbers 01–03 in About, the "Services" label above the services title, the service numbers 01–06 and the "FAQ" label;
+  - every content page: the "FAQ" label above the questions heading.
+  Headings, links, pictures and every sentence are unchanged. Hero subtitles ("AI Automation · Lebanon" and each content page's line) stay: they are real copy with the target words.
+- **2026-12-15, service descriptions folded into the cards (replaces the 2026-12-14 cut).** The six descriptions are back on the home page and in its `<noscript>` mirror, word for word as on the live site, so the home copy matches live again. At rest each card shows its title and link; its description opens over the picture on hover or keyboard focus (pointer devices) or with the card's + button (touch), like the FAQ answers. The text is always in the page's HTML.

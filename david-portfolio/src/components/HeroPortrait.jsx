@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { mountPortrait } from '../motion/portrait';
+import { mountModel } from '../motion/model';
 
 /**
  * Depth-parallax portrait: a subdivided mesh displaced by a real depth map, turning toward
@@ -19,6 +20,22 @@ function pickSrc(srcSet = PORTRAIT_SRCSET, shown = window.innerWidth <= 760 ? wi
     const need = shown * (window.devicePixelRatio || 1);
     return (list.find((c) => c.w >= need) || list[list.length - 1]).u;
 }
+/**
+ * With `model` (a GLB) and `poster` (a still of the same head), the still is the real picture,
+ * painted at once for speed and crawlers, and the 3D fades in over it once it has loaded.
+ */
+function ModelPortrait({ model, poster, posterSrcSet, sizes, alt, className }) {
+    const canvasRef = useRef(null);
+    const [ready, setReady] = useState(false);
+    useEffect(() => mountModel(canvasRef.current, { src: model, onReady: () => setReady(true) }), [model]);
+    return (
+        <div className={`hero__model${ready ? ' is-ready' : ''}`}>
+            <img className={className} src={poster} srcSet={posterSrcSet} sizes={sizes} width="900" height="1200" fetchPriority="high" decoding="async" alt={alt} />
+            <canvas ref={canvasRef} className="hero__model-canvas" aria-hidden="true" />
+        </div>
+    );
+}
+
 const HeroPortrait = ({
     diffuse = '/david_transparent.webp',
     srcSet = PORTRAIT_SRCSET,
@@ -26,7 +43,15 @@ const HeroPortrait = ({
     depth = '/david_depth.png',
     alt = 'David Geha',
     className = 'hero__portrait',
+    model = null,
+    poster = null,
+    posterSrcSet = undefined,
 }) => {
+    if (model && poster) return <ModelPortrait model={model} poster={poster} posterSrcSet={posterSrcSet} sizes={sizes} alt={alt} className={className} />;
+    return <DepthPortrait diffuse={diffuse} srcSet={srcSet} sizes={sizes} depth={depth} alt={alt} className={className} />;
+};
+
+function DepthPortrait({ diffuse, srcSet, sizes, depth, alt, className }) {
     const canvasRef = useRef(null);
     const [failed, setFailed] = useState(false);
 
@@ -37,6 +62,6 @@ const HeroPortrait = ({
 
     if (failed) return <img className={className} src={diffuse} srcSet={srcSet} sizes={sizes} width="900" height="1200" fetchPriority="high" decoding="async" alt={alt} />;
     return <canvas ref={canvasRef} className={className} role="img" aria-label={alt} />;
-};
+}
 
 export default HeroPortrait;

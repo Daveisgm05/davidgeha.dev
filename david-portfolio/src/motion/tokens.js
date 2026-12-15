@@ -9,6 +9,8 @@ export const dur = {
     lg: 0.8,
     xl: 1.2,
     hero: 1.5,
+    reveal: 1.4,   // ADEL's house reveal: a heading's lines rise out of their masks
+    fadeIn: 1.2,   // ADEL's fade: text rises 2rem and fades in
 };
 
 export const ease = {
@@ -20,19 +22,15 @@ export const ease = {
     expo: 'expo.inOut',
     land: 'power4.out',
     in: 'power2.in',
+    reveal: 'expo.out', // ADEL's line rise: a long ease-out, so a heading settles rather than snaps
 };
 
-export const stagger = { char: 0.02, word: 0.03, token: 0.045, row: 0.06, item: 0.05, line: 0.15 };
+export const stagger = { char: 0.02, word: 0.03, token: 0.045, row: 0.06, item: 0.05, line: 0.15, revealLine: 0.1 /* ADEL: lines of a heading, 0.1 s apart */, nameRise: 0.12 /* the hero name's two words, a beat apart */ };
 
 // Knobs for the inspired pieces (DESIGN.md "Feel knobs").
 export const knobs = {
-    lenisLerp: 0.1,           // smooth-scroll feel; 0.12 is less laggy after a trackpad flick
-    marqueeSpeed: 40,         // seconds per loop at rest (P14 base speed)
-    marqueeBoost: 5,          // max velocity multiplier
-    stackScale: 0.9,          // how far a covered card shrinks (P31 variation)
-    followerLag: 0.45,        // P12 follower quickTo duration
-    magnet: 0.3,              // circle button pull, fraction of pointer offset
-    logChar: 0.007,           // seconds per character in the build log typewriter
+    lenisLerp: 0.1,           // smooth-scroll feel (Blu Edge's value); 0.12 is less laggy after a trackpad flick
+    marqueeSpeed: 60,         // seconds per loop: slow enough to read
 };
 
 export const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;

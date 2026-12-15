@@ -1,47 +1,52 @@
 // The motion engine. Markup declares motion with data-* hooks; this file implements each
-// effect once, with its reduced-motion and touch paths and a cleanup. Used by the React
-// homepage (App.jsx) and the static content pages (pages.js).
+// effect once, with its reduced-motion path and a cleanup. Used by the React homepage
+// (App.jsx) and the static content pages (pages.js).
 //
-// Hooks (DESIGN.md has the ID behind each one):
-//   data-anim="tokens"     house reveal: words stream in behind a signal caret (inspired: P43 × P7)
-//   data-anim="fade"       P7 fade-up (+ data-anim-delay ms); data-anim="stagger" fades the children
-//   data-anim="brighten"   P8 statement that brightens word by word as it's read (scrubbed)
-//   data-marquee           P14 velocity-reactive marquee
-//   data-stack             P31 pinned stacking cards (+ data-stack-card, data-stack-dim)
-//   data-rows              P12 rows with a cursor-follow picture (+ data-row-image, data-rows-image)
-//   data-header            P25 scroll-away bar over a top scrim, with a P35 progress hairline
-//   data-parallax="n"      P17 parallax, ±n yPercent across the parent's pass
-//   data-drift="n"         scrubbed sideways drift, n xPercent across the section's exit
-//   data-reveal="img"      P11 clip reveal of a framed picture
-//   data-log               build log: lines typed word by word behind a caret (inspired: P43)
-//   data-pipeline / data-rail   the process rail drawn with scroll (--progress 0 → 1)
+// Quiet paper (2026-12): only the calm, minimal pieces of web-motion-craft and the Blu Edge
+// motion library (bluedge-website docs/patterns/MOTION_PATTERNS.md). Nothing pins, types,
+// glows or follows the cursor; every reveal plays once, and reduced motion shows the page still.
+//
+// Hooks:
+//   data-anim="lines"      ADEL's house reveal: a heading's lines rise out of their masks, 0.1 s apart
+//   data-anim="fade"       ADEL's fade: rises 2rem and fades in (+ data-anim-delay ms); data-anim="stagger" fades the children
+//   data-header            P25 bar: a soft surface once the page moves, out of the way while reading down
+//   data-parallax="n"      P17 parallax: ±n yPercent across the parent's pass (the parent clips)
+//   data-reveal="img"      P11 image reveal: the frame opens from the top and the picture settles
+//   data-marquee           a slow, constant marquee (P14 without the velocity skew)
 //   data-accordion         height-animated <details> (native without JS)
-//   data-magnetic          a button that leans toward the pointer
-//   data-globe             the dot-matrix globe turning to Beirut (three.js, lazy; globe.js)
-//   data-sequence          P73 scrubbed frame film on a sticky canvas (media.js)
-//   data-film              P46 muted loop, loaded near the viewport, playing only while visible
-//   data-field             the hero lattice on a 2D canvas (field.js)
 //   data-portrait          the depth portrait over its <img> (portrait.js)
+//
+// Older hook names that pages may still carry (tokens) map onto the current ones.
+//   data-anim="brighten"   P8 words light up as the paragraph passes (scrubbed)
+//   data-anim="bar"        P5 the line opens while a red plate sweeps off it
+//   data-draw              P21 an SVG line drawn as its section passes (scrubbed)
+//   data-columns="n"       P18 the second column arrives later (scrubbed)
+//   data-htrack            P15 pinned horizontal track (+ -pin, -track, -bar children), desktop
+//   data-fill              a line that fills as its block passes
+//   data-spot              the row in the middle of the screen is lit
+//   data-spotlight         a soft light follows the pointer across tiles
+//   data-develop           the light table: each frame develops as it nears the middle (--dev)
+//   data-magnetic          a button leans toward the pointer
+//   data-bg-to="#hex"      P20 the page colour warms as the section arrives
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { dur, ease, stagger, knobs, reduced, finePointer, lowTier } from './tokens.js';
-import { globe } from './globe.js';
-import { sequence, film, cursor } from './media.js';
-import { field } from './field.js';
+import { dur, ease, stagger, knobs, reduced, lowTier, finePointer } from './tokens.js';
 import { portrait } from './portrait.js';
+import { sequence, flypast, enterScreen } from './media.js';
+import { globe } from './globe.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
 // ------------------------------------------------------------------ split
-// Wraps every word of `el` in <span class="tk"> without touching the text itself: the
-// whitespace stays as text nodes, links/<br>/<em> stay where they are, and the caret is an
-// empty aria-hidden element. textContent is identical before and after (crawlers, readers).
+// Wraps every word of `el` in <span class="tk"><span class="tk__i">word</span></span> without
+// touching the text itself: the whitespace stays as text nodes, links/<br>/<em> stay where
+// they are. textContent is identical before and after (crawlers, readers).
 const SKIP = '.sr-only,[aria-hidden="true"],script,style';
-export function splitWords(el, { caret = false } = {}) {
+export function splitWords(el) {
     const nodes = [];
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
-        acceptNode: (n) => (n.parentElement.closest(SKIP) || n.parentElement.classList.contains('tk')
+        acceptNode: (n) => (n.parentElement.closest(SKIP) || n.parentElement.closest('.tk')
             ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
     });
     while (walker.nextNode()) nodes.push(walker.currentNode);
@@ -51,186 +56,491 @@ export function splitWords(el, { caret = false } = {}) {
         for (const part of node.textContent.split(/(\s+)/)) {
             if (!part) continue;
             if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); continue; }
-            const span = document.createElement('span');
-            span.className = 'tk';
-            span.textContent = part;
-            if (caret) {
-                const c = document.createElement('i');
-                c.className = 'tk__c';
-                c.setAttribute('aria-hidden', 'true');
-                span.appendChild(c);
-            }
-            frag.appendChild(span);
-            words.push(span);
+            const outer = document.createElement('span');
+            outer.className = 'tk';
+            const inner = document.createElement('span');
+            inner.className = 'tk__i';
+            inner.textContent = part;
+            outer.appendChild(inner);
+            frag.appendChild(outer);
+            words.push(inner);
         }
         node.replaceWith(frag);
     }
     const revert = () => {
         for (const w of words) {
-            if (!w.isConnected) continue;
-            const parent = w.parentNode;
-            w.replaceWith(document.createTextNode(w.firstChild ? w.firstChild.textContent : ''));
+            const outer = w.parentNode;
+            if (!outer?.isConnected) continue;
+            const parent = outer.parentNode;
+            outer.replaceWith(document.createTextNode(w.textContent));
             parent.normalize();
         }
     };
     return { words, revert };
 }
 
-// ------------------------------------------------------------------ house reveal
-// Token stream: each word arrives from a soft blur a beat after the one before, and a signal
-// caret flashes at its right edge as it lands, so a heading reads like a model streaming it.
-export function tokenTimeline(words) {
-    const carets = words.map((w) => w.querySelector('.tk__c')).filter(Boolean);
-    gsap.set(words, { opacity: 0, yPercent: 35, filter: 'blur(8px)' });
-    gsap.set(carets, { opacity: 0 });
+// A page-top heading's entrance (paused: the caller plays it): ADEL's hero beat, each line rising
+// out of its mask 0.1 s apart on a long expo ease-out (byLine is below, with the reveal hook).
+export function linesTimeline(words) {
+    gsap.set(words, { yPercent: 110 });
     const tl = gsap.timeline({ paused: true });
-    tl.to(words, {
-        opacity: 1, yPercent: 0, filter: 'blur(0px)',
-        duration: dur.md, ease: ease.char, stagger: stagger.token,
-        clearProps: 'filter,transform',
-    }, 0);
-    carets.forEach((c, i) => {
-        tl.set(c, { opacity: 1 }, i * stagger.token);
-        tl.to(c, { opacity: 0, duration: dur.xs, ease: ease.out }, i * stagger.token + stagger.token * 1.5);
-    });
+    byLine(words).forEach((row, i) => tl.to(row, { yPercent: 0, duration: dur.reveal, ease: ease.reveal, clearProps: 'transform' }, i * stagger.revealLine));
     return tl;
+}
+
+// Every title and paragraph that declares no motion of its own gets ADEL's: titles rise line by line,
+// paragraphs fade up. Not the hero (its own entrance; its copy is the page's largest paint), not the
+// sideways gallery (it moves on its own), not closed FAQ answers, and nothing inside an animated block.
+const AUTO_SKIP = '.hero, header, nav, footer, [data-htrack], [data-triptych], [data-flypast], [data-anim], details > :not(summary), .dock, .sr-only, [aria-hidden="true"]';
+function autoTag(root) {
+    const main = root.querySelector('main') || root;
+    const free = (el) => !el.hasAttribute('data-anim') && !el.parentElement.closest(AUTO_SKIP) && el.textContent.trim();
+    main.querySelectorAll('h2, h3').forEach((el) => { if (free(el)) el.setAttribute('data-anim', 'lines'); });
+    main.querySelectorAll('p').forEach((el) => { if (free(el)) el.setAttribute('data-anim', 'fade'); });
 }
 
 // ------------------------------------------------------------------ hooks
 const hooks = [];
 const hook = (selector, fn, { essential = false } = {}) => hooks.push({ selector, fn, essential });
 
-hook('[data-anim="tokens"]', (el) => {
-    const s = splitWords(el, { caret: true });
-    const tl = tokenTimeline(s.words);
-    const st = ScrollTrigger.create({ trigger: el, start: 'top 88%', once: true, onEnter: () => tl.play() });
-    return () => { st.kill(); tl.kill(); gsap.set(s.words, { clearProps: 'all' }); s.revert(); };
+// ADEL's house reveal (ADEL Website, components/motion/motion-provider.tsx): a heading's lines rise
+// out of their masks, 0.1 s apart, on a long expo ease-out, once, as it comes into view. Words are
+// wrapped (text untouched, see splitWords) and grouped by the line they sit on, so a whole line
+// moves as one and the words stay whole for crawlers.
+function byLine(words) {
+    const rows = new Map();
+    for (const w of words) {
+        const top = Math.round(w.parentNode.getBoundingClientRect().top);
+        const key = [...rows.keys()].find((k) => Math.abs(k - top) < 4) ?? top;
+        if (!rows.has(key)) rows.set(key, []);
+        rows.get(key).push(w);
+    }
+    return [...rows.entries()].sort((a, b) => a[0] - b[0]).map(([, row]) => row);
+}
+
+// A trigger that plays once and then leaves. GSAP's own `once` kills the trigger inside the refresh that creates it
+// when its start is already passed (a reload part-way down the page restores the scroll first); that kill shortens
+// ScrollTrigger's list while the refresh is still walking it, which throws and stops every hook after it. So the
+// trigger leaves one frame later, its animation kept.
+const ONCE = { onEnter: (self) => requestAnimationFrame(() => self.kill(false, true)) };
+
+hook('[data-anim="lines"], [data-anim="tokens"]', (el) => {
+    const s = splitWords(el);
+    gsap.set(s.words, { yPercent: 110 });
+    let tl;
+    const st = ScrollTrigger.create({
+        trigger: el, start: 'top 88%',
+        onEnter: (self) => {
+            ONCE.onEnter(self);
+            tl = gsap.timeline();
+            byLine(s.words).forEach((row, i) => tl.to(row, {
+                yPercent: 0, duration: dur.reveal, ease: ease.reveal, clearProps: 'transform',
+            }, i * stagger.revealLine + (parseFloat(el.dataset.animDelay) || 0) / 1000));
+        },
+    });
+    return () => { st.kill(); tl?.kill(); gsap.set(s.words, { clearProps: 'all' }); s.revert(); };
 });
 
+// ADEL's fade: the text rises 2rem and fades in, once
 hook('[data-anim="fade"]', (el) => {
     const t = gsap.from(el, {
-        opacity: 0, y: 32, duration: dur.lg, ease: ease.out,
+        opacity: 0, y: 32, duration: dur.fadeIn, ease: ease.out,
         delay: (parseFloat(el.dataset.animDelay) || 0) / 1000,
-        scrollTrigger: { trigger: el, start: 'top 90%', once: true },
+        scrollTrigger: { trigger: el, start: 'top 88%', ...ONCE },
     });
-    return () => t.scrollTrigger?.kill();
+    return () => { t.scrollTrigger?.kill(); t.kill(); gsap.set(el, { clearProps: 'opacity,transform' }); };
+});
+
+// P8 words light up one after another as the paragraph passes (scrubbed; letters never move)
+hook('[data-anim="brighten"]', (el) => {
+    const s = splitWords(el);
+    gsap.set(s.words, { opacity: 0.22 });
+    const t = gsap.to(s.words, {
+        opacity: 1, ease: 'none', stagger: 0.1,
+        scrollTrigger: { trigger: el, start: 'top 82%', end: 'bottom 45%', scrub: true },
+    });
+    return () => { t.scrollTrigger?.kill(); t.kill(); gsap.set(s.words, { clearProps: 'all' }); s.revert(); };
+});
+
+// P5 highlight bar: the line opens from the left while a red plate sweeps off it
+hook('[data-anim="bar"]', (el) => {
+    const plate = document.createElement('span');
+    plate.className = 'bar-plate';
+    plate.setAttribute('aria-hidden', 'true');
+    el.appendChild(plate);
+    const tl = gsap.timeline({ scrollTrigger: { trigger: el, start: 'top 88%', ...ONCE } })
+        .fromTo(el, { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: dur.md, ease: ease.out })
+        .fromTo(plate, { scaleX: 1 }, { scaleX: 0, duration: dur.md, ease: ease.inOut }, 0.3);
+    return () => { tl.scrollTrigger?.kill(); tl.kill(); plate.remove(); gsap.set(el, { clearProps: 'clipPath' }); };
+});
+
+// P21 a drawn line, scrubbed with the scroll: the stroke grows as its section passes
+hook('[data-draw]', (el) => {
+    const paths = [...el.querySelectorAll('path')];
+    // an even stroke (vector-effect: non-scaling-stroke) dashes in screen pixels: measure the path as drawn
+    const onScreen = (p) => {
+        const m = p.getScreenCTM(), n = 80, L = p.getTotalLength();
+        if (!m || getComputedStyle(p).vectorEffect !== 'non-scaling-stroke') return L;
+        let len = 0, prev = null;
+        for (let i = 0; i <= n; i++) {
+            const q = p.getPointAtLength((L * i) / n), x = m.a * q.x + m.c * q.y + m.e, y = m.b * q.x + m.d * q.y + m.f;
+            if (prev) len += Math.hypot(x - prev[0], y - prev[1]);
+            prev = [x, y];
+        }
+        return Math.ceil(len) + 2;
+    };
+    let lens = [];
+    const measure = () => { lens = paths.map(onScreen); paths.forEach((p, i) => { p.style.strokeDasharray = lens[i]; }); };
+    measure();
+    // a resize changes the drawn length: measure again and restart from the new length
+    const t = gsap.fromTo(paths, { strokeDashoffset: (i) => lens[i] }, {
+        strokeDashoffset: 0, ease: 'none', stagger: 0.08, immediateRender: true,
+        scrollTrigger: { trigger: el, start: 'top 90%', end: 'bottom 35%', scrub: true, invalidateOnRefresh: true, onRefreshInit: measure },
+    });
+    return () => { t.scrollTrigger?.kill(); t.kill(); gsap.set(paths, { clearProps: 'all' }); };
+});
+
+// P18 column parallax: the second column starts lower and catches up over the section
+hook('[data-columns]', (el) => {
+    if (window.matchMedia('(max-width: 760px)').matches) return;
+    const items = [...el.children].filter((c, i) => i % 2 === 1);
+    const amt = parseFloat(el.dataset.columns) || 6;
+    const t = gsap.fromTo(items, { yPercent: amt }, {
+        yPercent: -amt, ease: 'none',
+        scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: true, invalidateOnRefresh: true },
+    });
+    return () => { t.scrollTrigger?.kill(); t.kill(); gsap.set(items, { clearProps: 'transform' }); };
+});
+
+// P15/P16 pinned horizontal track: the section holds still while its row of cards slides past
+// as the page scrolls down; each picture drifts the other way inside its frame. Desktop only:
+// phones get the plain column (and the usual reveals) below.
+hook('[data-htrack]', (el) => {
+    if (!desktop()) return;
+    const pin = el.querySelector('[data-htrack-pin]');
+    const track = el.querySelector('[data-htrack-track]');
+    const bar = el.querySelector('[data-htrack-bar]');
+    if (!pin || !track) return;
+    el.classList.add('is-tracking');
+    const dist = () => Math.max(0, track.scrollWidth - track.clientWidth);
+    const t = gsap.to(track, {
+        x: () => -dist(), ease: 'none',
+        scrollTrigger: {
+            trigger: el, start: 'top top', end: () => `+=${dist()}`, scrub: true, invalidateOnRefresh: true,
+            onRefreshInit: () => { el.style.height = `${pin.offsetHeight + dist()}px`; },
+            onUpdate: (self) => bar && gsap.set(bar, { scaleX: self.progress }),
+        },
+    });
+    const drifts = [...track.querySelectorAll('img')].map((img) => gsap.fromTo(img, { xPercent: -6, scale: 1.15 }, {
+        xPercent: 6, scale: 1.15, ease: 'none',
+        scrollTrigger: { trigger: img.parentElement, containerAnimation: t, start: 'left right', end: 'right left', scrub: true },
+    }));
+    return () => {
+        drifts.forEach((d) => { d.scrollTrigger?.kill(); d.kill(); });
+        t.scrollTrigger?.kill(); t.kill();
+        gsap.set([track, ...track.querySelectorAll('img')], { clearProps: 'transform' });
+        if (bar) gsap.set(bar, { clearProps: 'transform' });
+        el.style.height = ''; el.classList.remove('is-tracking');
+    };
+});
+
+// a line that fills as its block passes (the process rail)
+hook('[data-fill]', (el) => {
+    const box = el.parentElement.getBoundingClientRect();
+    const axis = box.height > box.width ? 'scaleY' : 'scaleX'; // the rail stands upright on phones
+    const t = gsap.fromTo(el, { [axis]: 0 }, {
+        [axis]: 1, ease: 'none',
+        scrollTrigger: { trigger: el.parentElement.parentElement, start: 'top 75%', end: 'bottom 55%', scrub: true },
+    });
+    return () => { t.scrollTrigger?.kill(); t.kill(); gsap.set(el, { clearProps: 'transform' }); };
+});
+
+// the row in the middle of the screen is lit (the services list); the others wait in low light
+hook('[data-spot]', (el) => {
+    const sts = [...el.children].map((row) => ScrollTrigger.create({
+        trigger: row, start: 'top 62%', end: 'bottom 38%', toggleClass: 'is-on',
+    }));
+    el.classList.add('is-spot');
+    return () => { sts.forEach((t) => t.kill()); el.classList.remove('is-spot'); [...el.children].forEach((r) => r.classList.remove('is-on')); };
+});
+
+// a soft light follows the pointer across a set of tiles (CSS reads --x / --y on each tile)
+hook('[data-spotlight]', (el) => {
+    if (!finePointer()) return;
+    const onMove = (e) => {
+        let tile = e.target;
+        while (tile && tile.parentElement !== el) tile = tile.parentElement;
+        if (!tile) return;
+        const r = tile.getBoundingClientRect();
+        tile.style.setProperty('--x', `${e.clientX - r.left}px`);
+        tile.style.setProperty('--y', `${e.clientY - r.top}px`);
+    };
+    el.addEventListener('pointermove', onMove, { passive: true });
+    return () => el.removeEventListener('pointermove', onMove);
+});
+
+// a button leans toward the pointer and settles back (desktop)
+hook('[data-magnetic]', (el) => {
+    if (!finePointer()) return;
+    const x = gsap.quickTo(el, 'x', { duration: dur.md, ease: ease.out });
+    const y = gsap.quickTo(el, 'y', { duration: dur.md, ease: ease.out });
+    const onMove = (e) => {
+        const r = el.getBoundingClientRect();
+        x((e.clientX - r.left - r.width / 2) * 0.25);
+        y((e.clientY - r.top - r.height / 2) * 0.35);
+    };
+    const onLeave = () => { x(0); y(0); };
+    el.addEventListener('pointermove', onMove);
+    el.addEventListener('pointerleave', onLeave);
+    return () => { el.removeEventListener('pointermove', onMove); el.removeEventListener('pointerleave', onLeave); gsap.set(el, { clearProps: 'transform' }); };
+});
+
+// P20 the page's colour: the room warms toward the red light as this section arrives
+hook('[data-bg-to]', (el) => {
+    const from = getComputedStyle(document.body).backgroundColor;
+    const to = el.dataset.bgTo;
+    const mix = gsap.utils.interpolate(from, to);
+    const st = ScrollTrigger.create({
+        trigger: el, start: 'top bottom', end: 'top 30%', scrub: true,
+        onUpdate: (self) => { document.body.style.backgroundColor = mix(self.progress); },
+    });
+    return () => { st.kill(); document.body.style.backgroundColor = ''; };
 });
 
 hook('[data-anim="stagger"]', (el) => {
     const t = gsap.from(el.children, {
-        opacity: 0, y: 28, duration: dur.lg, ease: ease.out, stagger: stagger.row * 1.5,
-        scrollTrigger: { trigger: el, start: 'top 88%', once: true },
+        opacity: 0, y: 20, duration: dur.lg, ease: ease.out, stagger: stagger.item * 1.5,
+        scrollTrigger: { trigger: el, start: 'top 90%', ...ONCE },
     });
-    return () => t.scrollTrigger?.kill();
+    return () => { t.scrollTrigger?.kill(); t.kill(); gsap.set(el.children, { clearProps: 'opacity,transform' }); };
 });
 
-hook('[data-anim="brighten"]', (el) => {
-    const s = splitWords(el);
-    const t = gsap.fromTo(s.words, { opacity: 0.16 }, {
-        opacity: 1, ease: ease.scrub, stagger: stagger.item,
-        scrollTrigger: { trigger: el, start: 'top 82%', end: 'bottom 50%', scrub: true },
+// The ribbon (between sections): a thick red band, mostly vertical, with one loop. Width as in the Blu Edge build:
+// half-width 0.008 × the viewport diagonal (× 2 at ≤ 540 px wide, × 1 at ≥ 1920 px). It runs behind About's
+// statement and on down into the triptych, ending behind its middle panel. It is drawn on ahead of the scroll: its
+// tip rides at LEAD of the screen's height, so the line leads the eye down rather than trailing at the top. The path
+// is in fractions of the zone (x of its width, y of its height; past 1 is below it); shape "b" is its mirror.
+// Reduced motion: drawn in full.
+const RIBBON = [
+    [0.80, 0.03],
+    [0.72, 0.10, 0.22, 0.12, 0.26, 0.36],
+    [0.29, 0.58, 0.64, 0.60, 0.61, 0.43],
+    [0.58, 0.28, 0.34, 0.34, 0.42, 0.56],
+    [0.48, 0.78, 0.72, 0.86, 0.62, 1.0],
+];
+const LEAD = 0.72;
+// how much the line's drawing follows its length rather than its depth (0 = depth only: loops jump; 1 = length only)
+const FLOW = 0.55;
+hook('[data-ribbon]', (el) => {
+    const svg = el.querySelector('svg'), path = el.querySelector('path'), grad = el.querySelector('linearGradient');
+    const mirror = el.dataset.ribbon === 'b';
+    const fit = (x, a, b, c, d) => c + (d - c) * Math.min(1, Math.max(0, (x - a) / (b - a)));
+    // where the line ends: behind the triptych's middle panel, measured in the zone's own pixels below its foot
+    const target = el.closest('section')?.querySelector('.tri__panel--2');
+    let len = 1, extra = 0, ys = [], ls = [];
+    const layout = () => {
+        const vw = window.innerWidth, vh = window.innerHeight, D = Math.hypot(vw, vh);
+        const W = el.clientWidth, H = el.clientHeight;
+        extra = target ? target.offsetTop + Math.min(target.offsetHeight * 0.4, vh * 0.3) : 0;
+        const end = 1 + extra / H;
+        const X = (x) => ((mirror ? 1 - x : x) * W).toFixed(1), Y = (y) => (y * H).toFixed(1);
+        const [m, ...cs] = RIBBON;
+        const tail = extra > 0 ? [[0.56, 1 + (end - 1) * 0.35, 0.5, 1 + (end - 1) * 0.7, 0.5, end]] : [];
+        path.setAttribute('d', `M${X(m[0])} ${Y(m[1])}` + [...cs, ...tail].map((c) => ` C${X(c[0])} ${Y(c[1])} ${X(c[2])} ${Y(c[3])} ${X(c[4])} ${Y(c[5])}`).join(''));
+        path.setAttribute('stroke-width', (2 * 0.008 * fit(vw, 540, 1920, 2, 1) * D).toFixed(2));
+        grad?.setAttribute('y1', Y(-0.06)); grad?.setAttribute('y2', Y(end + 0.02));
+        svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+        len = path.getTotalLength();
+        path.style.strokeDasharray = `${len}`;
+        // how far down the path has reached at each length (the lowest point so far), so the tip can be put at a height
+        ys = []; ls = [];
+        let low = -Infinity;
+        for (let i = 0; i <= 240; i++) { const l = (len * i) / 240; low = Math.max(low, path.getPointAtLength(l).y); ys.push(low); ls.push(l); }
+        // where the curve loops back up, the lowest point stands still, so by height alone the whole loop drew in a
+        // single step (25% of the line in 8 px of scroll). Blending in the distance along the line gives every part
+        // of the curve its share of the scroll: the worst step is ~2% (even pace ~1%), the tip still near LEAD
+        const y0 = ys[0], y1 = ys[ys.length - 1];
+        for (let i = 0; i < ys.length; i++) ys[i] = (1 - FLOW) * ys[i] + FLOW * (y0 + (y1 - y0) * (ls[i] / len));
+    };
+    // the zone's top in the page's layout, not on screen: while the stage hands over, About is held in the laptop's
+    // screen by a transform (media.js → enterScreen), so its on-screen top stands still while the page scrolls; the
+    // layout top keeps moving with the scroll, so the ribbon draws on in one continuous motion through the hand-over
+    const layoutTop = () => { let y = 0; for (let n = el; n; n = n.offsetParent) y += n.offsetTop; return y - window.scrollY; };
+    const lengthAt = (y) => {
+        if (y <= ys[0]) return 0;
+        if (y >= ys[ys.length - 1]) return len;
+        let lo = 0, hi = ys.length - 1;
+        while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (ys[mid] < y) lo = mid; else hi = mid; }
+        const t = (y - ys[lo]) / Math.max(1e-6, ys[hi] - ys[lo]);
+        return ls[lo] + (ls[hi] - ls[lo]) * t;
+    };
+    // The line is the scroll and nothing else: its tip rides at LEAD of the screen's height, measured from the zone's
+    // layout top. Through the laptop's hand-over that top keeps moving with the scroll (About is held in the screen
+    // by a transform, not by layout), so the line draws on gradually during the hand-over and carries on after it.
+    // No timers: it never draws while the page is still, and never runs behind the scroll.
+    const draw = () => {
+        const shown = reduced() ? len : lengthAt(LEAD * window.innerHeight - layoutTop());
+        const off = (len - shown).toFixed(1);
+        if (path.style.strokeDashoffset !== off) path.style.strokeDashoffset = off;
+    };
+    // like the Blu Edge ribbon: drawn on every frame (from the layout position, above). The path is measured
+    // only once the zone comes within two screens (240 samples along it: never part of the first load), and
+    // again when the zone or the window changes size
+    let ready = false, dirty = true, h = 0;
+    const ro = new ResizeObserver(() => { dirty = true; });
+    ro.observe(el);
+    const onResize = () => { dirty = true; };
+    window.addEventListener('resize', onResize);
+    const tick = () => {
+        const top = layoutTop();
+        if (!ready && top > window.innerHeight * 2) return;
+        // a fresh measurement is drawn in the same frame (never a new length with an old offset), and the line
+        // becomes visible only after that first draw
+        if (dirty) { dirty = false; h = el.clientHeight; layout(); draw(); if (!ready) { ready = true; el.classList.add('is-ready'); } return; }
+        if (top + h + extra > -50 && top < window.innerHeight * 1.5) draw();
+    };
+    gsap.ticker.add(tick);
+    const relayout = () => { dirty = true; };
+    ScrollTrigger.addEventListener('refresh', relayout);
+    return () => { gsap.ticker.remove(tick); ro.disconnect(); window.removeEventListener('resize', onResize); ScrollTrigger.removeEventListener('refresh', relayout); el.classList.remove('is-ready'); path.style.removeProperty('stroke-dasharray'); path.style.removeProperty('stroke-dashoffset'); };
+});
+
+// The triptych (About). Desktop: the stage holds while the wings swing open on their hinges (0–28% of the
+// hold), then each panel's photo develops in turn, left to right (28–100%), the thread underneath filling with
+// them; once the last one has played, its rings keep beating on their own. Phones: no hold; each panel tips up
+// into place as it arrives and develops its photo as it crosses the screen. The phrase the steps are about
+// ("run on their own") gets its red line as the statement arrives.
+// Reduced motion / low tier: open, every photo developed, nothing held.
+hook('[data-triptych]', (el) => {
+    const panels = [...el.querySelectorAll('.tri__panel')];
+    const thread = el.querySelector('.tri__thread');
+    const photos = [...el.querySelectorAll('[data-photo]')];
+    const mark = el.closest('section')?.querySelector('.about__mark');
+    const clamp = (x) => Math.min(1, Math.max(0, x));
+    const phone = window.matchMedia('(max-width: 760px)').matches;
+    const set = (i, p, fold) => {
+        const panel = panels[i];
+        if (!panel) return;
+        panel.style.setProperty('--p', p.toFixed(4));
+        if (fold !== undefined) {
+            panel.style.setProperty('--fold', `${fold.toFixed(2)}deg`);
+            if (i !== 1 || phone) panel.style.opacity = (1 - (fold / (phone ? 70 : 100)) * 0.75).toFixed(3);
+        }
+    };
+    // the photos load only when the stage is near (phones take the small size)
+    const load = () => {
+        const w = window.innerWidth * Math.min(window.devicePixelRatio || 1, 2) / (phone ? 1 : 3) > 500 ? 760 : 480;
+        photos.forEach((ph) => ph.style.setProperty('--photo', `url("${ph.dataset.photo}-${w}.webp")`));
+    };
+    // loads when the section's place in the page's layout (not on screen: the laptop's hand-over parks About inside
+    // the screen with a transform from the start, so it always looks "visible") comes within ~900 px, checked on
+    // scroll once the pinned stages above have their full length (ScrollTrigger's first refresh, or 2 s)
+    const nearLoad = () => {
+        const layoutTop = () => { let y = 0; for (let n = el; n; n = n.offsetParent) y += n.offsetTop; return y; };
+        let started = false, done = false;
+        const check = () => {
+            if (done || !started) return;
+            const y = layoutTop() - window.scrollY;
+            if (y < window.innerHeight + 900 && y + el.offsetHeight > -900) { done = true; load(); off(); }
+        };
+        const start = () => { if (started) return; started = true; ScrollTrigger.removeEventListener('refresh', start); check(); };
+        const off = () => { clearTimeout(t); ScrollTrigger.removeEventListener('refresh', start); window.removeEventListener('scroll', check); };
+        ScrollTrigger.addEventListener('refresh', start);
+        window.addEventListener('scroll', check, { passive: true });
+        const t = setTimeout(start, 2000);
+        return { disconnect: off };
+    };
+    const clear = () => {
+        panels.forEach((pn) => { pn.style.removeProperty('--p'); pn.style.removeProperty('--fold'); pn.style.removeProperty('opacity'); });
+        thread?.style.removeProperty('--thread');
+        photos.forEach((ph) => ph.style.removeProperty('--photo'));
+        el.classList.remove('is-running', 'is-static');
+    };
+    if (reduced() || lowTier()) {
+        // still loaded only when near: a low-tier phone (and Google's lab test) shouldn't fetch them at startup
+        el.classList.add('is-static');
+        const io = nearLoad();
+        return () => { io?.disconnect(); clear(); };
+    }
+    const io = nearLoad();
+    const sts = [];
+    if (phone) {
+        panels.forEach((pn, i) => {
+            set(i, 0, 70);
+            sts.push(ScrollTrigger.create({
+                trigger: pn, start: 'top bottom', end: 'bottom 35%', scrub: true,
+                onUpdate: (self) => {
+                    const q = self.progress;
+                    set(i, clamp((q - 0.35) / 0.6), 70 * (1 - gsap.parseEase('power2.out')(clamp(q / 0.35))));
+                    el.classList.toggle('is-running', i === 2 && q > 0.95);
+                },
+            }));
+        });
+    } else {
+        const OPEN = 0.28, STEP = (1 - OPEN) / 3;
+        const paint = (P) => {
+            const fold = 100 * (1 - gsap.parseEase('power3.inOut')(clamp(P / OPEN)));
+            panels.forEach((_, i) => set(i, clamp((P - OPEN - i * STEP) / STEP), fold));
+            thread?.style.setProperty('--thread', clamp((P - OPEN) / (1 - OPEN)).toFixed(4));
+            el.classList.toggle('is-running', P > 0.985);
+        };
+        // progress read live from the stage's position every frame (never a stored start/end that can go stale)
+        let last = -1;
+        const tick = () => {
+            const r = el.getBoundingClientRect(), span = el.offsetHeight - window.innerHeight;
+            if (r.bottom < -50 || r.top > window.innerHeight + 50) return;
+            const P = clamp(-r.top / Math.max(1, span));
+            if (Math.abs(P - last) < 0.0005) return;
+            last = P; paint(P);
+        };
+        paint(0); tick();
+        gsap.ticker.add(tick);
+        sts.push({ kill: () => gsap.ticker.remove(tick) });
+    }
+    let markT;
+    if (mark) {
+        gsap.set(mark, { '--mark': '0%' });
+        markT = gsap.to(mark, { '--mark': '100%', duration: dur.reveal, ease: ease.reveal, scrollTrigger: { trigger: mark, start: 'top 80%', ...ONCE } });
+    }
+    return () => {
+        io?.disconnect(); sts.forEach((st) => st.kill()); markT?.scrollTrigger?.kill(); markT?.kill();
+        if (mark) gsap.set(mark, { clearProps: '--mark' });
+        clear();
+    };
+}, { essential: true });
+
+// The light table (Services, Recent Builds): each frame develops as it comes up to the middle of the
+// screen (--dev on the frame, 0 → 1, scrubbed both ways). CSS owns the look; without this hook every frame is developed.
+// Service card photos are set only once a card comes within ~1.5 screens: none download at startup, where they would
+// compete with the hero photo (the page's largest paint). Decorative backgrounds: no words, nothing for crawlers.
+hook('[data-shot]', (el) => {
+    const set = () => el.style.setProperty('--shot', `url("${el.dataset.shot}")`);
+    if (!('IntersectionObserver' in window)) { set(); return () => el.style.removeProperty('--shot'); }
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { set(); io.disconnect(); } }, { rootMargin: '150% 0px' });
+    io.observe(el);
+    return () => { io.disconnect(); el.style.removeProperty('--shot'); };
+}, { essential: true });
+
+hook('[data-develop]', (el) => {
+    if (reduced() || lowTier()) return () => {};
+    const frames = [...el.children];
+    const put = (node, name) => (self) => node.style.setProperty(name, self.progress.toFixed(3));
+    const sts = frames.map((f) => {
+        const set = put(f, '--dev');
+        return ScrollTrigger.create({ trigger: f, start: 'top 92%', end: 'center 58%', onUpdate: set, onRefresh: set });
     });
-    return () => { t.scrollTrigger?.kill(); t.kill(); gsap.set(s.words, { clearProps: 'all' }); s.revert(); };
+    return () => {
+        sts.forEach((t) => t.kill());
+        frames.forEach((f) => f.style.removeProperty('--dev'));
+    };
 });
 
 hook('[data-marquee]', (el) => {
     const track = el.querySelector('.marquee__track');
     if (!track) return;
-    const loop = gsap.to(track, { xPercent: -50, duration: knobs.marqueeSpeed, ease: ease.scrub, repeat: -1 });
-    loop.totalTime(loop.duration() * 50); // headroom so a reversed loop never hits zero
-    const skew = gsap.quickTo(track, 'skewX', { duration: dur.sm, ease: ease.out });
-    let dir = 1;
-    const st = ScrollTrigger.create({
-        trigger: el, start: 'top bottom', end: 'bottom top',
-        onToggle: (self) => (self.isActive ? loop.play() : loop.pause()),
-        onUpdate: (self) => {
-            const v = self.getVelocity();
-            dir = self.direction || dir;
-            const boost = gsap.utils.clamp(1, knobs.marqueeBoost, Math.abs(v) / 200);
-            gsap.to(loop, { timeScale: dir * boost, duration: 0.15, overwrite: true });
-            gsap.to(loop, { timeScale: dir, duration: dur.hero, ease: ease.out, delay: 0.15 });
-            skew(gsap.utils.clamp(-5, 5, -v / 400));
-        },
-    });
-    const settle = () => skew(0);
-    ScrollTrigger.addEventListener('scrollEnd', settle);
-    return () => { st.kill(); loop.kill(); ScrollTrigger.removeEventListener('scrollEnd', settle); };
-});
-
-hook('[data-stack]', (el) => {
-    const cards = [...el.querySelectorAll('[data-stack-card]')];
-    if (cards.length < 2 || window.innerHeight < 480) return;
-    el.classList.add('is-stacked');
-    const stage = el.querySelector('[data-stack-stage]') || el;
-    // incoming cards wait below the whole stage (cards can be shorter than it: they're sized to their pictures)
-    const area = cards[0].parentElement;
-    const below = () => area.offsetHeight + 24;
-    gsap.set(cards.slice(1), { y: below });
-    const tl = gsap.timeline({
-        defaults: { ease: ease.scrub },
-        scrollTrigger: {
-            trigger: el, start: 'top top', pin: true, scrub: true, invalidateOnRefresh: true,
-            end: () => '+=' + (cards.length - 1) * window.innerHeight * 0.85,
-        },
-    });
-    cards.forEach((card, i) => {
-        if (!i) return;
-        const prev = cards[i - 1];
-        tl.fromTo(card, { y: below }, { y: 0, duration: 1, immediateRender: false }, i - 1);
-        tl.to(prev, { scale: knobs.stackScale, yPercent: -2.5, duration: 1 }, i - 1);
-        const dim = prev.querySelector('[data-stack-dim]');
-        if (dim) tl.to(dim, { opacity: 0.7, duration: 1 }, i - 1);
-        const img = card.querySelector('img');
-        if (img) tl.fromTo(img, { scale: 1.18 }, { scale: 1, duration: 1 }, i - 1);
-    });
-    // the counter in the stage head follows the dealt card
-    const counter = stage.querySelector('[data-stack-count]');
-    if (counter) {
-        tl.eventCallback('onUpdate', () => {
-            const n = Math.min(cards.length, Math.round(tl.progress() * (cards.length - 1)) + 1);
-            counter.style.setProperty('--n', n); // drawn by a CSS counter: no text added to the page
-        });
-    }
-    return () => { tl.scrollTrigger?.kill(); tl.kill(); gsap.set(cards, { clearProps: 'all' }); el.classList.remove('is-stacked'); };
-});
-
-hook('[data-rows]', (el) => {
-    const rows = [...el.querySelectorAll('[data-row]')];
-    const rules = el.querySelectorAll('[data-rule]');
-    const reveal = gsap.from(rules, {
-        scaleX: 0, transformOrigin: '0 50%', duration: dur.xl, ease: ease.land, stagger: stagger.row,
-        scrollTrigger: { trigger: el, start: 'top 85%', once: true },
-    });
-    const box = el.querySelector('[data-rows-image]');
-    if (!box || !finePointer()) return () => reveal.scrollTrigger?.kill();
-    const img = box.querySelector('img');
-    rows.forEach((r) => { const i = new Image(); i.src = r.dataset.rowImage; });
-    gsap.set(box, { xPercent: -50, yPercent: -50, scale: 0.6, opacity: 0 });
-    const xTo = gsap.quickTo(box, 'x', { duration: knobs.followerLag, ease: ease.out });
-    const yTo = gsap.quickTo(box, 'y', { duration: knobs.followerLag, ease: ease.out });
-    const rTo = gsap.quickTo(box, 'rotation', { duration: dur.md, ease: ease.out });
-    let lastX = 0;
-    const onMove = (e) => {
-        const r = el.getBoundingClientRect();
-        const x = e.clientX - r.left, y = e.clientY - r.top;
-        xTo(x); yTo(y);
-        rTo(gsap.utils.clamp(-10, 10, (x - lastX) * 0.6));
-        lastX = x;
-    };
-    const show = (row) => {
-        if (img.getAttribute('src') !== row.dataset.rowImage) img.src = row.dataset.rowImage;
-        gsap.to(box, { scale: 1, opacity: 1, duration: dur.sm, ease: ease.out, overwrite: 'auto' });
-    };
-    const hide = () => gsap.to(box, { scale: 0.6, opacity: 0, duration: dur.sm, ease: ease.out, overwrite: 'auto' });
-    const enters = rows.map((r) => { const f = () => show(r); r.addEventListener('mouseenter', f); return [r, f]; });
-    el.addEventListener('mousemove', onMove);
-    el.addEventListener('mouseleave', hide);
-    return () => {
-        reveal.scrollTrigger?.kill();
-        enters.forEach(([r, f]) => r.removeEventListener('mouseenter', f));
-        el.removeEventListener('mousemove', onMove);
-        el.removeEventListener('mouseleave', hide);
-    };
+    const loop = gsap.to(track, { xPercent: -50, duration: knobs.marqueeSpeed, ease: 'none', repeat: -1, paused: true });
+    const st = ScrollTrigger.create({ trigger: el, start: 'top bottom', end: 'bottom top', onToggle: (self) => (self.isActive ? loop.play() : loop.pause()) });
+    return () => { st.kill(); loop.kill(); gsap.set(track, { clearProps: 'transform' }); };
 });
 
 hook('[data-header]', (el) => {
@@ -239,12 +549,10 @@ hook('[data-header]', (el) => {
     const update = () => {
         raf = 0;
         const y = window.scrollY;
-        const max = document.documentElement.scrollHeight - window.innerHeight;
-        el.classList.toggle('is-compact', y > 64);
+        el.classList.toggle('is-compact', y > 24);
         if (y > 320 && y > lastY + 6) hidden = true;
         else if (y < lastY - 6 || y < 320) hidden = false;
         el.classList.toggle('is-hidden', hidden && !(menu && menu.open));
-        el.style.setProperty('--scroll', max > 0 ? Math.min(1, y / max).toFixed(4) : 0);
         lastY = y;
     };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
@@ -262,91 +570,34 @@ hook('[data-header]', (el) => {
     };
 }, { essential: true });
 
-hook('[data-parallax]', (el) => {
-    const amt = parseFloat(el.dataset.parallax) || 8;
-    const t = gsap.fromTo(el, { yPercent: -amt }, {
-        yPercent: amt, ease: ease.scrub,
-        scrollTrigger: { trigger: el.parentElement, start: 'top bottom', end: 'bottom top', scrub: true },
-    });
-    return () => { t.scrollTrigger?.kill(); t.kill(); };
-});
+const desktop = () => window.matchMedia('(min-width: 901px)').matches;
 
-hook('[data-drift]', (el) => {
-    const amt = parseFloat(el.dataset.drift) || -20;
-    const trigger = el.closest('[data-drift-scope]') || el.parentElement;
-    const t = gsap.to(el, {
-        xPercent: amt, ease: ease.scrub,
-        scrollTrigger: { trigger, start: 'top top', end: 'bottom top', scrub: true },
+hook('[data-parallax]', (el) => {
+    if (desktop() && el.closest('[data-htrack]')) return;
+    const amt = parseFloat(el.dataset.parallax) || 8;
+    // the picture is scaled up just enough that its moving edges never show inside the frame
+    const scale = el.tagName === 'IMG' ? 1 + (amt * 2.5) / 100 : 1;
+    const t = gsap.fromTo(el, { yPercent: -amt, scale }, {
+        yPercent: amt, scale, ease: 'none',
+        scrollTrigger: { trigger: el.parentElement, start: 'top bottom', end: 'bottom top', scrub: true, invalidateOnRefresh: true },
     });
-    return () => { t.scrollTrigger?.kill(); t.kill(); };
+    return () => { t.scrollTrigger?.kill(); t.kill(); gsap.set(el, { clearProps: 'transform' }); };
 });
 
 hook('[data-reveal="img"]', (el) => {
     const img = el.querySelector('img');
-    const tl = gsap.timeline({ scrollTrigger: { trigger: el, start: 'top 88%', once: true } });
-    tl.fromTo(el, { clipPath: 'inset(100% 0% 0% 0% round var(--radius))' }, {
-        clipPath: 'inset(0% 0% 0% 0% round var(--radius))', duration: dur.xl, ease: ease.land,
+    const zoom = img && !img.hasAttribute('data-parallax'); // a parallax picture already moves
+    const tl = gsap.timeline({ scrollTrigger: { trigger: el, start: 'top 85%', ...ONCE } });
+    tl.fromTo(el, { clipPath: 'inset(0% 0% 100% 0% round var(--radius))' }, {
+        clipPath: 'inset(0% 0% 0% 0% round var(--radius))', duration: dur.xl, ease: ease.inOut,
     });
-    if (img) tl.fromTo(img, { scale: 1.25 }, { scale: 1, duration: dur.xl * 1.4, ease: ease.land }, 0);
-    return () => { tl.scrollTrigger?.kill(); tl.kill(); gsap.set([el, img], { clearProps: 'all' }); };
+    if (zoom) tl.fromTo(img, { scale: 1.12 }, { scale: 1, duration: dur.xl * 1.3, ease: ease.out }, 0);
+    // the darkroom's develop: the picture surfaces from the safelight, over-bright and soft, then settles
+    if (img) tl.fromTo(img, { filter: 'grayscale(1) sepia(1) hue-rotate(-38deg) saturate(3.2) brightness(1.9) blur(8px)' }, {
+        filter: 'grayscale(0) sepia(0) hue-rotate(0deg) saturate(1) brightness(1) blur(0px)', duration: dur.reveal * 1.15, ease: ease.reveal, clearProps: 'filter',
+    }, 0.1);
+    return () => { tl.scrollTrigger?.kill(); tl.kill(); gsap.set(el, { clearProps: 'clipPath' }); if (img) gsap.set(img, { clearProps: zoom ? 'transform,filter' : 'filter' }); };
 });
-
-hook('[data-log]', (el) => {
-    const lines = [...el.querySelectorAll('[data-log-line]')];
-    const reverts = [];
-    // phones: the log is several screens tall, so each line types when it reaches the
-    // screen instead of the whole log typing off-screen from the first trigger
-    if (window.matchMedia('(max-width: 760px)').matches) {
-        const parts = lines.map((line) => {
-            const tl = gsap.timeline({ paused: true });
-            typeLine(tl, line, 0, reverts);
-            const st = ScrollTrigger.create({ trigger: line, start: 'top 88%', once: true, onEnter: () => tl.play() });
-            return { tl, st };
-        });
-        return () => { parts.forEach(({ tl, st }) => { st.kill(); tl.kill(); }); gsap.set(lines, { clearProps: 'all' }); reverts.forEach((r) => r()); };
-    }
-    const tl = gsap.timeline({ paused: true });
-    let t = 0;
-    for (const line of lines) t = typeLine(tl, line, t, reverts);
-    const st = ScrollTrigger.create({ trigger: el, start: 'top 75%', once: true, onEnter: () => tl.play() });
-    return () => { st.kill(); tl.kill(); gsap.set(lines, { clearProps: 'all' }); reverts.forEach((r) => r()); };
-});
-
-// one build-log line on a timeline from t: dot, words typed behind a caret, then the tags
-function typeLine(tl, line, t, reverts) {
-    const dot = line.querySelector('[data-log-dot]');
-    const typed = [...line.querySelectorAll('[data-log-type]')];
-    const rest = line.querySelectorAll('[data-log-after]');
-    gsap.set(line, { opacity: 0 });
-    tl.set(line, { opacity: 1 }, t);
-    if (dot) tl.fromTo(dot, { scale: 0 }, { scale: 1, duration: dur.sm, ease: ease.out }, t);
-    for (const part of typed) {
-        const s = splitWords(part, { caret: true });
-        reverts.push(s.revert);
-        gsap.set(s.words, { opacity: 0 });
-        for (const w of s.words) {
-            const c = w.querySelector('.tk__c');
-            tl.set(w, { opacity: 1 }, t);
-            if (c) { tl.set(c, { opacity: 1 }, t); }
-            t += (w.textContent.length + 1) * knobs.logChar;
-            if (c) tl.set(c, { opacity: 0 }, t);
-        }
-        t += 0.08;
-    }
-    if (rest.length) tl.fromTo(rest, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: dur.sm, ease: ease.out, stagger: stagger.item }, t);
-    return t + 0.12;
-}
-
-const railHook = (el) => {
-    gsap.set(el, { '--progress': 0 });
-    const t = gsap.to(el, {
-        '--progress': 1, ease: ease.scrub,
-        scrollTrigger: { trigger: el, start: 'top 85%', end: 'top 30%', scrub: true },
-    });
-    return () => { t.scrollTrigger?.kill(); t.kill(); el.style.setProperty('--progress', 1); };
-};
-hook('[data-pipeline]', railHook);
-hook('[data-rail]', railHook);
 
 hook('[data-accordion]', (el) => {
     const items = [...el.querySelectorAll('details')];
@@ -376,79 +627,47 @@ hook('[data-accordion]', (el) => {
     return () => handlers.forEach((f) => f());
 });
 
-hook('[data-magnetic]', (el) => {
-    if (!finePointer()) return;
-    const xTo = gsap.quickTo(el, 'x', { duration: dur.md, ease: ease.out });
-    const yTo = gsap.quickTo(el, 'y', { duration: dur.md, ease: ease.out });
-    const onMove = (e) => {
-        const r = el.getBoundingClientRect();
-        xTo((e.clientX - (r.left + r.width / 2)) * knobs.magnet);
-        yTo((e.clientY - (r.top + r.height / 2)) * knobs.magnet);
-    };
-    const onLeave = () => { xTo(0); yTo(0); };
-    el.addEventListener('pointermove', onMove);
-    el.addEventListener('pointerleave', onLeave);
-    return () => { el.removeEventListener('pointermove', onMove); el.removeEventListener('pointerleave', onLeave); };
-});
-
-// [data-spot] / the panels below: a soft signal light follows the pointer across the surface
-// (--mx / --my, drawn by site.css), so cards and panels answer the cursor. Fine pointers only.
-const SPOT = '[data-spot], .work-card, .log, .contact__slab, .card, .glance, .toc__inner';
-hook(SPOT, (el) => {
-    if (!finePointer()) return;
-    el.classList.add('spot');
-    let raf = 0, x = 0, y = 0;
-    const set = () => { raf = 0; el.style.setProperty('--mx', x + 'px'); el.style.setProperty('--my', y + 'px'); };
-    const onMove = (e) => { const r = el.getBoundingClientRect(); x = e.clientX - r.left; y = e.clientY - r.top; if (!raf) raf = requestAnimationFrame(set); };
-    el.addEventListener('pointermove', onMove);
-    return () => { cancelAnimationFrame(raf); el.removeEventListener('pointermove', onMove); el.classList.remove('spot'); };
-});
-
-// async hooks (GL hosts mount when they come near): the cleanup waits for the mount
+// async hooks (the GL host mounts when it comes near): the cleanup waits for the mount
 const later = (fn) => (el) => {
     let cleanup = null, dead = false;
     Promise.resolve(fn(el)).then((c) => { if (dead) c?.(); else cleanup = c; });
     return () => { dead = true; cleanup?.(); };
 };
-hook('[data-globe]', later(globe));
-hook('[data-sequence]', sequence, { essential: true });
-hook('[data-film]', film);
-hook('[data-field]', field, { essential: true });
 hook('[data-portrait]', later(portrait));
+hook('[data-sequence]', sequence, { essential: true });
+hook('[data-flypast]', flypast, { essential: true });
+hook('[data-enter]', (el) => enterScreen(el, gsap));
+hook('[data-globe]', later(globe));
 
 // ------------------------------------------------------------------ hero beat (static pages)
-// Every [data-hero-hide] in the hero moves in once, in document order; the H1 streams in
-// with the house reveal. The lead, the buttons and the picture are painted with the page (they
-// are its largest paint): they only move — a rise, the picture settling from a slight zoom —
-// never fade in from nothing or open from a closed clip.
+// The H1's words rise once; everything else in the hero ([data-hero-hide]) is painted with the
+// page (it is the largest paint) and only lifts a few pixels into place, never fading in from nothing.
 export function heroBeat(scope = document) {
     const items = [...scope.querySelectorAll('[data-hero-hide]')];
     if (!items.length) return null;
-    const tl = gsap.timeline({ delay: 0.1 });
+    const tl = gsap.timeline({ delay: 0.05 });
     let at = 0;
     const reverts = [];
     for (const el of items) {
         const kind = el.dataset.heroHide;
-        if (kind === 'tokens') {
-            gsap.set(el, { opacity: 1 });
-            const s = splitWords(el, { caret: true });
-            reverts.push(s.revert);
-            const inner = tokenTimeline(s.words);
-            tl.add(inner.play(), at);
-            at += 0.25;
+        if (kind === 'tokens' || kind === 'lines') {
+            // the page's largest paint: it rises whole and is painted from the first frame (never masked),
+            // so the reveal costs no paint time (docs/redesign-rules.md rule 10)
+            tl.fromTo(el, { y: 28 }, { y: 0, duration: dur.reveal, ease: ease.reveal, clearProps: 'transform' }, at);
+            at += 0.2;
         } else if (kind === 'media') {
             const img = el.querySelector('img');
-            if (img) tl.fromTo(img, { scale: 1.12 }, { scale: 1, duration: dur.hero * 1.3, ease: ease.land }, 0.15);
+            if (img) tl.fromTo(img, { scale: 1.06 }, { scale: 1, duration: dur.hero, ease: ease.out, clearProps: 'transform' }, 0.1);
         } else {
-            tl.fromTo(el, { y: 24 }, { y: 0, duration: dur.lg, ease: ease.out }, at);
-            at += 0.08;
+            tl.fromTo(el, { y: 16 }, { y: 0, duration: dur.lg, ease: ease.out, clearProps: 'transform' }, at);
+            at += 0.06;
         }
     }
     return () => { tl.kill(); reverts.forEach((r) => r()); };
 }
 
 // ------------------------------------------------------------------ init
-let navOffset = () => (document.querySelector('.site-header .nav')?.offsetHeight || 72) + 16;
+const navOffset = () => (document.querySelector('.site-header .nav')?.offsetHeight || 72) + 16;
 
 export function initMotion({ root = document, onLenis } = {}) {
     const html = document.documentElement;
@@ -457,6 +676,7 @@ export function initMotion({ root = document, onLenis } = {}) {
     let lenis = null;
 
     if (!isStatic) {
+        autoTag(root);
         html.classList.add('motion');
         lenis = new Lenis({ lerp: knobs.lenisLerp, smoothWheel: true });
         lenis.on('scroll', ScrollTrigger.update);
@@ -465,9 +685,6 @@ export function initMotion({ root = document, onLenis } = {}) {
         gsap.ticker.lagSmoothing(0);
         cleanups.push(() => { gsap.ticker.remove(tick); lenis.destroy(); });
         onLenis?.(lenis);
-    } else {
-        document.querySelectorAll('[data-hero-hide]').forEach((el) => { el.style.opacity = 1; });
-        document.querySelectorAll('[data-pipeline],[data-rail]').forEach((el) => el.style.setProperty('--progress', 1));
     }
 
     // in-page anchors glide (and clear the fixed bar) instead of jumping
@@ -497,11 +714,22 @@ export function initMotion({ root = document, onLenis } = {}) {
         }
     });
 
-    if (!isStatic) { const c = cursor(); if (c) cleanups.push(c); }
-
     const refresh = () => ScrollTrigger.refresh();
     document.fonts?.ready.then(refresh);
-    window.addEventListener('load', refresh, { once: true });
+    window.addEventListener('load', refresh, { ...ONCE });
+    // re-measure whenever the page's height changes after init (late styles, images, lazy sections), or every
+    // scroll position measured before that would be off by the difference
+    let lastH = document.documentElement.scrollHeight, rt = 0;
+    const ro = new ResizeObserver(() => {
+        const h = document.documentElement.scrollHeight;
+        if (Math.abs(h - lastH) < 2) return;
+        lastH = h; clearTimeout(rt); rt = setTimeout(refresh, 150);
+    });
+    ro.observe(document.body);
+    // and once the first frame has painted and again a moment later (fonts and load can both settle before
+    // the stylesheet does, in development), so nothing keeps a position measured on an unstyled page
+    const raf = requestAnimationFrame(refresh), late = setTimeout(refresh, 700);
+    cleanups.push(() => { ro.disconnect(); clearTimeout(rt); cancelAnimationFrame(raf); clearTimeout(late); });
 
     return {
         lenis,
