@@ -497,6 +497,9 @@ export function enterScreen(el, gsap) {
     // style writes only when the value changes
     const put = (node, prop, v) => { if (node.style[prop] !== v) node.style[prop] = v; };
     let lastVig = '';
+    // the stage's mask: the whole stage, minus the glass at the screen's alpha (top layer subtracts the one under it)
+    const MASK = { 'mask-repeat': 'no-repeat', '-webkit-mask-repeat': 'no-repeat', 'mask-composite': 'subtract, add', '-webkit-mask-composite': 'source-out, source-over' };
+    let masked = false;
 
     const paint = () => {
         const W = CW, H = CH;
@@ -517,10 +520,24 @@ export function enterScreen(el, gsap) {
         const r = { w: B.w * k, h: B.h * k, x: cx - (B.w * k) / 2, y: cy - (B.h * k) / 2 };
         gsap.set(canvas, { transformOrigin: '0 0', x: r.x - B.x * k, y: r.y - B.y * k, scale: k });
         const live = on > 0 || g > 0;
-        // a hole in the stage where the glass is, so the page under it shows through
-        put(sticky, 'clipPath', live && g < 1
-            ? `polygon(evenodd, 0 0, ${W}px 0, ${W}px ${H}px, 0 ${H}px, 0 0, ${r.x}px ${r.y}px, ${r.x + r.w}px ${r.y}px, ${r.x + r.w}px ${r.y + r.h}px, ${r.x}px ${r.y + r.h}px, ${r.x}px ${r.y}px)`
-            : '');
+        // the glass turns into a window onto the page under it gradually: the stage is masked there with an alpha
+        // that follows the screen switching on, so the film crossfades into About instead of being cut out at once
+        const hole = live && g < 1;
+        if (hole !== masked) {
+            masked = hole;
+            const v = hole ? MASK : null;
+            for (const [k, val] of Object.entries(v || MASK)) sticky.style.setProperty(k, hole ? val : '');
+        }
+        if (hole) {
+            const a = Math.round(on * 1000) / 1000;
+            const img = `linear-gradient(#000, #000), linear-gradient(rgba(0,0,0,${a}), rgba(0,0,0,${a}))`;
+            const pos = `0 0, ${r.x}px ${r.y}px`, size = `100% 100%, ${r.w}px ${r.h}px`;
+            put(sticky, 'webkitMaskImage', img); put(sticky, 'maskImage', img);
+            put(sticky, 'webkitMaskPosition', pos); put(sticky, 'maskPosition', pos);
+            put(sticky, 'webkitMaskSize', size); put(sticky, 'maskSize', size);
+        } else {
+            for (const k of ['webkitMaskImage', 'maskImage', 'webkitMaskPosition', 'maskPosition', 'webkitMaskSize', 'maskSize']) put(sticky, k, '');
+        }
         // About in the glass: evenly scaled to the glass's width, its top at the glass's top, growing to its real
         // size; its own top is `d` below the viewport's until the stage lets go
         let sc, top;
@@ -532,7 +549,8 @@ export function enterScreen(el, gsap) {
             const s0 = Math.min(1, (B.w * (1 - pad)) / W, (B.h * (1 - pad)) / IHH);
             sc = Math.min(1, s0 * k);
             const centred = r.y + (r.h - IHH * sc) / 2 - IT * sc;
-            const e = smooth((g - 0.6) / 0.4);
+            // it stays centred in the screen as it grows, and moves to its place in the page evenly over the growth
+            const e = smooth(g);
             top = centred * (1 - e);
         } else {
             const s0 = Math.min(1, B.w / W);
@@ -545,7 +563,7 @@ export function enterScreen(el, gsap) {
         fix(hold);
         put(next, 'transformOrigin', '0 0');
         put(next, 'transform', g >= 1 ? '' : `translate(${r.x + (r.w - W * sc) / 2}px, ${hold ? top : top - d}px) scale(${sc})`);
-        put(next, 'opacity', g > 0 ? '1' : String(on));
+        put(next, 'opacity', live ? '1' : '0');
         put(sticky, 'pointerEvents', g >= 1 ? 'none' : '');
         put(sticky, 'opacity', g >= 1 ? '0' : '');   // opacity, never visibility: the copy stays readable (redesign rules)
     };
@@ -576,7 +594,8 @@ export function enterScreen(el, gsap) {
         fade.forEach((f) => { f.style.opacity = ''; });
         if (scene) scene.style.opacity = '';
         sticky.style.removeProperty('--vignette');
-        sticky.style.clipPath = sticky.style.pointerEvents = sticky.style.opacity = '';
+        sticky.style.pointerEvents = sticky.style.opacity = '';
+        for (const k of [...Object.keys(MASK), '-webkit-mask-image', 'mask-image', '-webkit-mask-position', 'mask-position', '-webkit-mask-size', 'mask-size']) sticky.style.removeProperty(k);
         next.style.transform = next.style.opacity = next.style.transformOrigin = '';
     };
 }
