@@ -14,9 +14,9 @@ import { projects } from '../content/work.js';
  */
 const SelectedWork = () => (
     <section className="work" id="work">
-        <div className="work__stage" data-sequence data-frames="121" data-frames-phone="149" data-src="/film/laptop-v4/hd/{i}.webp" data-src-phone="/film/laptop-v4/m2/{i}.webp"
+        <div className="work__stage" data-sequence data-frames="121" data-frames-phone="149" data-sequence-zoom-phone='{"from":120,"n":28,"end":2.6042,"r0":0.015,"cx":540,"cy":816.62,"w":1080,"h":1920,"src":"/film/laptop-v4/zoom-m.webp"}' data-src="/film/laptop-v4/hd/{i}.webp" data-src-phone="/film/laptop-v4/m/{i}.webp"
             data-src-xl="/film/laptop-v4/xl/{i}.webp" data-sequence-lift="0"
-            data-sequence-pack="/film/laptop-v4/light.pack" data-sequence-pack-phone="/film/laptop-v4/light-m3.pack"
+            data-sequence-pack="/film/laptop-v4/light.pack" data-sequence-pack-phone="/film/laptop-v4/light-m.pack"
             data-sequence-end="0.86" data-enter
             data-sequence-map="0:0,0.22:60,0.7:92,0.86:120" data-sequence-map-phone="0:0,0.22:60,0.7:92,0.82:120,0.98:148" data-flypast-from="0.22" data-flypast-to="0.62"
             data-frame-size="2560x1440" data-frame-size-phone="1080x1920" data-screen-from="79"
