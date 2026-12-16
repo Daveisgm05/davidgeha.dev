@@ -18,13 +18,13 @@ const systems = [
     },
     {
         id: 'crm', title: 'A custom CRM with AI agent employees',
-        tags: ['2 × 2-week sprints', 'Agencies, founders, service businesses'],
+        tags: ['2 × 2-week sprints', 'Agencies, travel companies, design studios'],
         text: 'A CRM built around how your team sells and delivers, with AI agents working inside it like members of staff. Your team sees every action they take.',
         href: '/ai-agents-lebanon/#crm-agents',
     },
     {
         id: 'outreach', title: 'AI outreach systems',
-        tags: ['2-week sprint', 'Marketing agencies, founders'],
+        tags: ['2-week sprint', 'Marketing agencies, B2B companies'],
         text: 'Leads sourced against your ideal-customer profile, researched one by one, sent a personalised first email from your domain, with every reply logged in your CRM.',
         href: '/ai-outreach-lebanon/',
     },

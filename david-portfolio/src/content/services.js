@@ -54,4 +54,4 @@ export const services = [
     },
 ];
 
-export const servicesIntro = 'Lebanese businesses run lean. Small teams, tight margins, and a lot of manual work that quietly eats the week. As an independent AI consultant based in Lebanon, I help hotels, marketing agencies and founders replace that work with AI agents and systems built for how they actually operate, not for how a vendor\'s product works. Every engagement starts with a real audit and ends with a system in production and a number for the hours it gives back.';
+export const servicesIntro = 'Growing businesses carry a lot of manual work that quietly eats the week. As an independent AI consultant based in Lebanon, I help medium and large businesses replace that work with AI agents and systems built for how they actually operate, not for how a vendor\'s product works. Every engagement starts with a real audit and ends with a system in production and a number for the hours it gives back.';

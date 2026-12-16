@@ -18,7 +18,7 @@ export default {
     word: 'Automation',
     eyebrow: 'AI automation · Beirut, Lebanon',
     h1: 'AI Automation in Lebanon',
-    lead: 'David Geha is an independent AI automation consultant in Beirut, building business process and workflow automation for Lebanese small businesses, most with fewer than thirty people. It pays off on the plain, repeated work: the reports, invoices, follow-ups and data entry your team redoes every week. I build systems that take that work over beside your email, phone line, WhatsApp and Google Sheets, with anything unusual waiting for a person to approve.',
+    lead: 'David Geha is an independent AI automation consultant in Beirut, building business process and workflow automation for medium and large businesses in Lebanon. It pays off on the plain, repeated work: the reports, invoices, follow-ups and data entry your team redoes every week. I build systems that take that work over beside your email, phone line, WhatsApp and Google Sheets, with anything unusual waiting for a person to approve.',
     meta: 'Independent consultant · Beirut, Lebanon · English, Arabic, French',
     hero: {
         work: 'work-email-agent',
@@ -115,9 +115,9 @@ export default {
       ${label('Who builds it', 'Who can automate the repetitive admin work in a Beirut business?')}
       <div class="prose reveal">
         <p>I can, when the admin work is reports, invoices, follow-ups, or data entry from emails, WhatsApp and PDFs. I work as an independent consultant in Beirut, not an AI automation agency: the same person studies how your team works, builds the system and hands it over, so whoever found the problem is the one who fixes it.</p>
-        <p>Almost every business I work with in Lebanon has fewer than thirty people, so I build narrow systems around one task at a time rather than selling a platform. A small team needs its slowest afternoon back, not new software to learn.</p>
+        <p>I build narrow systems around one task at a time rather than selling a platform, even for large businesses. A busy team needs its slowest afternoon back, not new software to learn.</p>
         <h2>Which companies offer AI automation services in Lebanon?</h2>
-        <p>Three kinds of provider work on AI in Lebanon: strategy-led firms, software houses and AI agencies, and independent consultants like me. A larger firm is the better call for an enterprise programme that needs compliance and change-management capacity. Hotels, marketing agencies, founders and small teams that want specific repeated tasks removed with a clear payback are who I work for.</p>
+        <p>Three kinds of provider work on AI in Lebanon: strategy-led firms, software houses and AI agencies, and independent consultants like me. A larger firm is the better call for an enterprise programme that needs compliance and change-management capacity. Medium and large businesses that want specific repeated tasks removed with a clear payback are who I work for; clients so far include marketing agencies, hotels, a travel company and an interior design studio.</p>
         <p>The <a href="/blog/ai-consulting-in-lebanon-guide/#firms">overview of AI consulting firms in Lebanon</a> explains where each kind fits; my own background is on the <a href="/about/">about page</a>.</p>
       </div>
     </div>

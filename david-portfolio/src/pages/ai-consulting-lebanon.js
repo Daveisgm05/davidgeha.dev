@@ -10,7 +10,7 @@ export default {
     path: '/ai-consulting-lebanon/',
     title: 'AI Consulting in Lebanon: Audits, Sprints & Retainers',
     ogTitle: 'AI Consulting in Lebanon — David Geha',
-    description: 'Independent AI consulting in Lebanon for hotels, agencies and founders: a 48-hour audit, a fixed-price build sprint and an optional retainer, from Beirut.',
+    description: 'Independent AI consulting in Lebanon for medium and large businesses: a 48-hour audit, a fixed-price build sprint and an optional retainer, from Beirut.',
     datePublished: '2026-09-19',
     dateModified: '2026-11-16',
     ogImage: '/img/og-consulting.jpg',
@@ -30,7 +30,7 @@ export default {
   <section class="container" style="padding-top:2.5rem">
     <dl class="glance reveal-stagger">
       <div><dt>Based in</dt><dd>Beirut, Lebanon</dd></div>
-      <div><dt>Works with</dt><dd>Hotels · Agencies · Founders</dd></div>
+      <div><dt>Works with</dt><dd>Medium and large businesses</dd></div>
       <div><dt>Engagement</dt><dd>48-h audit → 2-week sprint</dd></div>
       <div><dt>Pricing</dt><dd>Fixed, agreed up front</dd></div>
     </dl>
@@ -56,11 +56,11 @@ export default {
         caption: 'Every engagement starts by mapping how the work actually happens, not with a slide deck about transformation.',
     }))}
       <div class="prose reveal">
-        <p><strong>AI consulting in Lebanon</strong> usually means one of two things: a strategy deck from a large firm, or a developer who will build whatever you describe. Neither is what most Lebanese businesses need. Agencies with eight people, hotels with a busy front desk and founders running lean cannot absorb a six-month transformation programme, and they should not have to specify a system they have never seen.</p>
+        <p><strong>AI consulting in Lebanon</strong> usually means one of two things: a strategy deck from a large firm, or a developer who will build whatever you describe. Neither is what most Lebanese businesses need. Teams busy running the business cannot absorb a six-month transformation programme, and they should not have to specify a system they have never seen.</p>
         <p>My practice as an <a href="/">AI consultant in Lebanon</a> sits in between. I audit how your team actually works, find the tasks that repeat every day, and then design and build the agentic AI system that takes them over. The same person who diagnoses the problem writes the code, so nothing is lost between the recommendation and the delivery. You get a number for the hours saved, not a roadmap.</p>
-        <p>I am an independent consultant based in Beirut, not an AI consulting company or agency. That is deliberate: it keeps the price where a Lebanese SME can justify it and keeps you talking to the person doing the work. If you are comparing <a href="/blog/ai-consulting-in-lebanon-guide/#firms">AI consulting firms in Lebanon</a>, the guide explains where a solo practitioner fits and where a larger firm is the better choice.</p>
-        <h2>AI Consulting for Small Businesses in Beirut</h2>
-        <p>Most of the businesses I work with have fewer than thirty people: agencies of five to thirty, hotels with a busy front desk, founders running lean. For a lean team I scope one practical system at a time rather than a programme. The 48-hour audit picks the task with the best payback, the build sprint puts that one system into production in your own accounts, and you decide what comes next once you have measured the hours it gave back.</p>
+        <p>I am an independent consultant based in Beirut, not an AI consulting company or agency. That is deliberate: it keeps the price where a Lebanese business can justify it and keeps you talking to the person doing the work. If you are comparing <a href="/blog/ai-consulting-in-lebanon-guide/#firms">AI consulting firms in Lebanon</a>, the guide explains where a solo practitioner fits and where a larger firm is the better choice.</p>
+        <h2>AI Consulting for Businesses in Beirut</h2>
+        <p>I work with medium and large businesses, in any industry; clients so far include marketing agencies, hotels, a travel company and an interior design studio. I scope one practical system at a time rather than a programme. The 48-hour audit picks the task with the best payback, the build sprint puts that one system into production in your own accounts, and you decide what comes next once you have measured the hours it gave back.</p>
       </div>
     </div>
   </section>
@@ -133,16 +133,16 @@ export default {
   <section class="section container" id="who">
     <div class="section__grid">
       ${label('Fit', 'Who this is for, and who it is not', figure('consulting-who', {
-        alt: 'Small marketing agency team in a planning session at a whiteboard',
-        caption: 'Five to thirty people, several retainer clients, and a founder who still touches every report: the typical agency client.',
+        alt: 'Marketing agency team in a planning session at a whiteboard',
+        caption: 'Several retainer clients and account managers who still touch every report: the typical agency client.',
     }))}
       <div class="prose reveal">
         <h2>Marketing agencies in Beirut and beyond</h2>
-        <p>Five to thirty people, several retainer clients, and a founder who still touches every report. The usual first builds: an outreach engine that sources and researches leads and sends personalised first emails, an SEO and GEO pipeline that shows how each client ranks on Google and appears in AI answers, and a custom CRM with AI agent employees working inside it.</p>
+        <p>Several retainer clients and account managers who still touch every report. The usual first builds: an outreach engine that sources and researches leads and sends personalised first emails, an SEO and GEO pipeline that shows how each client ranks on Google and appears in AI answers, and a custom CRM with AI agent employees working inside it.</p>
         <h2>Hotels</h2>
         <p>A front desk that cannot answer every call, and reports and invoices that pile up in email. Typical first builds: an AI receptionist that answers calls and responds to guests, and an email agent that reviews incoming reports, generates the hotel's reports and prepares invoices.</p>
-        <h2>Founders and small teams</h2>
-        <p>Anyone running a company where the same three tasks eat the afternoon. If you can describe the task in a sentence and it happens every day, it is probably a candidate.</p>
+        <h2>Travel companies, design studios and other businesses</h2>
+        <p>An operations dashboard for a travel company that works with travel agencies, an order-tracking system for an interior design studio. Any business where the same tasks eat the afternoon is a candidate. If you can describe the task in a sentence and it happens every day, it is probably a candidate.</p>
         <h2>Not a fit</h2>
         <p>Enterprise AI strategy, regulated banking or healthcare deployments, or a general "digital transformation" mandate. For those, a larger firm with compliance and change-management capacity is the right call, and the <a href="/blog/ai-consulting-in-lebanon-guide/">guide</a> lists who they are. I also do not build chatbots for their own sake; if a chatbot is the right answer it is usually a small part of a larger workflow.</p>
       </div>

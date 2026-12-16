@@ -7,7 +7,7 @@ export default {
     path: '/about/',
     title: 'David Geha | AI Consultant Beirut, Lebanon',
     ogTitle: 'About David Geha, an independent AI consultant based in Beirut',
-    description: 'David Geha is an independent AI consultant in Beirut, Lebanon, and an engineering student at AUB, building AI agents for hotels, agencies and founders.',
+    description: 'David Geha is an independent AI consultant in Beirut, Lebanon, and an engineering student at AUB, building AI agents for medium and large businesses.',
     schemaType: 'ProfilePage',
     datePublished: '2026-09-19',
     dateModified: '2026-11-09',
@@ -24,7 +24,7 @@ export default {
       <div><dt>Based in</dt><dd>Beirut, Lebanon</dd></div>
       <div><dt>Education</dt><dd>Engineering, AUB</dd></div>
       <div><dt>Focus</dt><dd>Agentic AI automation</dd></div>
-      <div><dt>Clients</dt><dd>Hotels · Agencies · Founders</dd></div>
+      <div><dt>Clients</dt><dd>Medium and large businesses</dd></div>
     </dl>
   </section>
 
@@ -35,8 +35,8 @@ export default {
         caption: 'Based in Beirut, working in person around the city and remotely with businesses across Lebanon and the GCC.',
     }))}
       <div class="prose reveal">
-        <p><strong>David Geha is an independent AI consultant based in Beirut, Lebanon.</strong> He works with hotels, marketing agencies and founders to find the repetitive manual work inside their businesses and replace it with AI systems that run on their own: AI agents that live in a company's email and handle its reports and invoices, custom CRMs with AI agent employees, AI outreach systems, AI for SEO and GEO, AI receptionists that answer hotel calls, and a custom AI that builds high-end websites. He audits the work, designs the system, builds it, and hands it over running in the client's own accounts.</p>
-        <p>As an AI consultant in Beirut, he brings an engineering background: he is also a fourth-year engineering student at the American University of Beirut (AUB). The consultancy started in 2025 with agentic workflows for small teams and has since shipped systems for hotels, agencies and founders in Lebanon. What he builds as an <a href="/">AI consultant in Lebanon</a> is on the home page.</p>
+        <p><strong>David Geha is an independent AI consultant based in Beirut, Lebanon.</strong> He works with medium and large businesses to find the repetitive manual work inside their businesses and replace it with AI systems that run on their own: AI agents that live in a company's email and handle its reports and invoices, custom CRMs with AI agent employees, AI outreach systems, AI for SEO and GEO, AI receptionists that answer hotel calls, and a custom AI that builds high-end websites. He audits the work, designs the system, builds it, and hands it over running in the client's own accounts.</p>
+        <p>As an AI consultant in Beirut, he brings an engineering background: he is also a fourth-year engineering student at the American University of Beirut (AUB). The consultancy started in 2025 with agentic workflows and has since shipped systems for marketing agencies, hotels, a travel company and an interior design studio. What he builds as an <a href="/">AI consultant in Lebanon</a> is on the home page.</p>
         <p>If you searched his name and found a television producer in Los Angeles, that is a different person. The consultant's public profiles are linked at the bottom of this page.</p>
       </div>
     </div>
@@ -44,11 +44,11 @@ export default {
 
   <section class="section container" id="clients">
     <div class="section__grid">
-      ${label('Clients', 'Who does he work with: hotels, marketing agencies and founders?')}
+      ${label('Clients', 'Who does he work with?')}
       <div class="prose reveal">
         <p><strong>Hotels:</strong> an AI receptionist that answers calls and responds to guests, and an email agent that reviews incoming reports, generates the hotel's reports and prepares invoices.</p>
         <p><strong>Marketing agencies:</strong> a custom CRM with AI agent employees that brings clients, deals and delivery into one view, an outreach system that sources, researches and emails leads, and an SEO and GEO pipeline.</p>
-        <p><strong>Founders:</strong> custom CRMs, email agents and websites built by the website AI. Measured outcomes from these projects are not published yet; detailed case studies are being written up.</p>
+        <p><strong>Travel and design:</strong> an operations dashboard for a travel company that works with travel agencies, and an order-tracking system for an interior design studio. Measured outcomes from these projects are not published yet; detailed case studies are being written up.</p>
       </div>
     </div>
   </section>
@@ -83,7 +83,7 @@ export default {
             <tr><td>AI outreach system</td><td>Sources leads, researches each one and sends personalised cold emails on its own</td><td>Marketing agency</td></tr>
             <tr><td>AI for SEO &amp; GEO</td><td>Tracks how a brand ranks on Google and shows up in AI answers, delivered as a monthly brief</td><td>Agencies and brands</td></tr>
             <tr><td>AI receptionist</td><td>Answers phone calls and responds to guests</td><td>Hotels</td></tr>
-            <tr><td>AI website builder</td><td>Designs and builds high-end websites; it built this portfolio</td><td>Founders and brands</td></tr>
+            <tr><td>AI website builder</td><td>Designs and builds high-end websites; it built this portfolio</td><td>Businesses and brands</td></tr>
           </tbody>
         </table>
         <p>Detailed case studies with outcomes are being written up; the <a href="/#work">selected work</a> on the homepage shows the systems, and the <a href="/ai-solutions-lebanon/">AI solutions page</a> describes each type of build.</p>
@@ -135,7 +135,7 @@ export default {
         url,
         mainEntityOfPage: url,
         image: 'https://davidgeha.dev/og-image.jpg',
-        description: 'Independent AI consultant in Beirut, Lebanon, and engineering student at AUB. Audits, designs and builds AI agents and custom AI systems for hotels, marketing agencies and founders across Lebanon.',
+        description: 'Independent AI consultant in Beirut, Lebanon, and engineering student at AUB. Audits, designs and builds AI agents and custom AI systems for medium and large businesses in Lebanon and the Gulf.',
         jobTitle: 'AI Consultant',
         worksFor: { '@id': 'https://davidgeha.dev/#service' },
         disambiguatingDescription: 'AI consultant and engineering student based in Beirut, Lebanon (not the American television producer of the same name).',
