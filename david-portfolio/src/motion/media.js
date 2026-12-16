@@ -400,6 +400,7 @@ export function sequence(el) {
         P = P < 0 ? target : P + (target - P) * 0.22;
         if (Math.abs(target - P) < 0.00002) P = target;
         draw((lastF = frameAt(el, total, P)));
+        el._onPlay?.(P);   // the stage's eased playhead, for what moves with the film (the phone's prints)
     };
     // started with the film (first move, stage near): nothing runs on the first load
     st = { kill: () => gsap.ticker.remove(tick) };
@@ -447,13 +448,17 @@ export function flypast(el) {
         if (depth !== lastDepth) { lastDepth = depth; stage.style.setProperty('--depth', depth); stage.classList.toggle('is-deep', depth > 0); }
     };
     el.classList.add('is-flying');
+    // phones: the prints ride the film's own eased playhead (one clock: a touch scroll's uneven events would move
+    // them a beat apart from the laptop); until the film runs, and elsewhere, the scroll position
+    let onFilm = false;
+    if (window.matchMedia('(max-width: 760px)').matches) track._onPlay = (P) => { onFilm = true; write(P); };
     const st = ScrollTrigger.create({
         trigger: track, start: 'top top', end: 'bottom bottom',
-        onUpdate: (self) => write(self.progress), onRefresh: (self) => write(self.progress),
+        onUpdate: (self) => { if (!onFilm) write(self.progress); }, onRefresh: (self) => { if (!onFilm) write(self.progress); },
     });
     write(0);
     return () => {
-        st.kill(); el.classList.remove('is-flying'); stage.style.removeProperty('--depth'); stage.classList.remove('is-deep');
+        st.kill(); delete track._onPlay; el.classList.remove('is-flying'); stage.style.removeProperty('--depth'); stage.classList.remove('is-deep');
         cards.forEach((c) => c.style.removeProperty('--flypast-p'));
     };
 }

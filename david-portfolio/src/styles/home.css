@@ -128,7 +128,12 @@ html.js .hero__word-inner { transform: translateY(110%); animation: name-failsaf
    (--depth, written by the fly-past: 0 while the lid opens and on the approach, 1 under the prints) */
 /* only while the prints pass (.is-deep): a filter on the full-screen film costs a pass on every frame, even at 0 */
 .is-deep > .work__film { filter: blur(calc(var(--depth, 0) * 7px)) brightness(calc(1 - var(--depth, 0) * 0.5)); }
-@media (max-width: 760px), (hover: none) { .is-deep > .work__film { filter: brightness(calc(1 - var(--depth, 0) * 0.55)); } }
+/* phones and touch screens: the same darkening as a black layer over the film whose opacity follows --depth
+   (brightness(1 - 0.55d) is exactly black at 0.55d), a compositor fade instead of a filter pass on every frame */
+@media (max-width: 760px), (hover: none) {
+  .is-deep > .work__film { filter: none; }
+  .work__sticky::after { content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none; background: #000; opacity: calc(var(--depth, 0) * 0.55); will-change: opacity; }
+}
 /* the dark of the room closing in at the edges, and the page's dark above and below the stage */
 .work__sticky::before {
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: var(--vignette, 1);
