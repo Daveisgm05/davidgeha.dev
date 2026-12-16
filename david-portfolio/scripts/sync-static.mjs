@@ -56,7 +56,7 @@ const noscript = `<noscript>
     <p><strong>David Geha - AI Consultant in Lebanon</strong></p>
     <p>David Geha is an independent AI consultant in Lebanon who builds AI email agents, custom CRMs with AI
       agent employees, AI outreach systems, AI for SEO and GEO, AI receptionists for hotels and AI that builds
-      high-end websites, for hotels, marketing agencies and founders in Beirut and across Lebanon.</p>
+      high-end websites, for medium and large businesses in Beirut, across Lebanon and the Gulf.</p>
 
     <h2>AI consulting &amp; AI solutions in Lebanon</h2>
     <p>${esc(servicesIntro)}</p>
