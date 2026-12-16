@@ -237,31 +237,29 @@ export function sequence(el) {
         el._film = { k0, k1, mix: mix > 0.004 && k1 !== k0 ? mix : 0 };
         el._onFilmDraw?.();
     }
-    // the zoom's still: fetched as the film nears its end; until it lands, the film's own last frame is zoomed
+    // the zoom's stills, fetched as the film nears its end: Z.half (the frame at its own size) for the start of
+    // the zoom, then Z.src (the same frame at 4K) once it is drawn larger; until they land, the film's last frame
     let zimg = null, zhalf = null, zasked = false;
+    const still = (src) => fetch(src).then((r) => (r.ok ? r.blob() : null)).then((b) => (b ? createImageBitmap(b) : null));
     const loadZoom = () => {
         if (zasked || !Z?.src) return;
         zasked = true;
-        fetch(Z.src).then((r) => (r.ok ? r.blob() : null)).then((b) => (b ? createImageBitmap(b) : null)).then(async (bmp) => {
-            if (!bmp || dead) return bmp?.close();
-            // a half-size copy for the start of the zoom, where the full still would be drawn well below its size
-            if (bmp.width > 1600) { try { zhalf = await createImageBitmap(bmp, { resizeWidth: Math.round(bmp.width / 2), resizeHeight: Math.round(bmp.height / 2), resizeQuality: 'high' }); } catch { zhalf = null; } }
-            zimg = bmp;
-            if (lastF > Z.from) { lastKey = ''; draw(lastF); }
-        }).catch(() => {});
+        const landed = () => { if (lastF > Z.from) { lastKey = ''; draw(lastF); } };
+        const half = Z.half ? still(Z.half).then((bmp) => { if (!bmp) return; if (dead) return bmp.close(); zhalf = bmp; landed(); }).catch(() => {}) : Promise.resolve();
+        half.then(() => still(Z.src)).then((bmp) => { if (!bmp) return; if (dead) return bmp.close(); zimg = bmp; landed(); }).catch(() => {});
     };
     const ZA = Z ? (Math.log(Z.end) - Z.n * Z.r0) / ((Z.n * (Z.n + 1)) / 2) : 0;
     function zoomTo(f) {
         loadZoom();
-        if (!bitmaps.has(Z.from) && !zimg) decodeAround();
+        if (!bitmaps.has(Z.from) && !zimg && !zhalf) decodeAround();
         const u = f - Z.from, s = Math.exp(Z.r0 * u + (ZA * u * (u + 1)) / 2);
         const cw = canvas.width, ch = canvas.height;
         const S0 = Math.max(cw / Z.w, ch / Z.h);
         const lift = cw / ch < 1 ? ch * LIFT : 0;
         const ox = (cw - Z.w * S0) * 0.5, oy = (ch - Z.h * S0) / 2 - lift;
         const k = S0 * s;                                   // canvas px per frame px
-        let img = zimg;
-        if (img && zhalf && k * (Z.w / zhalf.width) < 1.1) img = zhalf;   // the half still is enough here
+        // the 4K still only once the frame is drawn above its own size (drawn smaller, 4K would shimmer)
+        let img = zimg && (!zhalf || k * (Z.w / zhalf.width) >= 1.1) ? zimg : zhalf;
         if (!img) img = bitmaps.get(Z.from) || bitmaps.get(nearestDecoded(Z.from));
         if (!img) return;
         const key = `z:${u.toFixed(3)}:${img.width}:${cw}`;
