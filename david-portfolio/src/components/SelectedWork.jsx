@@ -40,7 +40,7 @@ const SelectedWork = () => (
                                 <img
                                     src={project.image}
                                     srcSet={`${project.image.replace('.webp', '-640.webp')} 640w, ${project.image.replace('.webp', '-960.webp')} 960w, ${project.image} 1280w`}
-                                    sizes="(max-width: 900px) 70vw, 28rem"
+                                    sizes="(max-width: 760px) 78vw, (max-width: 900px) 70vw, 28rem"
                                     width="1280"
                                     height="960"
                                     alt={`${project.title} — AI automation project by David Geha, AI consultant in Lebanon`}

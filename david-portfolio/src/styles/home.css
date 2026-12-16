@@ -213,7 +213,20 @@ html.js .hero__word-inner { transform: translateY(110%); animation: name-failsaf
 
 @media (max-width: 760px) {
   .work__stage { height: 1150svh; }
-  .work__scene.is-flying .work-card { width: min(78vw, 20rem); transform: translate(-50%, -50%) translate3d(calc(var(--side) * 40vw), 0, calc(-500px + var(--p) * 700px)); top: 58%; }
+  /* portrait: no room for the side lanes, so the prints come up the middle: out of the depth just below the centre
+     (a touch to their side), full width at the centre (p ≈ 0.74, z ≈ 0), then lifting up past the viewer as they fade */
+  .work__scene.is-flying .work-card {
+    width: min(78vw, 22rem); top: 50%;
+    transform: translate(-50%, -50%) translate3d(calc(var(--side) * 7vw * (1 - var(--p))), calc((0.74 - var(--p)) * 60svh), calc(-420px + var(--p) * 560px));
+    /* one print at a time: it comes in later and is gone sooner, so each one crossfades into the next (the next is a
+       third of a flight behind) instead of the queue showing through */
+    opacity: clamp(0, min(calc((var(--p) - 0.45) * 6), calc((0.92 - var(--p)) * 8)), 1);
+  }
+  /* the caption in one column: the title, then its category under it */
+  /* and only while its print is front and centre (p 0.58 to 0.84, narrower than the third of a flight between
+     prints), so two captions never show at once in a crossfade */
+  .work__scene.is-flying .work-card__bar { grid-template-columns: 1fr; gap: 0.25rem; will-change: opacity; opacity: clamp(0, min(calc((var(--p) - 0.58) * 10), calc((0.84 - var(--p)) * 10)), 1); }
+  .work__scene.is-flying .work-card__category { grid-column: 1; }
   .work__head { flex-wrap: wrap; }
 }
 
