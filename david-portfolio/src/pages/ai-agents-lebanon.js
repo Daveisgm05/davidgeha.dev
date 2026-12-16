@@ -16,7 +16,7 @@ const agents = [
     },
     {
         id: 'crm-agents', title: 'AI agent employees in a custom CRM',
-        tags: ['2 × 2-week sprints', 'Agencies, founders, service businesses'],
+        tags: ['2 × 2-week sprints', 'Agencies, travel companies, design studios'],
         media: workImg('work-crm-v3', 'A custom CRM with AI agent employees: clients, deals and delivery in one view, with the agents\' actions visible to the team'),
         job: 'The agents work inside a CRM built around how your team sells and delivers, like members of staff: they keep records current, follow up on deals and prepare the next tasks.',
         person: 'Your team sees every action an agent takes and can step in at any point.',
@@ -24,7 +24,7 @@ const agents = [
     },
     {
         id: 'outreach-agent', title: 'AI outreach agent',
-        tags: ['2-week sprint', 'Marketing agencies, founders'],
+        tags: ['2-week sprint', 'Marketing agencies, B2B companies'],
         media: workImg('work-outreach-v2', 'An AI outreach agent pipeline: leads sourced against an ideal-customer profile, researched and sent a personalised first email'),
         job: 'It sources leads against your ideal-customer profile, researches each one (site, socials, recent news), writes a personalised first message, sends it from your domain on a schedule and logs replies into your CRM.',
         person: 'You approve the sequence before it runs, and every reply lands in the CRM for your team.',

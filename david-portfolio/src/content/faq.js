@@ -12,7 +12,7 @@ export const faq = [
     },
     {
         q: 'What kind of businesses do you work with?',
-        a: 'Mainly hotels and marketing agencies in Beirut and across Lebanon, plus founders who want AI agents to take over email, reporting, outreach and other repeat work. If your team does the same thing every day by hand, it is probably a fit.',
+        a: 'Medium and large businesses that want AI agents to take over email, reporting, outreach and other repeat work, in any industry. Clients so far include marketing agencies, hotels, a travel company and an interior design studio. If your team does the same thing every day by hand, it is probably a fit.',
     },
     {
         q: 'What can you automate with AI?',
@@ -20,7 +20,7 @@ export const faq = [
     },
     {
         q: 'Do you build AI solutions for companies outside Lebanon?',
-        a: 'Yes. I am based in Lebanon and most of my clients are here, but the systems I build are remote-first by nature. I work with teams across the Middle East and with Lebanese founders abroad in the same way, over calls, shared repos, and a live dashboard of what the system is doing.',
+        a: 'Yes. I am based in Lebanon and most of my clients are here, but the systems I build are remote-first by nature. I work with teams across the Middle East and with Lebanese businesses abroad in the same way, over calls, shared repos, and a live dashboard of what the system is doing.',
     },
     {
         q: 'How do we get started?',

@@ -18,7 +18,7 @@ export default {
     word: 'Outreach',
     eyebrow: 'AI outreach · Beirut, Lebanon',
     h1: 'AI Lead Generation in Lebanon: AI Outreach System and Cold Email',
-    lead: 'AI lead generation in Lebanon is what I build: David Geha, an independent AI consultant in Beirut, available for hire to build custom AI lead generation and cold email outreach systems for marketing agencies and B2B founders across Lebanon and the Gulf. One agent finds leads that fit your ideal customer, researches each one, writes a personal first email and sends it from your own domain on a schedule, with replies logged in your CRM. You approve the sequence once; it runs daily.',
+    lead: 'AI lead generation in Lebanon is what I build: David Geha, an independent AI consultant in Beirut, available for hire to build custom AI lead generation and cold email outreach systems for marketing agencies and B2B companies across Lebanon and the Gulf. One agent finds leads that fit your ideal customer, researches each one, writes a personal first email and sends it from your own domain on a schedule, with replies logged in your CRM. You approve the sequence once; it runs daily.',
     meta: 'Email from your own domain · Supabase, Vercel, Claude · English, Arabic, French',
     hero: {
         work: 'work-outreach-v2',
@@ -28,7 +28,7 @@ export default {
     body: `
   <section class="container" style="padding-top:2.5rem">
     <dl class="glance reveal-stagger">
-      <div><dt>Built for</dt><dd>Agencies · B2B founders</dd></div>
+      <div><dt>Built for</dt><dd>Agencies · B2B companies</dd></div>
       <div><dt>Engagement</dt><dd>48-h audit → 2-week sprint</dd></div>
       <div><dt>Sends from</dt><dd>Your own domain</dd></div>
       <div><dt>Ownership</dt><dd>Your accounts, no licence</dd></div>
@@ -90,7 +90,7 @@ export default {
     }))}
       <div class="prose reveal">
         <h2>Who can help a marketing agency in Beirut automate lead outreach with AI?</h2>
-        <p>I can. I build the outreach system in a two-week sprint for marketing agencies and B2B founders, and one already runs for a marketing agency in Lebanon. It takes over finding prospects, reading up on them and writing first emails, and leaves your team the replies.</p>
+        <p>I can. I build the outreach system in a two-week sprint for marketing agencies and B2B companies, and one already runs for a marketing agency in Lebanon. It takes over finding prospects, reading up on them and writing first emails, and leaves your team the replies.</p>
         <p>Without it, the work usually falls to one person: afternoons spent finding leads, reading their websites and writing first emails that mostly go unanswered. When a client deadline lands, that is the first job to stop. An agent that runs daily keeps going through the busy weeks.</p>
         <p>Results depend on your offer and your list as much as on the software, so what I promise is a system that does the work every day and logs what it did, not a reply rate. The engine is in the <a href="/#work">selected work on the homepage</a>.</p>
         <h2>AI lead generation and cold email automation, in one system</h2>
@@ -169,7 +169,7 @@ export default {
         provider: { '@id': 'https://davidgeha.dev/#david-geha' },
         areaServed: [{ '@type': 'Country', name: 'Lebanon' }, { '@type': 'City', name: 'Beirut' }],
         availableLanguage: ['English', 'Arabic', 'French'],
-        audience: { '@type': 'BusinessAudience', name: 'Marketing agencies, B2B founders' },
+        audience: { '@type': 'BusinessAudience', name: 'Marketing agencies, B2B companies' },
         url,
     }],
 };

@@ -18,7 +18,7 @@ const solutions = [
         problem: 'Off-the-shelf CRMs cost per seat, do half of what you need, and nobody updates them.',
         what: 'A CRM built around how your team actually sells and delivers, with AI agents working inside it like members of staff: they keep records current, follow up on deals and prepare the next tasks. Your team sees every action an agent takes and can step in at any point.',
         stack: 'Supabase (Postgres + auth) · Vercel · Claude for extraction and summaries',
-        time: '2 × 2-week sprints', for: 'Agencies, service businesses, founders',
+        time: '2 × 2-week sprints', for: 'Agencies, travel companies, design studios',
         media: workImg('work-crm-v3', 'Custom CRM with AI agent employees built by David Geha for a marketing agency in Lebanon: clients, deals and delivery in one view'),
     },
     {
@@ -26,7 +26,7 @@ const solutions = [
         problem: 'Someone spends afternoons finding leads, reading their websites, and writing first emails that mostly go unanswered.',
         what: 'An agent that sources leads against your ideal-customer profile, researches each one (site, socials, recent news), writes a personalised first message, sends it from your domain on a schedule, and logs replies into your CRM. You approve the sequence once; it runs daily.',
         stack: 'Supabase · Vercel cron · Claude · your email domain (SPF/DKIM set up properly)',
-        time: '2-week sprint', for: 'Marketing agencies, B2B founders',
+        time: '2-week sprint', for: 'Marketing agencies, B2B companies',
         media: workImg('work-outreach-v2', 'Lead-outreach engine built by David Geha: an agentic pipeline that sources, researches and emails leads for a marketing agency in Lebanon'),
     },
     {
@@ -50,7 +50,7 @@ const solutions = [
         problem: 'A premium website usually means months with an agency, and the result is often either beautiful and invisible on Google, or optimised and forgettable.',
         what: 'A custom AI system that designs and builds high-end, motion-rich websites (layout, typography, 3D and animation) with the SEO built in from the first page. I used it to build this portfolio.',
         stack: 'Claude Code · GSAP · three.js · Blender · Vercel',
-        time: 'Scoped in the audit', for: 'Founders, hotels, agencies',
+        time: 'Scoped in the audit', for: 'Businesses and brands',
         media: workImg('work-website-ai', 'The website-building AI by David Geha: this portfolio, davidgeha.dev, which it designed and built'),
     },
 ];
@@ -69,7 +69,7 @@ export default {
     word: 'Solutions',
     eyebrow: 'Custom AI systems · Lebanon',
     h1: 'AI Solutions &amp; Automation for Businesses in Lebanon',
-    lead: 'I\'m David Geha, an independent AI consultant in Beirut, and I offer custom AI solutions and AI consulting in Beirut, Lebanon: AI services for small businesses and SMEs, hotels, marketing agencies and founders. Six systems I build for Lebanese hotels, agencies and founders. Each one replaces a specific piece of repeated manual work, runs in accounts you own, and is scoped and priced in the audit before anything is built.',
+    lead: 'I\'m David Geha, an independent AI consultant in Beirut, and I offer custom AI solutions and AI consulting in Beirut, Lebanon: AI services for medium and large businesses and SMEs in Lebanon. Six systems I build for Lebanese businesses. Each one replaces a specific piece of repeated manual work, runs in accounts you own, and is scoped and priced in the audit before anything is built.',
     meta: 'Custom-built · Supabase, Vercel, Claude, GitHub · English, Arabic, French',
     hero: {
         image: 'solutions-hero',
@@ -114,13 +114,13 @@ ${solutions.map((s) => `      <article class="card" id="${s.id}">
 
   <section class="section container" id="smes">
     <div class="section__grid">
-      ${label('Small teams', 'AI for SMEs and small teams in Lebanon', figure('solutions-smes', {
-        alt: 'Two colleagues working side by side on a laptop in a small plant-filled office',
-        caption: 'Almost every client has fewer than thirty people. The three tasks that eat the afternoon are the target, not a data lake.',
+      ${label('Businesses', 'AI for SMEs and larger companies in Lebanon', figure('solutions-smes', {
+        alt: 'Two colleagues working side by side on a laptop in a plant-filled office',
+        caption: 'The tasks that eat the afternoon are the target, not a data lake.',
     }))}
       <div class="prose reveal">
-        <p>Almost every business I work with in Lebanon has fewer than thirty people. That changes what "AI solutions" should mean. You do not need a data lake or a transformation office. You need the three tasks that eat your afternoon handled by something reliable, and you need to see the hours come back within the first month.</p>
-        <h2>Which processes should a small business automate first?</h2>
+        <p>I work with medium and large businesses, in any industry; clients so far include marketing agencies, hotels, a travel company and an interior design studio. That shapes what "AI solutions" should mean. You do not need a data lake or a transformation office. You need the three tasks that eat your afternoon handled by something reliable, and you need to see the hours come back within the first month.</p>
+        <h2>Which processes should a business automate first?</h2>
         <ol>
           <li><strong>Anything produced regularly from data you already have</strong>: reports compiled from the figures that arrive by email, client status reports, invoices. Highest payback, lowest risk.</li>
           <li><strong>Outbound that follows a pattern</strong>: lead research and first-touch emails, follow-ups, appointment reminders. High volume, easy to review.</li>
@@ -147,14 +147,14 @@ ${solutions.map((s) => `      <article class="card" id="${s.id}">
         <p>Outreach engines, SEO and GEO pipelines, and custom CRMs with AI agent employees. Agencies feel the payback fastest because the same work repeats for every client. See the <a href="/#work">selected work</a> for the outreach engine and the CRM.</p>
         <h2>Hotels</h2>
         <p>An AI receptionist that answers calls and responds to guests, and an email agent that reviews incoming reports, generates the hotel's reports and prepares invoices.</p>
-        <h2>Founders and service businesses</h2>
-        <p>Custom CRMs, email agents and websites built by the website AI, for teams of two to ten. The <a href="/ai-consulting-lebanon/">consulting page</a> explains how an engagement is scoped and priced.</p>
+        <h2>Travel companies and design studios</h2>
+        <p>An operations dashboard for a travel company that works with travel agencies, and an order-tracking system for an interior design studio. The <a href="/ai-consulting-lebanon/">consulting page</a> explains how an engagement is scoped and priced.</p>
       </div>
     </div>
   </section>`,
     faqTitle: 'Questions about AI automation in Lebanon',
     faq: [
-        { q: 'What AI services are available for small businesses in Lebanon?', a: 'I offer six AI services for small businesses and SMEs in Lebanon: an AI email agent that reviews reports and prepares invoices, a custom CRM with AI agent employees, an AI outreach system, AI for SEO and GEO, an AI receptionist for hotels, and a custom AI that builds high-end websites. Each one takes over a specific repeated task and handles Arabic, English and French.' },
+        { q: 'What AI services are available for businesses in Lebanon?', a: 'I offer six AI services for medium and large businesses and SMEs in Lebanon: an AI email agent that reviews reports and prepares invoices, a custom CRM with AI agent employees, an AI outreach system, AI for SEO and GEO, an AI receptionist for hotels, and a custom AI that builds high-end websites. Each one takes over a specific repeated task and handles Arabic, English and French.' },
         { q: 'What custom AI solutions are built for Lebanese companies?', a: 'Custom AI systems designed around the tools and process a company already has: one system per repeated task, deployed in the company\'s own Supabase and Vercel accounts, with the code in its GitHub. Examples running today include a custom CRM and an outreach engine for marketing agencies in Lebanon.' },
         { q: 'How do custom AI systems differ from resold software licences?', a: 'A resold platform charges per seat or per month and asks you to change how you work to fit it. A custom system is built around your process, runs in accounts you own, has no licence, and keeps running if we stop working together.' },
         { q: 'Are you an AI agency or an AI development company in Lebanon?', a: 'Neither: I am an independent AI consultant in Beirut who also builds. I audit the work, then design and develop the AI system myself, so the person who scopes it is the person who writes it. If you need a large team on call or a multi-department programme, an agency or software house in Lebanon is the better fit; the <a href="/blog/ai-consulting-in-lebanon-guide/#firms">guide to AI firms in Lebanon</a> explains where each fits.' },
@@ -163,7 +163,7 @@ ${solutions.map((s) => `      <article class="card" id="${s.id}">
         { q: 'Do you offer AI implementation services for software we already bought?', a: 'Sometimes. If you have a CRM, booking system or marketing platform with an API, I can build the agents that feed and use it. If the tool has no API and no export, the honest answer is that it will limit what is possible, and the audit will say so.' },
         { q: 'Which AI models do you use?', a: 'Claude for reasoning, extraction and writing, and whatever search, crawl or voice services the task needs. Models are swapped when a better one appears; the system is designed so that is a configuration change, not a rebuild.' },
         { q: 'Can I see it working before I commit?', a: 'The audit produces a scoped plan, not a demo. But the first sprint is built in your accounts from day one, so you watch it come together over the two weeks and can stop at any point.' },
-        { q: 'Do you build AI solutions for companies outside Lebanon?', a: 'Yes. Most clients are in Beirut and across Lebanon, but the systems are remote-first by nature and I work with teams in the GCC and with Lebanese founders abroad in the same way.' },
+        { q: 'Do you build AI solutions for companies outside Lebanon?', a: 'Yes. Most clients are in Beirut and across Lebanon, but the systems are remote-first by nature and I work with teams in the GCC and with Lebanese businesses abroad in the same way.' },
     ],
     ctaTitle: 'Pick the task. I will scope the system.',
     ctaText: 'One message describing the work your team repeats most is enough to start. You get a fixed price for the first build within a few days.',
