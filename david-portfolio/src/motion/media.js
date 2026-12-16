@@ -61,6 +61,11 @@ export function sequence(el) {
     const pattern = (phone && el.dataset.srcPhone)
         || (el.dataset.srcXl && canvas.clientWidth * dpr() > XL_PX && el.dataset.srcXl) || el.dataset.src;
     const url = (i) => pattern.replace('{i}', String(i + 1).padStart(3, '0'));
+    // phones: past frame Z.from the film is a zoom into the laptop's screen, drawn live from one sharp still of that
+    // frame (scaled about a point on the screen on every display frame: no frames to step through or blend), its
+    // scale rising from the film's own zoom speed (r0 a frame) to Z.end over Z.n frames (data-sequence-zoom-phone)
+    const Z = phone && el.dataset.sequenceZoomPhone ? JSON.parse(el.dataset.sequenceZoomPhone) : null;
+    const real = Z ? Z.from + 1 : total;     // the frames that are files
     const blobs = new Array(total);          // compressed sharp frames, ≈ 30–70 KB each
     const lows = new Array(total);           // the light pass, from the pack (≈ 13 KB each)
     const sharp = new Set();                 // decoded frames that are sharp (the rest are light, waiting for theirs)
@@ -96,12 +101,12 @@ export function sequence(el) {
             // first the frames near the playhead that have nothing decoded, then the light ones whose sharp frame came
             for (let d = 0; d <= WINDOW && next < 0; d++) {
                 for (const k of [want + d, want - d]) {
-                    if (k >= 0 && k < total && src(k) && !bitmaps.has(k) && !pending.has(k)) { next = k; break; }
+                    if (k >= 0 && k < real && src(k) && !bitmaps.has(k) && !pending.has(k)) { next = k; break; }
                 }
             }
             for (let d = 0; d <= WINDOW && next < 0; d++) {
                 for (const k of [want + d, want - d]) {
-                    if (k >= 0 && k < total && blobs[k] && bitmaps.has(k) && !sharp.has(k) && !pending.has(k)) { next = k; break; }
+                    if (k >= 0 && k < real && blobs[k] && bitmaps.has(k) && !sharp.has(k) && !pending.has(k)) { next = k; break; }
                 }
             }
             if (next < 0) {
@@ -110,9 +115,9 @@ export function sequence(el) {
                 let near = -1;
                 for (const [k] of bitmaps) if (near < 0 || Math.abs(k - want) < Math.abs(near - want)) near = k;
                 if (near >= 0 && Math.abs(near - want) <= WINDOW) return;
-                for (let d = WINDOW + 1; d < total && next < 0; d++) {
+                for (let d = WINDOW + 1; d < real && next < 0; d++) {
                     for (const k of [want + d, want - d]) {
-                        if (k >= 0 && k < total && src(k) && !bitmaps.has(k) && !pending.has(k)) { next = k; break; }
+                        if (k >= 0 && k < real && src(k) && !bitmaps.has(k) && !pending.has(k)) { next = k; break; }
                     }
                 }
                 if (next < 0 || (near >= 0 && Math.abs(near - want) <= Math.abs(next - want))) return;
@@ -190,8 +195,10 @@ export function sequence(el) {
     let lastKey = '';
     function draw(f) {
         f = Math.max(0, Math.min(total - 1, f));
-        want = Math.round(f);
+        want = Math.min(real - 1, Math.round(f));
+        if (Z && f > Z.from) { zoomTo(f); return; }
         decodeAround();
+        if (Z && f > Z.from - 30) loadZoom();
         const a = Math.floor(f), b = Math.min(total - 1, a + 1), t = f - a;
         let k0 = a, k1 = b, mix = t;
         if (!bitmaps.has(a) || (t > 0.004 && !bitmaps.has(b))) {
@@ -230,6 +237,49 @@ export function sequence(el) {
         el._film = { k0, k1, mix: mix > 0.004 && k1 !== k0 ? mix : 0 };
         el._onFilmDraw?.();
     }
+    // the zoom's still: fetched as the film nears its end; until it lands, the film's own last frame is zoomed
+    let zimg = null, zhalf = null, zasked = false;
+    const loadZoom = () => {
+        if (zasked || !Z?.src) return;
+        zasked = true;
+        fetch(Z.src).then((r) => (r.ok ? r.blob() : null)).then((b) => (b ? createImageBitmap(b) : null)).then(async (bmp) => {
+            if (!bmp || dead) return bmp?.close();
+            // a half-size copy for the start of the zoom, where the full still would be drawn well below its size
+            if (bmp.width > 1600) { try { zhalf = await createImageBitmap(bmp, { resizeWidth: Math.round(bmp.width / 2), resizeHeight: Math.round(bmp.height / 2), resizeQuality: 'high' }); } catch { zhalf = null; } }
+            zimg = bmp;
+            if (lastF > Z.from) { lastKey = ''; draw(lastF); }
+        }).catch(() => {});
+    };
+    const ZA = Z ? (Math.log(Z.end) - Z.n * Z.r0) / ((Z.n * (Z.n + 1)) / 2) : 0;
+    function zoomTo(f) {
+        loadZoom();
+        if (!bitmaps.has(Z.from) && !zimg) decodeAround();
+        const u = f - Z.from, s = Math.exp(Z.r0 * u + (ZA * u * (u + 1)) / 2);
+        const cw = canvas.width, ch = canvas.height;
+        const S0 = Math.max(cw / Z.w, ch / Z.h);
+        const lift = cw / ch < 1 ? ch * LIFT : 0;
+        const ox = (cw - Z.w * S0) * 0.5, oy = (ch - Z.h * S0) / 2 - lift;
+        const k = S0 * s;                                   // canvas px per frame px
+        let img = zimg;
+        if (img && zhalf && k * (Z.w / zhalf.width) < 1.1) img = zhalf;   // the half still is enough here
+        if (!img) img = bitmaps.get(Z.from) || bitmaps.get(nearestDecoded(Z.from));
+        if (!img) return;
+        const key = `z:${u.toFixed(3)}:${img.width}:${cw}`;
+        if (key !== lastKey) {
+            lastKey = key;
+            // where the frame lands, and the part of it on the canvas (only that part is drawn)
+            const X = ox + S0 * Z.cx * (1 - s), Y = oy + S0 * Z.cy * (1 - s);
+            const x0 = Math.max(0, -X / k), y0 = Math.max(0, -Y / k);
+            const x1 = Math.min(Z.w, (cw - X) / k), y1 = Math.min(Z.h, (ch - Y) / k);
+            const q = img.width / Z.w;
+            ctx.globalAlpha = 1;
+            ctx.drawImage(img, x0 * q, y0 * q, (x1 - x0) * q, (y1 - y0) * q, X + x0 * k, Y + y0 * k, (x1 - x0) * k, (y1 - y0) * k);
+        }
+        const a = Math.floor(f), shown = Math.round(f);
+        if (shown !== current) { current = shown; el.dataset.frame = shown; el.dispatchEvent(new CustomEvent('sequence:frame', { detail: shown })); }
+        el._film = { k0: a, k1: Math.min(total - 1, a + 1), mix: f - a };
+        el._onFilmDraw?.();
+    }
     const load = (i) => {
         if (asked[i]) return Promise.resolve();
         asked[i] = true;
@@ -238,7 +288,7 @@ export function sequence(el) {
             .then((blob) => { if (blob && !dead) { blobs[i] = blob; if (Math.abs(i - want) <= WINDOW) decodeAround(); } })
             .catch(() => {});
     };
-    const stop = () => { dead = true; if (decoder) decoder.terminate(); for (const bmp of bitmaps.values()) bmp.close(); bitmaps.clear(); sharp.clear(); };
+    const stop = () => { dead = true; zimg?.close(); zhalf?.close(); if (decoder) decoder.terminate(); for (const bmp of bitmaps.values()) bmp.close(); bitmaps.clear(); sharp.clear(); };
     // the light pass: one file, every frame (uint32 count, count × uint32 frame numbers, count × uint32 lengths,
     // then the WebP files, coarse to fine: scripts/film-pack.mjs), read as it streams in: each frame plays as soon
     // as its own bytes land, and the whole film is covered (every 4th frame, crossfaded) after a quarter of it
@@ -271,7 +321,7 @@ export function sequence(el) {
                 let near = false;
                 while (lens.length && i < count && len >= pos + lens[i]) {
                     const f = frames[i];
-                    if (f < total) {
+                    if (f < real) {
                         lows[f] = new Blob([data.subarray(pos, pos + lens[i])], { type: 'image/webp' });
                         if (Math.abs(f - want) <= WINDOW || !bitmaps.size) near = true;
                     }
@@ -318,20 +368,20 @@ export function sequence(el) {
             await pack;
             if (dead) return;
             let have = 0;
-            for (let i = 0; i < total; i++) if (lows[i]) have++;
-            if (have === total) return;
+            for (let i = 0; i < real; i++) if (lows[i]) have++;
+            if (have === real) return;
         }
         const order = [];
         for (let step = 8; step >= 1; step = step === 1 ? 0 : Math.max(1, step >> 1)) {
-            for (let i = 0; i < total; i += step) if (!order.includes(i)) order.push(i);
+            for (let i = 0; i < real; i += step) if (!order.includes(i)) order.push(i);
             if (step === 1) break;
         }
         // the next sharp frame to fetch: (without a light pass, every 8th frame first, so a frame near the playhead is
         // never far) the first missing one just ahead of the playhead, then just behind it, then the rest coarse to fine
         let o = 0;
         const next = () => {
-            if (!lows[total - 1]) for (let i = 0; i < total; i += 8) if (!asked[i]) return i;
-            for (let d = 0; d <= AHEAD; d++) { const k = want + d; if (k < total && !asked[k]) return k; }
+            if (!lows[real - 1]) for (let i = 0; i < real; i += 8) if (!asked[i]) return i;
+            for (let d = 0; d <= AHEAD; d++) { const k = want + d; if (k < real && !asked[k]) return k; }
             for (let d = 1; d <= 4; d++) { const k = want - d; if (k >= 0 && !asked[k]) return k; }
             while (o < order.length && asked[order[o]]) o++;
             return o < order.length ? order[o] : -1;
