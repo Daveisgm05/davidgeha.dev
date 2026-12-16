@@ -14,7 +14,7 @@ import { projects } from '../content/work.js';
  */
 const SelectedWork = () => (
     <section className="work" id="work">
-        <div className="work__stage" data-sequence data-frames="121" data-frames-phone="149" data-sequence-zoom-phone='{"from":120,"n":28,"end":2.6042,"r0":0.015,"cx":540,"cy":816.62,"w":1080,"h":1920,"src":"/film/laptop-v4/zoom-m.webp"}' data-src="/film/laptop-v4/hd/{i}.webp" data-src-phone="/film/laptop-v4/m/{i}.webp"
+        <div className="work__stage" data-sequence data-frames="121" data-frames-phone="149" data-sequence-zoom-phone='{"from":120,"n":28,"end":2.6042,"r0":0.015,"cx":540,"cy":816.62,"w":1080,"h":1920,"src":"/film/laptop-v4/zoom-m-4k.webp","half":"/film/laptop-v4/zoom-m.webp"}' data-src="/film/laptop-v4/hd/{i}.webp" data-src-phone="/film/laptop-v4/m/{i}.webp"
             data-src-xl="/film/laptop-v4/xl/{i}.webp" data-sequence-lift="0"
             data-sequence-pack="/film/laptop-v4/light.pack" data-sequence-pack-phone="/film/laptop-v4/light-m.pack"
             data-sequence-end="0.86" data-enter
