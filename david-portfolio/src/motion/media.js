@@ -171,7 +171,7 @@ export function sequence(el) {
     let decoder = null, seq = 0, heard = false;
     const waits = new Map();
     const fail = () => { if (decoder) decoder.terminate(); decoder = false; for (const w of waits.values()) w.reject(); waits.clear(); };
-    const decode = (blob) => {
+    const decode = (blob, raw = false) => {
         if (decoder === null) {
             try {
                 decoder = new FilmDecoder();
@@ -186,8 +186,8 @@ export function sequence(el) {
                 setTimeout(() => { if (!heard && decoder) fail(); }, 1500);
             } catch { decoder = false; }
         }
-        if (!decoder) return createImageBitmap(blob).then(withGrain);
-        return new Promise((resolve, reject) => { const id = ++seq; waits.set(id, { resolve, reject }); decoder.postMessage({ id, blob, dither: DITHER }); });
+        if (!decoder) return raw ? createImageBitmap(blob) : createImageBitmap(blob).then(withGrain);
+        return new Promise((resolve, reject) => { const id = ++seq; waits.set(id, { resolve, reject }); decoder.postMessage({ id, blob, dither: DITHER, raw }); });
     };
     // f: a fractional frame. Where the film runs slower than one frame per scroll step (under the prints it
     // gets ~7 frames a screen), drawing only whole frames holds each one and then jumps; so the two frames
@@ -198,7 +198,7 @@ export function sequence(el) {
         want = Math.min(real - 1, Math.round(f));
         if (Z && f > Z.from) { zoomTo(f); return; }
         decodeAround();
-        if (Z && f > Z.from - 30) loadZoom();
+        if (Z && f > Z.from - 60) loadZoom();
         const a = Math.floor(f), b = Math.min(total - 1, a + 1), t = f - a;
         let k0 = a, k1 = b, mix = t;
         if (!bitmaps.has(a) || (t > 0.004 && !bitmaps.has(b))) {
@@ -240,7 +240,10 @@ export function sequence(el) {
     // the zoom's stills, fetched as the film nears its end: Z.half (the frame at its own size) for the start of
     // the zoom, then Z.src (the same frame at 4K) once it is drawn larger; until they land, the film's last frame
     let zimg = null, zhalf = null, zasked = false;
-    const still = (src) => fetch(src).then((r) => (r.ok ? r.blob() : null)).then((b) => (b ? createImageBitmap(b) : null));
+    // decoded in the worker like the frames (the 4K still decoded on the page cost a 35 ms frame on a laptop, far
+    // more on a phone, just before the zoom). (Drawing it once ahead to have the GPU take it in early was tried: it
+    // cost a 66 ms frame of its own and Chrome still spent its frame when the still first showed.)
+    const still = (src) => fetch(src).then((r) => (r.ok ? r.blob() : null)).then((b) => (b ? decode(b, true) : null));
     const loadZoom = () => {
         if (zasked || !Z?.src) return;
         zasked = true;
@@ -249,6 +252,22 @@ export function sequence(el) {
         half.then(() => still(Z.src)).then((bmp) => { if (!bmp) return; if (dead) return bmp.close(); zimg = bmp; landed(); }).catch(() => {});
     };
     const ZA = Z ? (Math.log(Z.end) - Z.n * Z.r0) / ((Z.n * (Z.n + 1)) / 2) : 0;
+    // the zoom's pace on the stage (phones): one curve from where the film reaches Z.from to the stage's end. The
+    // log of the scale starts at the film's own zoom speed (r0 a frame × the film's frames per unit of the stage,
+    // so the push carries on unbroken as the still takes over from the frames) and eases out to a stop exactly as
+    // the stage lets go and the page scrolls on (a cubic Hermite: even, no step in speed anywhere). Before, the
+    // map ran the still 25% slower than the film at the join, sped it up to its fastest at the film's end and then
+    // held it still under a residual zoom of under 2%: three speeds, two jolts.
+    const ZP = Z ? progressAt(el, total, Z.from) : 1;
+    const ZM = Z ? Z.r0 * ((frameAt(el, total, ZP) - frameAt(el, total, ZP - 0.002)) / 0.002) * (1 - ZP) : 0;
+    const zoomFrame = (P) => {
+        const x = Math.min(1, (P - ZP) / (1 - ZP)), L = Math.log(Z.end);
+        const H = L * x * x * (3 - 2 * x) + ZM * x * (1 - x) * (1 - x);   // the log of the scale at x
+        // the frame (fractional) whose scale in zoomTo is exp(H): r0·u + ZA·u(u+1)/2 = H
+        const b = Z.r0 + ZA / 2;
+        const u = Math.abs(ZA) < 1e-9 ? H / Z.r0 : (-b + Math.sqrt(b * b + 2 * ZA * H)) / ZA;
+        return Z.from + Math.max(0, Math.min(Z.n, u));
+    };
     function zoomTo(f) {
         loadZoom();
         if (!bitmaps.has(Z.from) && !zimg && !zhalf) decodeAround();
@@ -392,14 +411,20 @@ export function sequence(el) {
     let P = -1;
     const tick = () => {
         const r = el.getBoundingClientRect();
-        if (r.bottom < -100 || r.top > window.innerHeight + 100) return;
         // the stage's own run: its sticky screen is the full screen (100lvh), which on a phone with the address bar
         // showing is taller than innerHeight; the film runs until the screen lets go, as the hand-over does
         const view = canvas.parentElement?.offsetHeight || window.innerHeight;
         const target = Math.max(0, Math.min(1, -r.top / Math.max(1, el.offsetHeight - view)));
+        if (r.bottom < -100 || r.top > window.innerHeight + 100) {
+            // off screen: the playhead is put where the stage is (a fast flick past the end never leaves the hand-over
+            // short of its end), without drawing
+            if (P !== target) { P = target; el._P = P; el._onPlay?.(P); el._onFilmDraw?.(); }
+            return;
+        }
         P = P < 0 ? target : P + (target - P) * 0.22;
         if (Math.abs(target - P) < 0.00002) P = target;
-        draw((lastF = frameAt(el, total, P)));
+        el._P = P;         // the one clock: the phone's hand-over reads it too (enterScreen)
+        draw((lastF = Z && P > ZP ? zoomFrame(P) : frameAt(el, total, P)));
         el._onPlay?.(P);   // the stage's eased playhead, for what moves with the film (the phone's prints)
     };
     // started with the film (first move, stage near): nothing runs on the first load
@@ -556,7 +581,12 @@ export function enterScreen(el, gsap) {
     const clamp01 = (v) => Math.max(0, Math.min(1, v));
     const smooth = (v) => { v = clamp01(v); return v * v * (3 - 2 * v); };
     const grow = gsap.parseEase('power2.inOut');
-    let p = 0;
+    // p: where the hand-over is drawn; pr: where the stage really is (ScrollTrigger). Phones with the zoom run the
+    // hand-over on the film's own eased playhead (el._P, one clock for the zoom, the mask and About: two clocks
+    // drifted apart by up to a few frames), while holding and letting go of About still follows the real stage, so
+    // About rejoins the page exactly where its place is
+    let p = 0, pr = 0;
+    const oneClock = () => PH && !!el.dataset.sequenceZoomPhone;
     // style writes only when the value changes
     const put = (node, prop, v) => { if (node.style[prop] !== v) node.style[prop] = v; };
     let lastVig = '';
@@ -567,6 +597,8 @@ export function enterScreen(el, gsap) {
     const paint = () => {
         const W = CW, H = CH;
         const d = el.getBoundingClientRect().bottom - H;   // the one read, before any write (H: the sticky screen)
+        const one = oneClock();
+        p = one && el._P >= 0 ? el._P : pr;
         const fp = frameAt(el, total, p);                               // where the film is, continuously
         const on = smooth((fp - ON0) / (ON1 - ON0));
         const g = p > GROW ? grow(clamp01((p - GROW) / (1 - GROW))) : 0;
@@ -578,14 +610,18 @@ export function enterScreen(el, gsap) {
         // the glass: where the film has it, then an even zoom (never stretched) from the last frame's glass that
         // carries its centre to the viewport's and ends with it covering the viewport
         const B = glassNow();
-        const K = Math.max(W / B.w, H / B.h), k = 1 + (K - 1) * g;
+        // (phones: the film's own zoom has filled the screen by its end, K ≈ 1; never shrunk back against the push)
+        const K = one ? Math.max(1, W / B.w, H / B.h) : Math.max(W / B.w, H / B.h), k = 1 + (K - 1) * g;
         const cx = B.x + B.w / 2 + (W / 2 - B.x - B.w / 2) * g, cy = B.y + B.h / 2 + (H / 2 - B.y - B.h / 2) * g;
         const r = { w: B.w * k, h: B.h * k, x: cx - (B.w * k) / 2, y: cy - (B.h * k) / 2 };
         gsap.set(canvas, { transformOrigin: '0 0', x: r.x - B.x * k, y: r.y - B.y * k, scale: k });
         const live = on > 0 || g > 0;
         // the glass turns into a window onto the page under it gradually: the stage is masked there with an alpha
         // that follows the screen switching on, so the film crossfades into About instead of being cut out at once
-        const hole = live && g < 1;
+        // set up ~20 frames early, invisibly (the mask fully closed, About all but transparent): the first mask and
+        // About's first paint cost a frame where the screen starts to light (35 ms on a laptop, more on a phone)
+        const prep = !live && fp > ON0 - 20 && fp <= ON0;
+        const hole = (live || prep) && g < 1;
         if (hole !== masked) {
             masked = hole;
             const v = hole ? MASK : null;
@@ -613,11 +649,16 @@ export function enterScreen(el, gsap) {
         const top = B.y * (1 - g);
         // touch: held on the screen while the stage holds (no scroll term at all); it rejoins the page at the end,
         // where its own place is exactly the top of the screen (d = 0), so the hand-back has no jump
-        const hold = AN && !refreshing && p > 0 && p < 1 && g < 1;
+        // (one clock: held only from shortly before it shows: pinning it is a relayout, which at the stage's first
+        // pixel cost a frame as the film started; About is invisible until then, so nothing moves on screen)
+        const hold = one ? AN && !refreshing && pr > 0 && pr < 1 && fp > ON0 - 40 : AN && !refreshing && p > 0 && p < 1 && g < 1;
         fix(hold);
         put(next, 'transformOrigin', '0 0');
-        put(next, 'transform', g >= 1 ? '' : `translate(${r.x + (r.w - W * sc) / 2}px, ${hold ? top : top - d}px) scale(${sc})`);
-        put(next, 'opacity', live ? '1' : '0');
+        // one clock, past the stage's end while the playhead finishes: About is back in the page and moves with it,
+        // still offset by what is left of the hand-over (its place is at the screen's top as the stage lets go: d = 0)
+        const ty = hold || (one && pr >= 1) ? top : top - d;
+        put(next, 'transform', g >= 1 ? '' : `translate(${r.x + (r.w - W * sc) / 2}px, ${ty}px) scale(${sc})`);
+        put(next, 'opacity', live ? '1' : prep ? '0.001' : '0');
         put(sticky, 'pointerEvents', g >= 1 ? 'none' : '');
         put(sticky, 'opacity', g >= 1 ? '0' : '');   // opacity, never visibility: the copy stays readable (redesign rules)
     };
@@ -634,8 +675,8 @@ export function enterScreen(el, gsap) {
         // ends as the sticky screen lets go (its height, 100lvh, can exceed innerHeight on a phone), where About's
         // own place is exactly the top of the screen
         trigger: el, start: 'top top', end: () => `bottom top+=${sticky.offsetHeight || window.innerHeight}`, scrub: 0.4,
-        onRefresh: (self) => { measure(); p = self.progress; paint(); },
-        onUpdate: (self) => { p = self.progress; schedule(); },
+        onRefresh: (self) => { measure(); pr = self.progress; paint(); },
+        onUpdate: (self) => { pr = self.progress; schedule(); },
     });
     el._onFilmDraw = schedule;
     // the canvas and About change size without a ScrollTrigger refresh too (a phone's address bar): measured again

@@ -15,10 +15,11 @@ const grain = (dither) => {
     return noise;
 };
 
-self.onmessage = async ({ data: { id, blob, dither } }) => {
+self.onmessage = async ({ data: { id, blob, dither, raw } }) => {
     try {
         let bmp = await createImageBitmap(blob);
-        if (typeof OffscreenCanvas !== 'undefined') {
+        // raw: a still for the phone's zoom, drawn as it is (no dither)
+        if (!raw && typeof OffscreenCanvas !== 'undefined') {
             bake = bake || new OffscreenCanvas(bmp.width, bmp.height);
             if (bake.width !== bmp.width || bake.height !== bmp.height) { bake.width = bmp.width; bake.height = bmp.height; }
             const b = bake.getContext('2d');
