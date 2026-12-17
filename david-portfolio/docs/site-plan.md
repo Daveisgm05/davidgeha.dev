@@ -71,3 +71,22 @@ button are pointer-only.
 ## Deviations from the A1 budget
 Two wows on the home page (the P51 portrait at the top and the P31 stack mid-page), kept far apart with calm sections
 between; the owner asked for more motion than A1's standard level.
+
+## Umbra redesign (2026-12-17, branch redesign/umbra)
+Templates: umbra (Uberdesigner free template, prompt), 2026-12-17. Its eclipse shader and full-screen-quad helper are used
+in `src/motion/umbra.js` (licensed: the free plan opens the template's prompt); none of its copy, names or photos.
+web-motion-craft v2.2, page string `home=hero+tpl:umbra:gl,…,tpl:umbra:pin=2.6,tpl:umbra,…,tpl:umbra:gl`.
+- **Hero lamp** (inspired: the darkroom lamp × the template's light shaders; replaced the first eclipse version, which David found made no sense): a red lamp behind David whose beams stream out round his silhouette (the photo's alpha cuts them) through drifting haze and dust; the pointer moves it, scrolling dims it. On /about/ behind his portrait; scrolling the
+  hero away slides the moon off and the red light floods in. Content pages: behind the glass screens' top corner, or
+  behind David's head on /about/. Desktop GL only (fine pointer, not low tier, motion allowed).
+- **About statement** (tpl:umbra "why" statement, adapted): the paragraph lights word by word with the scroll, never
+  below 0.22 opacity.
+- **Services tunnel** (tpl:umbra tunnel, adapted): the services head holds (pin 2.6 screens, 1.6 on phones) while the six
+  service pictures fly out of the centre twice; CSS 3D, no GL; the text keeps a dark pool behind it.
+- **Recent Builds table** (tpl:umbra departures, adapted): full-width rows, the row under the pointer slides in, turns red,
+  a red line runs under it and the go-disc fills; no preview picture (builds have none).
+- **Footer eclipse** on every page (tpl:umbra closing, adapted, unpinned): as the footer arrives the moon slides over the
+  sun to totality, Baily's beads and the diamond ring flash just before; the call line sits under the black disk. It
+  replaces the globe. Phones, reduced motion and no WebGL2: a still CSS eclipse.
+- Knobs: the hero sun's place and size (`heroSky` ty, r), the footer's totality point (`p / 0.85`), the tunnel's length
+  (`end: +=260%`) and frame sizes, the statement's floor (0.22).
