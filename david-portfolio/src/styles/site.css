@@ -392,3 +392,26 @@ html:not(.motion) .marquee__track { animation: marquee-css 60s linear infinite; 
 
 /* the depth portrait's canvas */
 .gl-canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; }
+
+/* ==== Uberdesigner (src/motion/ud.js): shared by the home page and the content pages ==== */
+/* ---- Uberdesigner text motion: words of a focus title may blur past their masks; flip titles turn in 3D */
+h2.is-focus .tk { overflow: visible; }
+h2.is-focus .tk__i { will-change: filter, opacity, transform; }
+h2.is-flip .tk { overflow: visible; }
+h2.is-flip .tk__i { display: inline-block; backface-visibility: hidden; }
+
+/* ---- the primary button: light runs round its border in soft layers (after Uberdesigner's AI glow button), in the
+   site's reds: a sharp ring and two blurred copies of it, one turn every 5 s */
+@property --ud-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.btn--solid, .hero__btn--primary, .contact__button:not(.contact__button--ghost) { position: relative; isolation: isolate; overflow: visible; }
+.btn--solid::after, .hero__btn--primary::after, .contact__button:not(.contact__button--ghost)::after, .btn--solid:hover::after, .hero__btn--primary:hover::after, .contact__button:not(.contact__button--ghost):hover::after { transform: none; transition: none; display: block; }
+.btn--solid::before, .hero__btn--primary::before, .contact__button:not(.contact__button--ghost)::before, .btn--solid::after, .hero__btn--primary::after, .contact__button:not(.contact__button--ghost)::after {
+  content: ""; position: absolute; inset: -2px; border-radius: inherit; pointer-events: none; z-index: -1;
+  background: conic-gradient(from var(--ud-a), rgba(241, 75, 78, 0) 0deg, #f14b4e 50deg, #fff4ea 80deg, #d8843f 110deg, rgba(150, 34, 30, 0) 170deg, rgba(241, 75, 78, 0) 230deg, #f14b4e 290deg, #ffd9c7 315deg, rgba(241, 75, 78, 0) 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  padding: 2px;
+}
+.btn--solid::before, .hero__btn--primary::before, .contact__button:not(.contact__button--ghost)::before { filter: blur(10px); opacity: 0.85; -webkit-mask: none; mask: none; inset: -3px; }
+/* it turns only while the button is on screen (src/motion/ud.js sets data-ud-live), so a hidden one paints nothing */
+[data-ud-live]::before, [data-ud-live]::after { animation: ud-turn 5s linear infinite; }
+@keyframes ud-turn { to { --ud-a: 360deg; } }

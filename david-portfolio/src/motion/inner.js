@@ -12,10 +12,18 @@
 //            beneath settling back and dimming (only where a card fits the screen, so nothing is cut off)
 //   flip     fact tiles flip up into place one after another; figures are set huge
 //   lamp     a soft red lamp glow drifts behind the page as it scrolls
-//   glare    pictures lean toward the pointer with a light sweeping across their glass (fine pointers)
+//   titles   Uberdesigner's text motion (uberdesigner.ai/tools/text-animation-generator), ported onto the engine's
+//            word spans so no word is copied: section titles fall forward into place line by line (Rotate X
+//            Reveal), the statements come into focus as a plane of focus sweeps across them with the scroll (Focus
+//            Reveal)
+//   glass    Uberdesigner's Glass FX (uberdesigner.ai/tools/glass) on the pictures: a disc of wavy glass follows the
+//            pointer over the photo (Wavy ribs, spotlight); fine pointers only, its script fetched once idle, one
+//            live canvas at a time, laid over the untouched <img>
+//   lean     pictures lean toward the pointer (fine pointers)
 // Reduced motion and the low tier get the layout only. Anything already on screen when this runs is never
 // hidden and brought back: entrances only play for what is still below the fold.
 import { gsap, ScrollTrigger } from './engine.js';
+import { titles, glass, light } from './ud.js';
 import { reduced, lowTier, finePointer } from './tokens.js';
 
 const phone = () => window.matchMedia('(max-width: 760px)').matches;
@@ -32,10 +40,12 @@ export function run() {
     mark();
     stack();
     flip();
-    statements();
+    titles();
     lights();
     lamp();
-    glare();
+    lean();
+    glass();
+    light();
     ScrollTrigger.refresh();
 }
 
@@ -159,23 +169,6 @@ function flip() {
     });
 }
 
-// the statements' words light up as they are read (the words are wrapped by the engine's heading reveal)
-function statements() {
-    document.querySelectorAll('[data-layout="statement"] .section__label h2').forEach((h2) => {
-        ScrollTrigger.create({
-            trigger: h2, start: 'top bottom+=40%', once: true,
-            onEnter: () => requestAnimationFrame(() => {
-                const ws = h2.querySelectorAll('.tk');
-                if (!ws.length || !below(h2)) return;
-                gsap.fromTo(ws, { opacity: 0.2 }, {
-                    opacity: 1, ease: 'none', stagger: 0.1,
-                    scrollTrigger: { trigger: h2, start: 'top 82%', end: 'bottom 40%', scrub: true },
-                });
-            }),
-        });
-    });
-}
-
 function lights() {
     document.querySelectorAll('.rail__step').forEach((s) => ScrollTrigger.create({
         trigger: s, start: phone() ? 'top 60%' : 'top 62%', onEnter: () => s.classList.add('is-lit'), onLeaveBack: () => s.classList.remove('is-lit'),
@@ -201,18 +194,16 @@ function lamp() {
         .to(l, { xPercent: 0, yPercent: 0, opacity: 0.6, ease: 'sine.inOut', duration: 1 });
 }
 
-// pictures lean toward the pointer, a light sweeping across their glass
-function glare() {
+// pictures lean toward the pointer
+function lean() {
     if (!finePointer()) return;
     document.querySelectorAll('.figure__frame, .band__frame').forEach((f) => {
-        f.classList.add('has-glare');
         const rx = gsap.quickTo(f, 'rotateX', { duration: 0.7, ease: 'power3.out' });
         const ry = gsap.quickTo(f, 'rotateY', { duration: 0.7, ease: 'power3.out' });
         gsap.set(f, { transformPerspective: 1000 });
         f.addEventListener('pointermove', (e) => {
-            const r = f.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-            ry((x - 0.5) * 9); rx(-(y - 0.5) * 7);
-            f.style.setProperty('--gx', `${x * 100}%`); f.style.setProperty('--gy', `${y * 100}%`);
+            const r = f.getBoundingClientRect();
+            ry(((e.clientX - r.left) / r.width - 0.5) * 9); rx(-((e.clientY - r.top) / r.height - 0.5) * 7);
         }, { passive: true });
         f.addEventListener('pointerleave', () => { rx(0); ry(0); });
     });

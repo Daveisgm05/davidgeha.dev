@@ -7,7 +7,7 @@ const Faq = () => (
     <section className="faq section-pad" id="faq">
         <div className="container faq__grid">
             <div className="faq__intro">
-                <h2 className="faq__title" data-anim="lines">Working with an AI consultant in Lebanon</h2>
+                <h2 className="faq__title" data-anim="ud">Working with an AI consultant in Lebanon</h2>
             </div>
 
             <div className="faq__list" data-accordion data-anim="stagger">

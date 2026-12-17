@@ -47,7 +47,7 @@ const Services = () => (
         <div className="container">
             <div className="services__head">
                 <div className="services__intro">
-                    <h2 className="services__title" data-anim="lines">AI consulting &amp; AI solutions in Lebanon</h2>
+                    <h2 className="services__title" data-anim="ud">AI consulting &amp; AI solutions in Lebanon</h2>
                 </div>
 
                 <p className="services__lead" data-anim="fade">

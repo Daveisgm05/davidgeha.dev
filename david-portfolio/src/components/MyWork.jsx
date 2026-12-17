@@ -11,7 +11,7 @@ import { workItems } from '../content/work.js';
 const MyWork = () => (
     <section className="builds section-pad" id="builds">
         <div className="container builds__grid">
-            <h2 className="builds__title my-work__title" data-anim="lines">Recent Builds</h2>
+            <h2 className="builds__title my-work__title" data-anim="ud">Recent Builds</h2>
 
             <ol className="builds__list light-table" data-spotlight data-develop>
                 {workItems.map((item) => (
