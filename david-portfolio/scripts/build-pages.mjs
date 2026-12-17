@@ -83,7 +83,7 @@ function heroMedia(page) {
           ${h.caption ? `<figcaption>${h.caption}</figcaption>` : ''}
         </figure>`;
     }
-    if (!h.image) return '';
+    if (!h.image) return knot(page.path);
     const meta = IMAGES[h.image];
     const widths = [480, 800, 1200, 1600];
     const srcset = widths.map((w) => `/img/${h.image}-${w}.webp ${w}w`).join(', ');
@@ -91,6 +91,21 @@ function heroMedia(page) {
           <div class="hero__frame" data-hero-hide="media"><img src="/img/${h.image}-1600.webp" srcset="${srcset}" sizes="(max-width: 900px) calc(100vw - 4rem), 44vw" width="${meta.w}" height="${meta.h}" alt="${esc(h.alt)}" loading="eager" fetchpriority="high" decoding="async"></div>
           ${h.caption ? `<figcaption>${h.caption}</figcaption>` : ''}
         </figure>`;
+}
+
+// A page with no hero picture gets a coil of the home page's red ribbon in the lamp's light (decoration only: no
+// words, hidden from readers, drawn by CSS so it paints with the page). Each page turns and mirrors it its own way.
+function knot(path) {
+    let n = 0;
+    for (const ch of path) n = (n * 31 + ch.charCodeAt(0)) >>> 0;
+    const turn = n % 360, flip = n & 1 ? -1 : 1;
+    const d = 'M40 318 C 120 372 262 340 300 238 S 262 62 168 104 S 128 292 252 306 S 386 214 372 120';
+    const d2 = 'M58 338 C 140 386 282 352 322 252 S 286 54 182 92 S 118 300 248 324 S 404 220 392 110';
+    return `<div class="hero__knot" aria-hidden="true">
+          <svg viewBox="0 0 420 420"><defs><linearGradient id="knot-grad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#7d1016"/><stop offset=".5" stop-color="#d93134"/><stop offset=".8" stop-color="#d8843f"/><stop offset="1" stop-color="#e4bbad"/></linearGradient></defs>
+            <g transform="rotate(${turn} 210 210) scale(${flip} 1) translate(${flip < 0 ? -420 : 0} 0)" stroke="url(#knot-grad)"><path class="k-glow" pathLength="1" d="${d}"/><path class="k-line" pathLength="1" d="${d}"/><path class="k-thin" pathLength="1" d="${d2}"/></g>
+          </svg>
+        </div>`;
 }
 
 const workSrcset = (name) => `/${name}-640.webp 640w, /${name}-960.webp 960w, /${name}.webp 1280w`;

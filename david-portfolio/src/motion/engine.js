@@ -363,7 +363,10 @@ hook('[data-ribbon]', (el) => {
         extra = target ? target.offsetTop + Math.min(target.offsetHeight * 0.4, vh * 0.3) : 0;
         const end = 1 + extra / H;
         const X = (x) => ((mirror ? 1 - x : x) * W).toFixed(1), Y = (y) => (y * H).toFixed(1);
-        const [m, ...cs] = RIBBON;
+        // a zone may bring its own path (data-path: the same fractions, laid out by the page; the content pages
+        // route theirs down the margins and across the gaps between sections) and its own width (data-width, × the
+        // default)
+        const [m, ...cs] = el.dataset.path ? JSON.parse(el.dataset.path) : RIBBON;
         const tail = extra > 0 ? [[0.56, 1 + (end - 1) * 0.35, 0.5, 1 + (end - 1) * 0.7, 0.5, end]] : [];
         const segs = [...cs, ...tail];
         // the curves cut into pieces (de Casteljau), each piece its own path with the same stroke and gradient
@@ -384,7 +387,7 @@ hook('[data-ribbon]', (el) => {
         }
         while (pieces.length < cubics.length) { const n = path.cloneNode(false); svg.appendChild(n); pieces.push(n); }
         while (pieces.length > cubics.length) pieces.pop().remove();
-        const sw = (2 * 0.008 * fit(vw, 540, 1920, 2, 1) * D).toFixed(2);
+        const sw = (2 * 0.008 * fit(vw, 540, 1920, 2, 1) * D * (parseFloat(el.dataset.width) || 1)).toFixed(2);
         svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
         grad?.setAttribute('y1', Y(-0.06)); grad?.setAttribute('y2', Y(end + 0.02));
         len = 0; starts = []; lens = []; offs = [];
@@ -419,7 +422,9 @@ hook('[data-ribbon]', (el) => {
         // single step (25% of the line in 8 px of scroll). Blending in the distance along the line gives every part
         // of the curve its share of the scroll: the worst step is ~2% (even pace ~1%), the tip still near LEAD
         const y0 = ys[0], y1 = ys[ys.length - 1];
-        for (let i = 0; i < ys.length; i++) ys[i] = (1 - FLOW) * ys[i] + FLOW * (y0 + (y1 - y0) * (ls[i] / len));
+        // (a zone whose path only ever runs downward may draw by depth alone: data-flow="0", the tip always at LEAD)
+        const flow = el.dataset.flow ? +el.dataset.flow : FLOW;
+        for (let i = 0; i < ys.length; i++) ys[i] = (1 - flow) * ys[i] + flow * (y0 + (y1 - y0) * (ls[i] / len));
     };
     // the zone's top in the page's layout, not on screen: while the stage hands over, About is held in the laptop's
     // screen by a transform (media.js → enterScreen), so its on-screen top stands still while the page scrolls; the
@@ -830,6 +835,12 @@ export function initMotion({ root = document, onLenis } = {}) {
             html.classList.remove('motion');
         },
     };
+}
+
+// start the hooks on an element added after initMotion (the content pages' ribbon, laid in once the page has loaded)
+export function mount(el) {
+    if (reduced() || lowTier()) return;
+    for (const { selector, fn } of hooks) if (el.matches(selector)) fn(el);
 }
 
 export { gsap, ScrollTrigger };

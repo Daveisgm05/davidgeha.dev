@@ -3,8 +3,12 @@
 // quiet motion as the homepage: smooth scroll, the hero beat and the data-* hooks.
 // The page modules' existing classes are mapped onto hooks here, so neither the modules
 // nor the SEO engine's generated pages need to know about motion.
-import { initMotion, heroBeat } from './motion/engine.js';
 import { reduced, lowTier } from './motion/tokens.js';
+
+// The motion engine (GSAP, ScrollTrigger, Lenis: the bulk of the script) is fetched and run only after the page has
+// painted its first frame, so its start-up can never land before the hero's paint (the hero is static markup)
+const start = async () => {
+const { initMotion, heroBeat } = await import('./motion/engine.js');
 
 const tag = (selector, attr, value) => document.querySelectorAll(selector).forEach((el) => {
     if (!el.hasAttribute(attr)) el.setAttribute(attr, value);
@@ -31,3 +35,10 @@ document.querySelectorAll('.rail').forEach((rail) => {
 
 initMotion();
 if (!reduced() && !lowTier()) heroBeat(document.querySelector('.hero'));
+
+// the December 2026 layer (the sections' rhythm, the red ribbon down the page, the hero's turn, depth and lights) is
+// its own file, fetched once the page has loaded and gone quiet: the first paint runs exactly the code it ran before
+const later = (f) => { const go = () => (window.requestIdleCallback || ((g) => setTimeout(g, 200)))(f, { timeout: 1500 }); document.readyState === 'complete' ? go() : addEventListener('load', go, { once: true }); };
+later(() => import('./motion/inner.js').then((m) => m.run()));
+};
+requestAnimationFrame(() => setTimeout(start, 0));
