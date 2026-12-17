@@ -26,7 +26,7 @@ const About = () => (
         <div className="about__statement section-pad">
             <FlowLine shape="a" />
             <div className="container about__grid">
-                <h2 className="about__title" data-anim="lines">{aboutTitle}</h2>
+                <h2 className="about__title" data-anim="ud" data-ud="focus">{aboutTitle}</h2>
 
                 <p className="about__text">
                     <span>{before}<span className="about__mark">{PHRASE}</span>{after}</span>{' '}

@@ -71,3 +71,18 @@ button are pointer-only.
 ## Deviations from the A1 budget
 Two wows on the home page (the P51 portrait at the top and the P31 stack mid-page), kept far apart with calm sections
 between; the owner asked for more motion than A1's standard level.
+
+## Umbra redesign (2026-12-17, branch redesign/umbra)
+Templates: umbra (Uberdesigner free template, prompt), 2026-12-17. Its section ideas are adapted in `src/motion/umbra.js`; none of its
+code, copy, names or photos remain.
+web-motion-craft v2.2, page string `home=hero+tpl:umbra:gl,…,tpl:umbra:pin=2.6,tpl:umbra,…,tpl:umbra:gl`.
+- **About statement** (tpl:umbra "why" statement, adapted): the paragraph lights word by word with the scroll, never
+  below 0.22 opacity.
+- **Services tunnel** (tpl:umbra tunnel, adapted): the services head holds (pin 2.4 screens) while the six service
+  pictures come out of the dark in mirrored left/right pairs, in three rows, one size (4:3), never over the text; desktop
+  only (phones keep the head as it was).
+- **Recent Builds table** (tpl:umbra departures, adapted): full-width rows, the row under the pointer slides in, turns red,
+  a red line runs under it and the go-disc fills; no preview picture (builds have none).
+- The hero lamp and the footer eclipse were tried and removed at David's request (2026-12-17): the hero and the footer (with its globe) stay as they were.
+- Knobs: the tunnel's length (`end: +=240%`), its rows (`ROWS`), the frames' growth (`GROW`) and gap to the text (`GAP`),
+  the statement's floor (0.22).

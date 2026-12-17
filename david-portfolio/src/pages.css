@@ -404,11 +404,6 @@ html.js .rail__step:not(.is-lit) .rail__title { color: var(--muted); }
 }
 .hero-frame, .marquee, main, footer { position: relative; z-index: 1; }
 
-/* ---- pictures with glare: a light follows the pointer across the glass */
-.has-glare { transform-style: preserve-3d; }
-.has-glare::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.4s var(--ease-out);
-  background: radial-gradient(28rem circle at var(--gx, 50%) var(--gy, 30%), rgba(255, 255, 255, 0.16), rgba(241, 75, 78, 0.06) 35%, rgba(255, 255, 255, 0) 65%);
-  mix-blend-mode: screen;
-}
-.has-glare:hover::after { opacity: 1; }
+/* ---- Uberdesigner Glass FX over the pictures: laid exactly over the <img> while the pointer is on it */
+glass-fx.glass { position: absolute; display: block; z-index: 2; opacity: 0; transition: opacity 0.4s var(--ease-out); pointer-events: auto; transform-origin: 50% 50%; }
+glass-fx.glass.is-on { opacity: 1; }

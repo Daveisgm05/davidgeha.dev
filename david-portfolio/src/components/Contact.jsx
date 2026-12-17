@@ -14,7 +14,7 @@ const Contact = () => (
         <div className="contact__globe" data-globe aria-hidden="true"></div>
         <div className="container contact__content">
             <div className="contact__call">
-                <h2 className="contact__title" data-anim="lines">
+                <h2 className="contact__title" data-anim="ud" data-ud="focus">
                     Let's automate the work <br />
                     you shouldn't be doing.
                 </h2>

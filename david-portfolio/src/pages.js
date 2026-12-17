@@ -14,7 +14,8 @@ const tag = (selector, attr, value) => document.querySelectorAll(selector).forEa
     if (!el.hasAttribute(attr)) el.setAttribute(attr, value);
 });
 
-tag('.section__head h2, .section__label h2', 'data-anim', 'lines');
+// the sections' titles move with src/motion/inner.js (Uberdesigner's Rotate X and Focus Reveal), not the engine
+tag('.section__head h2, .section__label h2', 'data-anim', 'ud');
 tag('.section__head p, .prose.reveal, .toc__inner.reveal', 'data-anim', 'fade');
 tag('.reveal-stagger', 'data-anim', 'stagger');
 tag('.figure__frame, .card__media', 'data-reveal', 'img');
