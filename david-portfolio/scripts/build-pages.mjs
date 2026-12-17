@@ -83,7 +83,7 @@ function heroMedia(page) {
           ${h.caption ? `<figcaption>${h.caption}</figcaption>` : ''}
         </figure>`;
     }
-    if (!h.image) return '';
+    if (!h.image) return knot(page.path);
     const meta = IMAGES[h.image];
     const widths = [480, 800, 1200, 1600];
     const srcset = widths.map((w) => `/img/${h.image}-${w}.webp ${w}w`).join(', ');
@@ -91,6 +91,24 @@ function heroMedia(page) {
           <div class="hero__frame" data-hero-hide="media"><img src="/img/${h.image}-1600.webp" srcset="${srcset}" sizes="(max-width: 900px) calc(100vw - 4rem), 44vw" width="${meta.w}" height="${meta.h}" alt="${esc(h.alt)}" loading="eager" fetchpriority="high" decoding="async"></div>
           ${h.caption ? `<figcaption>${h.caption}</figcaption>` : ''}
         </figure>`;
+}
+
+// A page with no hero picture gets three glass screens stacked in the lamp's light: an inbox, a board and a run log,
+// drawn in CSS (no words, no pictures, hidden from readers), so they paint with the page and are never its largest
+// paint. src/motion/inner.js fans them apart as the hero scrolls away. Each page lights a different screen.
+function knot(path) {
+    let n = 0;
+    for (const ch of path) n = (n * 31 + ch.charCodeAt(0)) >>> 0;
+    const lit = (n % 3) + 1;
+    const rows = (k) => Array.from({ length: k }, (_, i) => `<i class="ly__row" style="--w:${40 + ((n >> i) % 5) * 11}%"></i>`).join('');
+    const bars = Array.from({ length: 7 }, (_, i) => `<i style="--h:${28 + ((n >> (i + 2)) % 6) * 12}%"></i>`).join('');
+    return `<div class="hero__layers" aria-hidden="true">
+          <div class="ly" style="--lit:${lit}">
+            <div class="ly__pane ly__pane--1${lit === 1 ? ' is-lit' : ''}" style="--z:0"><b class="ly__head"></b>${rows(5)}</div>
+            <div class="ly__pane ly__pane--2${lit === 2 ? ' is-lit' : ''}" style="--z:1"><b class="ly__head"></b><span class="ly__bars">${bars}</span></div>
+            <div class="ly__pane ly__pane--3${lit === 3 ? ' is-lit' : ''}" style="--z:2"><b class="ly__head"></b><span class="ly__log">${rows(4)}</span><em class="ly__pulse"></em></div>
+          </div>
+        </div>`;
 }
 
 const workSrcset = (name) => `/${name}-640.webp 640w, /${name}-960.webp 960w, /${name}.webp 1280w`;
