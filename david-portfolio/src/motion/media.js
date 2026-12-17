@@ -659,6 +659,8 @@ export function enterScreen(el, gsap) {
         const ty = hold || (one && pr >= 1) ? top : top - d;
         put(next, 'transform', g >= 1 ? '' : `translate(${r.x + (r.w - W * sc) / 2}px, ${ty}px) scale(${sc})`);
         put(next, 'opacity', live ? '1' : prep ? '0.001' : '0');
+        // invisible About (waiting under the stage) must never catch the clicks meant for what is on screen (the hero's buttons)
+        put(next, 'pointerEvents', live ? '' : 'none');
         put(sticky, 'pointerEvents', g >= 1 ? 'none' : '');
         put(sticky, 'opacity', g >= 1 ? '0' : '');   // opacity, never visibility: the copy stays readable (redesign rules)
     };
@@ -693,6 +695,6 @@ export function enterScreen(el, gsap) {
         sticky.style.removeProperty('--vignette');
         sticky.style.pointerEvents = sticky.style.opacity = '';
         for (const k of [...Object.keys(MASK), '-webkit-mask-image', 'mask-image', '-webkit-mask-position', 'mask-position', '-webkit-mask-size', 'mask-size']) sticky.style.removeProperty(k);
-        next.style.transform = next.style.opacity = next.style.transformOrigin = '';
+        next.style.transform = next.style.opacity = next.style.transformOrigin = next.style.pointerEvents = '';
     };
 }
