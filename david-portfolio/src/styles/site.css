@@ -10,6 +10,8 @@
    ========================================================================== */
 
 @font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('/fonts/inter-400.woff2') format('woff2'); }
+/* the system font drawn at Inter's measurements while Inter downloads, so the text does not re-wrap (move) when it arrives */
+@font-face { font-family: 'Inter Fallback'; src: local('Arial'), local('Helvetica'), local('Roboto'); size-adjust: 107.12%; ascent-override: 90.44%; descent-override: 22.52%; line-gap-override: 0%; }
 
 :root {
   color-scheme: dark;
@@ -58,7 +60,7 @@
   --on-paper-muted: var(--muted);
 
   /* type: one family */
-  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+  --font-sans: 'Inter', 'Inter Fallback', system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
   --font-display: var(--font-sans);
 
   --text-sm: 0.9375rem;
