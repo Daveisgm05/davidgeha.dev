@@ -341,10 +341,20 @@ const RIBBON = [
     [0.48, 0.78, 0.72, 0.86, 0.62, 1.0],
 ];
 const LEAD = 0.72;
-// how much the line's drawing follows its length rather than its depth (0 = depth only: loops jump; 1 = length only)
-const FLOW = 0.55;
+// how much the line's drawing follows its length rather than its depth (0 = depth only: loops jump; 1 = length only).
+// 1: the tip runs along the line at one even speed for an even scroll (at 0.55 it ran 2.4× faster round the loop
+// than on the straights, which read as the line catching and then lunging); the tip still rides near LEAD
+const FLOW = 1;
+// the line is drawn as short pieces (each curve cut in SPLIT), each with its own dash: only the piece the tip is in
+// changes on a frame, so a frame repaints that piece's box, not the whole ribbon (two screens tall: on a phone that
+// repaint every frame was what made the line stutter)
+const SPLIT = 4;
+// the tip glides to the scroll's position (the film's own easing, media.js): a touch scroll's uneven steps
+// become one continuous motion that settles a few frames after the page stops
+const GLIDE = 0.22;
 hook('[data-ribbon]', (el) => {
     const svg = el.querySelector('svg'), path = el.querySelector('path'), grad = el.querySelector('linearGradient');
+    let pieces = [path], starts = [0], lens = [1], offs = [];
     const mirror = el.dataset.ribbon === 'b';
     const fit = (x, a, b, c, d) => c + (d - c) * Math.min(1, Math.max(0, (x - a) / (b - a)));
     // where the line ends: behind the triptych's middle panel, measured in the zone's own pixels below its foot
@@ -359,12 +369,37 @@ hook('[data-ribbon]', (el) => {
         const [m, ...cs] = RIBBON;
         const tail = extra > 0 ? [[0.56, 1 + (end - 1) * 0.35, 0.5, 1 + (end - 1) * 0.7, 0.5, end]] : [];
         const segs = [...cs, ...tail];
-        path.setAttribute('d', `M${X(m[0])} ${Y(m[1])}` + segs.map((c) => ` C${X(c[0])} ${Y(c[1])} ${X(c[2])} ${Y(c[3])} ${X(c[4])} ${Y(c[5])}`).join(''));
-        path.setAttribute('stroke-width', (2 * 0.008 * fit(vw, 540, 1920, 2, 1) * D).toFixed(2));
-        grad?.setAttribute('y1', Y(-0.06)); grad?.setAttribute('y2', Y(end + 0.02));
+        // the curves cut into pieces (de Casteljau), each piece its own path with the same stroke and gradient
+        const cubics = [];
+        let sx = +X(m[0]), sy = +Y(m[1]);
+        for (const c of segs) {
+            let q = [sx, sy, +X(c[0]), +Y(c[1]), +X(c[2]), +Y(c[3]), +X(c[4]), +Y(c[5])];
+            for (let k = SPLIT; k > 1; k--) {
+                const t = 1 / k, L = (a, b) => a + (b - a) * t;
+                const [x0, y0, x1, y1, x2, y2, x3, y3] = q;
+                const ax = L(x0, x1), ay = L(y0, y1), bx = L(x1, x2), by = L(y1, y2), cx = L(x2, x3), cy = L(y2, y3);
+                const dx = L(ax, bx), dy = L(ay, by), ex = L(bx, cx), ey = L(by, cy), fx = L(dx, ex), fy = L(dy, ey);
+                cubics.push([x0, y0, ax, ay, dx, dy, fx, fy]);
+                q = [fx, fy, ex, ey, cx, cy, x3, y3];
+            }
+            cubics.push(q);
+            sx = q[6]; sy = q[7];
+        }
+        while (pieces.length < cubics.length) { const n = path.cloneNode(false); svg.appendChild(n); pieces.push(n); }
+        while (pieces.length > cubics.length) pieces.pop().remove();
+        const sw = (2 * 0.008 * fit(vw, 540, 1920, 2, 1) * D).toFixed(2);
         svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-        len = path.getTotalLength();
-        path.style.strokeDasharray = `${len}`;
+        grad?.setAttribute('y1', Y(-0.06)); grad?.setAttribute('y2', Y(end + 0.02));
+        len = 0; starts = []; lens = []; offs = [];
+        cubics.forEach((q, i) => {
+            const n = pieces[i], f = (v) => v.toFixed(1);
+            n.setAttribute('d', `M${f(q[0])} ${f(q[1])} C${f(q[2])} ${f(q[3])} ${f(q[4])} ${f(q[5])} ${f(q[6])} ${f(q[7])}`);
+            n.setAttribute('stroke-width', sw);
+            const l = n.getTotalLength();
+            starts.push(len); lens.push(l); len += l;
+            n.style.strokeDasharray = `${l.toFixed(2)} ${(l + 2).toFixed(2)}`;
+            offs.push(null);
+        });
         // how far down the path has reached at each length (the lowest point so far), so the tip can be put at a height.
         // The curves are this hook's own, so they're walked directly (48 steps per curve, from the same rounded
         // points as the path) instead of 240 getPointAtLength calls, which took ~150 ms on a phone; the walked
@@ -414,11 +449,23 @@ hook('[data-ribbon]', (el) => {
     // The line is the scroll and nothing else: its tip rides at LEAD of the screen's height, measured from the zone's
     // layout top. Through the laptop's hand-over that top keeps moving with the scroll (About is held in the screen
     // by a transform, not by layout), so the line draws on gradually during the hand-over and carries on after it.
-    // No timers: it never draws while the page is still, and never runs behind the scroll.
-    const draw = () => {
-        const shown = reduced() ? len : lengthAt(LEAD * window.innerHeight - layoutTop());
-        const off = (len - shown).toFixed(1);
-        if (path.style.strokeDashoffset !== off) path.style.strokeDashoffset = off;
+    // No timers: it glides to the scroll's position (GLIDE) and stops a few frames after the page does.
+    let S = -1;
+    const draw = (snap) => {
+        const T = reduced() ? len : lengthAt(LEAD * window.innerHeight - layoutTop());
+        S = snap || S < 0 ? T : S + (T - S) * GLIDE;
+        if (Math.abs(T - S) < 0.3) S = T;
+        for (let i = 0; i < pieces.length; i++) {
+            const vis = Math.min(lens[i], Math.max(0, S - starts[i]));
+            // a piece not reached yet is hidden outright (a zero-length dash can still paint its round cap)
+            const off = vis <= 0.05 ? 'h' : (lens[i] - vis).toFixed(1);
+            if (off === offs[i]) continue;
+            const was = offs[i];
+            offs[i] = off;
+            if (off === 'h') { pieces[i].style.visibility = 'hidden'; continue; }
+            if (was === 'h' || was === null) pieces[i].style.visibility = '';
+            pieces[i].style.strokeDashoffset = off;
+        }
     };
     // like the Blu Edge ribbon: drawn on every frame (from the layout position, above). The path is measured
     // only once the zone comes within two screens (240 samples along it: never part of the first load), and
@@ -433,13 +480,14 @@ hook('[data-ribbon]', (el) => {
         if (!ready && top > window.innerHeight * 2) return;
         // a fresh measurement is drawn in the same frame (never a new length with an old offset), and the line
         // becomes visible only after that first draw
-        if (dirty) { dirty = false; h = el.clientHeight; layout(); draw(); if (!ready) { ready = true; el.classList.add('is-ready'); } return; }
+        if (dirty) { dirty = false; h = el.clientHeight; layout(); draw(true); if (!ready) { ready = true; el.classList.add('is-ready'); } return; }
         if (top + h + extra > -50 && top < window.innerHeight * 1.5) draw();
+        else S = -1;   // off screen: the next draw starts where the scroll is
     };
     gsap.ticker.add(tick);
     const relayout = () => { dirty = true; pageY = null; };
     ScrollTrigger.addEventListener('refresh', relayout);
-    return () => { gsap.ticker.remove(tick); ro.disconnect(); window.removeEventListener('resize', onResize); ScrollTrigger.removeEventListener('refresh', relayout); el.classList.remove('is-ready'); path.style.removeProperty('stroke-dasharray'); path.style.removeProperty('stroke-dashoffset'); };
+    return () => { gsap.ticker.remove(tick); ro.disconnect(); window.removeEventListener('resize', onResize); ScrollTrigger.removeEventListener('refresh', relayout); el.classList.remove('is-ready'); pieces.slice(1).forEach((n) => n.remove()); pieces = [path]; for (const k of ['stroke-dasharray', 'stroke-dashoffset', 'visibility']) path.style.removeProperty(k); };
 });
 
 // The triptych (About). Desktop: the stage holds while the wings swing open on their hinges (0–28% of the
