@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { gsap } from '../motion/engine';
 import { dur, ease, stagger, noGPU } from '../motion/tokens';
 import { HERO_BACKDROP } from './heroBackdrop';
@@ -39,7 +39,7 @@ const socials = [
  * (an SVG gradient). Background, name, head and copy sit on separate layers that shift by
  * different amounts with the pointer (desktop), so the hero feels 3D without a 3D model.
  * On load the name opens from its centre outward as its words rise (whole words: split letters would
- * read as "D a v i d" to crawlers), and the head rises in front of them; on scroll the
+ * read as "D a v i d" to crawlers), and the head fades in, in place, the moment its file has arrived; on scroll the
  * name grows and fades behind, the head lags (P17) and the copy lifts out.
  * index.html carries the same hero as static markup, so the intro (the page's largest
  * paint) shows before any script; the copy itself never fades in, for the same reason.
@@ -55,11 +55,22 @@ const plainPhoto = () => {
 // Both forms choose from the same sizes as index.html's preload, so a phone downloads one 780 px file, not the 1049
 const PHOTO_SRCSET = '/david_transparent-520.webp 520w, /david_transparent-780.webp 780w, /david_transparent.webp 1049w, /david_transparent-1400.webp 1400w, /david_transparent-2200.webp 2200w';
 const PHOTO_SIZES = '(max-width: 760px) 100vw, 768px';
+// The photo fades in once it has loaded (never half-drawn). index.html's static hero already shows it before any script
+// (window.__heroIn): then this one is shown at once, decoded in the same frame, so the hand-over has no flash.
 const HeroPhoto = () => {
     const [plain] = useState(plainPhoto);
+    const [early] = useState(() => !!window.__heroIn);
+    const ref = useRef(null);
+    // a file already whole when React draws it (cached) is shown at once; otherwise its load event shows it
+    useEffect(() => { const im = ref.current; if (im?.complete && im.naturalWidth) im.classList.add('is-in'); }, []);
+    const pic = {
+        ref, src: '/david_transparent.webp', srcSet: PHOTO_SRCSET, sizes: PHOTO_SIZES, width: '1049', height: '1399',
+        fetchPriority: 'high', decoding: early ? 'sync' : 'async', onLoad: (e) => e.currentTarget.classList.add('is-in'),
+    };
+    const on = early ? ' is-in' : '';
     return plain
-        ? <img className="hero__portrait" src="/david_transparent.webp" srcSet={PHOTO_SRCSET} sizes={PHOTO_SIZES} width="1049" height="1399" fetchPriority="high" decoding="async" alt="David Geha" />
-        : <div className="hero__portrait" role="img" aria-label="David Geha"><img className="hero__portrait-pic" src="/david_transparent.webp" srcSet={PHOTO_SRCSET} sizes={PHOTO_SIZES} width="1049" height="1399" fetchPriority="high" decoding="async" alt="" /></div>;
+        ? <img className={`hero__portrait${on}`} {...pic} alt="David Geha" />
+        : <div className="hero__portrait" role="img" aria-label="David Geha"><img className={`hero__portrait-pic${on}`} {...pic} alt="" /></div>;
 };
 
 const Header = () => {
@@ -78,11 +89,10 @@ const Header = () => {
             const words = hero.querySelectorAll('.hero__word-inner');
             gsap.set(words, { y: 0, yPercent: 110 }); // y: 0 drops the px offset GSAP reads from the CSS mask state
             gsap.set(nameRef.current, { clipPath: 'inset(-20% 50% -20% 50%)' });
-            gsap.set(stageRef.current, { yPercent: 8 }); // no fade: the photo may be the page's largest paint
             gsap.timeline({ defaults: { ease: ease.char } })
                 .to(nameRef.current, { clipPath: 'inset(-20% 0% -20% 0%)', duration: dur.hero, clearProps: 'clipPath' }, 0.05)
-                .to(words, { yPercent: 0, duration: dur.xl, stagger: stagger.nameRise }, 0.05)
-                .to(stageRef.current, { yPercent: 0, duration: dur.hero, ease: ease.out }, 0.1);
+                .to(words, { yPercent: 0, duration: dur.xl, stagger: stagger.nameRise }, 0.05);
+            // the head never moves on load: it stands where index.html drew it and only fades in as its file arrives
 
             // the way out: the name grows and fades behind, the head lags, the copy lifts out. Opacity, never
             // autoAlpha: visibility:hidden would drop the hero's words from what a crawler that scrolls reads.

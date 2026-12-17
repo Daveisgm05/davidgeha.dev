@@ -5,6 +5,11 @@
   <meta charset="UTF-8" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- first in the head, so the photo and the font start downloading before the long JSON-LD is read -->
+  <!-- One font, self-hosted (src/styles/site.css → /fonts/inter-400.woff2, a variable file for every weight). -->
+  <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-400.woff2" crossorigin>
+  <!-- the hero photo (red glasses, cut out), served at the live photo's address -->
+  <link rel="preload" as="image" fetchpriority="high" href="/david_transparent.webp" imagesrcset="/david_transparent-520.webp 520w, /david_transparent-780.webp 780w, /david_transparent.webp 1049w, /david_transparent-1400.webp 1400w, /david_transparent-2200.webp 2200w" imagesizes="(max-width: 760px) 100vw, 768px">
 
   <!-- Primary SEO -->
   <title>AI Consultant in Lebanon | AI Consulting &amp; AI Solutions</title>
@@ -411,10 +416,6 @@
   }
   </script>
 
-  <!-- One font, self-hosted (src/styles/site.css → /fonts/inter-400.woff2, a variable file for every weight). -->
-  <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-400.woff2" crossorigin>
-  <!-- the hero photo (red glasses, cut out), served at the live photo's address -->
-  <link rel="preload" as="image" fetchpriority="high" href="/david_transparent.webp" imagesrcset="/david_transparent-520.webp 520w, /david_transparent-780.webp 780w, /david_transparent.webp 1049w, /david_transparent-1400.webp 1400w, /david_transparent-2200.webp 2200w" imagesizes="(max-width: 760px) 100vw, 768px">
   <script>document.documentElement.classList.add('js')</script>
   <script>(function(){var later=function(f){var go=function(){(window.requestIdleCallback||function(g){setTimeout(g,1)})(f,{timeout:2000})};document.readyState==='complete'?go():addEventListener('load',go,{once:true})};(function(){var id='%VITE_GA4_ID%';if(!id||id.charAt(0)==='%')return;var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+id;later(function(){document.head.appendChild(s)});window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.gtag=gtag;gtag('js',new Date());gtag('config',id,{anonymize_ip:true});})();(function(){var id='%VITE_CLARITY_ID%';if(!id||id.charAt(0)==='%')return;(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src='https://www.clarity.ms/tag/'+i;y=l.getElementsByTagName(r)[0];later(function(){y.parentNode.insertBefore(t,y)});})(window,document,'clarity','script',id);})();})();document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href')||'';var m=h.indexOf('mailto:')===0?'email':h.indexOf('tel:')===0?'phone':/wa\.me\/|whatsapp\.com/.test(h)?'whatsapp':/calendly\.com|cal\.com/.test(h)?'booking':'';if(!m)return;if(window.gtag)gtag('event','generate_lead',{method:m,link_location:location.pathname});if(window.clarity){clarity('event','generate_lead');clarity('set','lead_method',m);}},true);</script>
 </head>
@@ -430,7 +431,7 @@
       <span class="hero__word"><span class="hero__word-inner">Geha</span></span>
       <span class="sr-only"> — AI Consultant in Lebanon</span>
     </h1>
-    <div class="hero__stage"><div class="hero__portrait"></div></div>
+    <div class="hero__stage"><div class="hero__portrait" role="img" aria-label="David Geha"><img class="hero__portrait-pic" src="/david_transparent.webp" srcset="/david_transparent-520.webp 520w, /david_transparent-780.webp 780w, /david_transparent.webp 1049w, /david_transparent-1400.webp 1400w, /david_transparent-2200.webp 2200w" sizes="(max-width: 760px) 100vw, 768px" width="1049" height="1399" fetchpriority="high" alt="" onload="this.classList.add('is-in');window.__heroIn=1"></div></div>
     <div class="hero__foot">
       <div class="hero__intro">
         <span class="hero__eyebrow eyebrow">AI Automation · Lebanon</span>

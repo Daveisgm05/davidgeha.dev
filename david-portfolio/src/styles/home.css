@@ -66,6 +66,10 @@ html.js .hero__word-inner { transform: translateY(110%); animation: name-failsaf
 }
 /* the painted box holds the same picture at the size the preload chose (Retina desktops: the 2200 px cut) */
 .hero__portrait-pic { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: bottom; }
+/* the head fades in once its file is whole (never drawn half-decoded); without scripts it simply shows */
+.js .hero__portrait-pic, .js img.hero__portrait { transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+.js .hero__portrait-pic:not(.is-in), .js img.hero__portrait:not(.is-in) { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .js .hero__portrait-pic, .js img.hero__portrait { transition: none; } }
 
 /* the copy: who and what bottom left, the ways to reach David bottom right */
 .hero__foot {
