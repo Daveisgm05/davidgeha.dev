@@ -5,11 +5,13 @@ import { WhatsAppButton } from './SiteHeader';
 /**
  * Footer: the room warms toward the red light as it arrives (P20); the call line huge in the
  * photo's light, WhatsApp (a button that hands off to the footer's WhatsApp link) and the call to start a project right under it,
- * and everything practical in a quiet block below. Above the call, the eclipse (src/motion/umbra.js closing(): the moon
- * slides over the sun to totality as the footer arrives; aria-hidden, no words).
+ * and everything practical in a quiet block below. Behind the call, the live site's dot-matrix globe,
+ * recoloured for the room: land in warm paper, Beirut and its arcs in the safelight red; it turns
+ * onto Beirut as the footer arrives and can be dragged (globe.js; aria-hidden, no words).
  */
 const Contact = () => (
-    <footer className="contact" id="contact" data-bg-to="#140406">
+    <footer className="contact" id="contact" data-bg-to="#140406" data-globe-scope>
+        <div className="contact__globe" data-globe aria-hidden="true"></div>
         <div className="container contact__content">
             <div className="contact__call">
                 <h2 className="contact__title" data-anim="ud" data-ud="focus">

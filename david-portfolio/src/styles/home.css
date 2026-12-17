@@ -496,11 +496,7 @@ html.js .hero__word-inner { transform: translateY(110%); animation: name-failsaf
 .services__follower { display: none; }
 @media (min-width: 761px) and (max-width: 1100px) { .builds__list.light-table { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* ==== The eclipse redesign on the home page (tpl:umbra adapted, src/motion/umbra.js) ==== */
-/* the hero: totality behind David's head, screened over the room's red light */
-.sky--hero { inset: 0; z-index: 1; mix-blend-mode: screen; opacity: 0; transition: opacity 1.6s var(--ease-out); }
-.sky--hero.is-lit { opacity: 1; }
-
+/* ==== The Umbra pieces on the home page (tpl:umbra adapted, src/motion/umbra.js) ==== */
 /* About: the paragraph lights word by word */
 .about__text.is-lit-words .tk__i { transition: opacity 0.25s linear; }
 
@@ -512,13 +508,9 @@ html.js .hero__word-inner { transform: translateY(110%); animation: name-failsaf
 .services__head.has-tun .services__intro, .services__head.has-tun .services__lead { position: relative; z-index: 200; }
 .services__head.has-tun .services__title { font-size: clamp(2.6rem, 1rem + 5.4vw, 6.4rem); max-width: 13ch; text-wrap: balance; margin-inline: auto; text-shadow: 0 0 3rem rgba(8, 4, 6, 0.9); }
 .services__head.has-tun .services__lead { justify-items: center; max-width: 40rem; text-shadow: 0 0 1.5rem rgba(8, 4, 6, 0.95); }
-.services__head.has-tun::after {
-  content: ""; position: absolute; z-index: 150; left: 50%; top: 50%; width: min(64rem, 110vw); height: 34rem; translate: -50% -50%; pointer-events: none;
-  background: radial-gradient(closest-side, rgba(8, 4, 6, 0.92), rgba(8, 4, 6, 0.75) 55%, rgba(8, 4, 6, 0)); opacity: var(--k, 0);
-}
 .tun { position: absolute; inset: 0 calc(50% - 50vw); z-index: 0; perspective: 1000px; pointer-events: none; overflow: hidden; opacity: var(--k, 0); }
 .tun__ph {
-  position: absolute; left: 50%; top: 50%; opacity: 0; border-radius: 4px; background: #120708 center / cover no-repeat;
+  position: absolute; left: 50%; top: 50%; opacity: 0; aspect-ratio: 4 / 3; border-radius: 6px; background: #120708 center / cover no-repeat;
   box-shadow: 0 0 0 1px rgba(255, 140, 136, 0.12), 0 2rem 4rem rgba(0, 0, 0, 0.6); will-change: transform, opacity;
   filter: saturate(0.85) contrast(1.05);
 }

@@ -24,7 +24,6 @@
 // hidden and brought back: entrances only play for what is still below the fold.
 import { gsap, ScrollTrigger } from './engine.js';
 import { titles, glass, light } from './ud.js';
-import { closing, pageSky } from './umbra.js';
 import { reduced, lowTier, finePointer } from './tokens.js';
 
 const phone = () => window.matchMedia('(max-width: 760px)').matches;
@@ -35,7 +34,7 @@ export function run() {
     const main = document.querySelector('main');
     if (!main) return;
     rhythm(main);
-    if (reduced() || lowTier()) { closing(); return; }
+    if (reduced() || lowTier()) return;
     layers();
     screen();
     mark();
@@ -47,8 +46,6 @@ export function run() {
     lean();
     glass();
     light();
-    closing();
-    pageSky();
     ScrollTrigger.refresh();
 }
 

@@ -407,9 +407,3 @@ html.js .rail__step:not(.is-lit) .rail__title { color: var(--muted); }
 /* ---- Uberdesigner Glass FX over the pictures: laid exactly over the <img> while the pointer is on it */
 glass-fx.glass { position: absolute; display: block; z-index: 2; opacity: 0; transition: opacity 0.4s var(--ease-out); pointer-events: auto; transform-origin: 50% 50%; }
 glass-fx.glass.is-on { opacity: 1; }
-
-
-/* the hero's eclipse (src/motion/umbra.js pageSky): behind the hero, screened over the room */
-.hero-frame > .sky--hero { inset: 0 0 auto; height: 100%; z-index: 0; mix-blend-mode: screen; opacity: 0; transition: opacity 1.6s var(--ease-out); }
-.hero-frame > .sky--hero.is-lit { opacity: 0.9; }
-.hero-frame > .hero { position: relative; z-index: 1; }

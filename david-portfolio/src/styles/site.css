@@ -417,25 +417,3 @@ h2.is-flip .tk__i { display: inline-block; backface-visibility: hidden; }
 /* it turns only while the button is on screen (src/motion/ud.js sets data-ud-live), so a hidden one paints nothing */
 [data-ud-live]::before, [data-ud-live]::after { animation: ud-turn 5s linear infinite; }
 @keyframes ud-turn { to { --ud-a: 360deg; } }
-
-/* ==== The eclipse (tpl:umbra adapted, src/motion/umbra.js): the hero's corona and every footer's totality ==== */
-.sky { position: absolute; pointer-events: none; }
-.sky canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-/* still form (phones, reduced motion, no WebGL2): totality drawn in CSS — the black moon, the pale inner corona, the red */
-.sky--still {
-  background:
-    radial-gradient(circle at 50% 38%, #080406 0 4.6rem, rgba(255, 222, 212, 0.95) 4.75rem, rgba(241, 75, 78, 0.55) 5.6rem, rgba(150, 34, 30, 0.22) 9rem, rgba(8, 4, 6, 0) 17rem),
-    radial-gradient(ellipse 60% 40% at 50% 38%, rgba(217, 49, 52, 0.16), rgba(8, 4, 6, 0) 70%);
-}
-.sky--still canvas { display: none; }
-.sky--closing { left: 0; right: 0; top: 0; height: 115vh; height: 115svh; z-index: -1; opacity: 0; transition: opacity 1.2s var(--ease-out); }
-.sky--closing.is-lit, .sky--still.sky--closing { opacity: 1; }
-/* the call sits under the black disk: the footer opens with the sky, then the call */
-.contact.has-sky { padding-top: clamp(22rem, 62svh, 44rem); }
-.contact.has-sky::before { opacity: 0.35; }
-.contact.has-sky .contact__title { text-shadow: 0 0 2.5rem rgba(8, 4, 6, 0.85); }
-.sky--closing::after { content: ""; position: absolute; inset: auto 0 0; height: 55%; background: linear-gradient(rgba(8, 4, 6, 0), var(--room, #080406)); }
-@media (max-width: 760px) {
-  .contact.has-sky { padding-top: clamp(16rem, 52svh, 26rem); }
-  .sky--still { background-size: 100% 100%; }
-}

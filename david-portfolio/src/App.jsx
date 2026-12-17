@@ -16,16 +16,16 @@ function App() {
   // Children's effects (the hero beat, the portrait) run before this one.
   useEffect(() => {
     const motion = initMotion();
-    // Uberdesigner: its text motion (src/motion/ud.js) and the eclipse redesign (src/motion/umbra.js), fetched once the page has
-    // loaded and gone quiet; reduced motion and low-tier phones get only the footer's still eclipse
+    // Uberdesigner: its text motion (src/motion/ud.js) and the Umbra pieces (src/motion/umbra.js), fetched once the page has
+    // loaded and gone quiet
     let live = true;
     const go = () => (window.requestIdleCallback || ((f) => setTimeout(f, 200)))(() => {
       if (!live) return;
-      if (reduced() || lowTier()) { import('./motion/umbra.js').then((u) => live && u.closing()); return; }
+      if (reduced() || lowTier()) return;
       Promise.all([import('./motion/ud.js'), import('./motion/umbra.js')]).then(([m, u]) => {
         if (!live) return;
         m.titles(); m.light();
-        u.heroLamp(); u.statement(); u.tunnel('.services__head', [1, 2, 3, 4, 5, 6].map((n) => `/img/service-0${n}-800.webp`)); u.closing();
+        u.statement(); u.tunnel('.services__head', [1, 2, 3, 4, 5, 6].map((n) => `/img/service-0${n}-800.webp`));
         ScrollTrigger.refresh();
       });
     }, { timeout: 1500 });
