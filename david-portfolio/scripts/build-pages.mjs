@@ -93,18 +93,21 @@ function heroMedia(page) {
         </figure>`;
 }
 
-// A page with no hero picture gets a coil of the home page's red ribbon in the lamp's light (decoration only: no
-// words, hidden from readers, drawn by CSS so it paints with the page). Each page turns and mirrors it its own way.
+// A page with no hero picture gets three glass screens stacked in the lamp's light: an inbox, a board and a run log,
+// drawn in CSS (no words, no pictures, hidden from readers), so they paint with the page and are never its largest
+// paint. src/motion/inner.js fans them apart as the hero scrolls away. Each page lights a different screen.
 function knot(path) {
     let n = 0;
     for (const ch of path) n = (n * 31 + ch.charCodeAt(0)) >>> 0;
-    const turn = n % 360, flip = n & 1 ? -1 : 1;
-    const d = 'M40 318 C 120 372 262 340 300 238 S 262 62 168 104 S 128 292 252 306 S 386 214 372 120';
-    const d2 = 'M58 338 C 140 386 282 352 322 252 S 286 54 182 92 S 118 300 248 324 S 404 220 392 110';
-    return `<div class="hero__knot" aria-hidden="true">
-          <svg viewBox="0 0 420 420"><defs><linearGradient id="knot-grad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#7d1016"/><stop offset=".5" stop-color="#d93134"/><stop offset=".8" stop-color="#d8843f"/><stop offset="1" stop-color="#e4bbad"/></linearGradient></defs>
-            <g transform="rotate(${turn} 210 210) scale(${flip} 1) translate(${flip < 0 ? -420 : 0} 0)" stroke="url(#knot-grad)"><path class="k-glow" pathLength="1" d="${d}"/><path class="k-line" pathLength="1" d="${d}"/><path class="k-thin" pathLength="1" d="${d2}"/></g>
-          </svg>
+    const lit = (n % 3) + 1;
+    const rows = (k) => Array.from({ length: k }, (_, i) => `<i class="ly__row" style="--w:${40 + ((n >> i) % 5) * 11}%"></i>`).join('');
+    const bars = Array.from({ length: 7 }, (_, i) => `<i style="--h:${28 + ((n >> (i + 2)) % 6) * 12}%"></i>`).join('');
+    return `<div class="hero__layers" aria-hidden="true">
+          <div class="ly" style="--lit:${lit}">
+            <div class="ly__pane ly__pane--1${lit === 1 ? ' is-lit' : ''}" style="--z:0"><b class="ly__head"></b>${rows(5)}</div>
+            <div class="ly__pane ly__pane--2${lit === 2 ? ' is-lit' : ''}" style="--z:1"><b class="ly__head"></b><span class="ly__bars">${bars}</span></div>
+            <div class="ly__pane ly__pane--3${lit === 3 ? ' is-lit' : ''}" style="--z:2"><b class="ly__head"></b><span class="ly__log">${rows(4)}</span><em class="ly__pulse"></em></div>
+          </div>
         </div>`;
 }
 
