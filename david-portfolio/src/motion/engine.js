@@ -349,9 +349,6 @@ const FLOW = 1;
 // changes on a frame, so a frame repaints that piece's box, not the whole ribbon (two screens tall: on a phone that
 // repaint every frame was what made the line stutter)
 const SPLIT = 4;
-// the tip glides to the scroll's position (the film's own easing, media.js): a touch scroll's uneven steps
-// become one continuous motion that settles a few frames after the page stops
-const GLIDE = 0.22;
 hook('[data-ribbon]', (el) => {
     const svg = el.querySelector('svg'), path = el.querySelector('path'), grad = el.querySelector('linearGradient');
     let pieces = [path], starts = [0], lens = [1], offs = [];
@@ -449,12 +446,10 @@ hook('[data-ribbon]', (el) => {
     // The line is the scroll and nothing else: its tip rides at LEAD of the screen's height, measured from the zone's
     // layout top. Through the laptop's hand-over that top keeps moving with the scroll (About is held in the screen
     // by a transform, not by layout), so the line draws on gradually during the hand-over and carries on after it.
-    // No timers: it glides to the scroll's position (GLIDE) and stops a few frames after the page does.
-    let S = -1;
-    const draw = (snap) => {
-        const T = reduced() ? len : lengthAt(LEAD * window.innerHeight - layoutTop());
-        S = snap || S < 0 ? T : S + (T - S) * GLIDE;
-        if (Math.abs(T - S) < 0.3) S = T;
+    // No timers and no easing: the line is exactly where the scroll is on every frame (a glide toward it was tried:
+    // it trailed the scroll and then caught up, which read as the line slowing down and speeding up; David, 2026-12-17).
+    const draw = () => {
+        const S = reduced() ? len : lengthAt(LEAD * window.innerHeight - layoutTop());
         for (let i = 0; i < pieces.length; i++) {
             const vis = Math.min(lens[i], Math.max(0, S - starts[i]));
             // a piece not reached yet is hidden outright (a zero-length dash can still paint its round cap)
@@ -480,9 +475,8 @@ hook('[data-ribbon]', (el) => {
         if (!ready && top > window.innerHeight * 2) return;
         // a fresh measurement is drawn in the same frame (never a new length with an old offset), and the line
         // becomes visible only after that first draw
-        if (dirty) { dirty = false; h = el.clientHeight; layout(); draw(true); if (!ready) { ready = true; el.classList.add('is-ready'); } return; }
+        if (dirty) { dirty = false; h = el.clientHeight; layout(); draw(); if (!ready) { ready = true; el.classList.add('is-ready'); } return; }
         if (top + h + extra > -50 && top < window.innerHeight * 1.5) draw();
-        else S = -1;   // off screen: the next draw starts where the scroll is
     };
     gsap.ticker.add(tick);
     const relayout = () => { dirty = true; pageY = null; };
